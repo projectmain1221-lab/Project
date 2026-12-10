@@ -103,7 +103,7 @@
       metin = 'Risk bulunmadı. Veliye hiçbir şey gönderilmez; mesaj yalnızca çocuğun telefonunda kalır.';
     } else if (s.yontem === 'MODEL') {
       renk = '#f2f3f6'; yazi = '#3d4350';
-      metin = `Yapay zekâ modeli %${Math.round(s.guven * 100)} güvenle “${AD[s.kategori]}” tahmin etti, ama kelime listesinde eşleşme yok. Yanlış alarm olabileceği için veliye gönderilmez; yalnızca çocuğun telefonundaki listede kalır.`;
+      metin = `Yapay zekâ modeli %${Math.round(s.guven * 100)} güvenle “${AD[s.kategori]}” tahmin etti, ama kelime listesinde eşleşme yok. Yanlış alarm olabileceği için veliye gönderilmez.`;
     } else {
       renk = '#fdecea'; yazi = '#7f1d1d';
       metin = `${AD[s.kategori]} · ${SEVIYE_AD[s.seviye]}. Veliye şifreli uyarı gönderildi.`;
@@ -139,18 +139,16 @@
     return c;
   }
 
-  function tespitEkle(s, gonderen, uygulama, metin) {
-    const liste = $('tespitler');
-    if (liste.querySelector('.bos')) liste.replaceChildren();
-    const kart = el('div', 'kart yeni');
-    const ust = el('div', 'ust'); ust.append(cip(s.kategori, s.seviye, false));
-    const bulan = s.yontem === 'MODEL' ? `Yapay zekâ modeli (%${Math.round(s.guven * 100)})` : (s.veliEslesme.length ? 'Velinin eklediği kelime' : 'Kelime listesi');
-    ust.append(el('small', '', bulan));
-    kart.append(ust, el('b', '', `${gonderen} · ${uygulama}`), el('div', 'mesaj', `“${metin}”`));
-    const g = el('div', 'gitti', s.veliyeGider ? '🔒 Velinize bildirildi' : '📱 Yalnızca bu telefonda kaldı');
-    g.style.color = s.veliyeGider ? '#b3261e' : '#49454f';
-    kart.append(g, el('small', '', saat()));
-    liste.prepend(kart);
+  function mesajEkle(gonderen, uygulama, metin) {
+    const [harf, renk] = UYG[uygulama] || ['•', '#777'];
+    $('sohbetUst').style.background = renk; $('sohbetIkon').textContent = harf; $('sohbetAd').textContent = uygulama;
+    const kutu = $('sohbet');
+    if (kutu.querySelector('.bos')) kutu.replaceChildren();
+    const balon = el('div', 'balon yeni');
+    const kim = el('b', '', gonderen); kim.style.color = renk;
+    balon.append(kim, el('div', '', metin), el('small', '', `${uygulama} · ${saat()}`));
+    kutu.append(balon);
+    kutu.scrollTop = kutu.scrollHeight;
   }
 
   function uyarilariCiz() {
@@ -204,6 +202,7 @@
     const s = incele(metin);
     akis(0); akis(1, s);
     cocukAfisi(gonderen, uygulama, metin);
+    setTimeout(() => mesajEkle(gonderen, uygulama, metin), 350);
     if (window.innerWidth <= 1000) {
       const r = $('cocukTel').getBoundingClientRect();
       if (r.top > innerHeight * 0.6 || r.bottom < 0) $('cocukTel').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -211,7 +210,6 @@
     setTimeout(() => {
       akis(2, s); yediCiz(s);
       $('yediBaslik').textContent = `“${metin.length > 60 ? metin.slice(0, 60) + '…' : metin}”`;
-      if (s.kategori !== 'NORMAL') tespitEkle(s, gonderen, uygulama, metin);
       let tekrar = 0;
       if (s.veliyeGider) {
         const anahtar = gonderen.toLocaleLowerCase('tr-TR') + '|' + DKDene.parcala(metin).join(' ');
@@ -246,7 +244,7 @@
   $('sifirlaBtn').onclick = () => {
     uyarilar.length = 0; uyarilariCiz();
     $('uyarilar').replaceChildren(el('p', 'bos', 'Henüz uyarı yok.'));
-    $('tespitler').replaceChildren(el('p', 'bos', 'Henüz tespit yok.'));
+    $('sohbet').replaceChildren(el('p', 'bos', 'Henüz mesaj yok.'));
     $('karar').className = 'karar'; $('yediBaslik').textContent = 'Son mesaj için sonuçlar burada görünür.';
     yediCiz(null); akis(0);
   };
@@ -255,7 +253,6 @@
   function sekmeSec(tel, s) {
     document.querySelectorAll(`.sekmeler[data-tel="${tel}"] button`).forEach(b => b.classList.toggle('secili', b.dataset.s === s));
     if (tel === 'veli') { $('veliUyari').hidden = s !== 'uyari'; $('veliKelime').hidden = s !== 'kelime'; }
-    else { $('cocukTespit').hidden = s !== 'tespit'; $('cocukListe').hidden = s !== 'liste'; }
   }
   document.querySelectorAll('.sekmeler button').forEach(b => b.onclick = () => sekmeSec(b.parentElement.dataset.tel, b.dataset.s));
 
@@ -273,9 +270,6 @@
       o.append(sol, b); return o;
     });
     $('vListe').replaceChildren(...ogeler);
-    $('cocukKelimeler').replaceChildren(...(veliKelimeleri.length
-      ? veliKelimeleri.map(k => { const o = el('div', 'oge'); const sol = el('div', '', k.ifade); sol.append(el('small', '', AD[k.kategori])); o.append(sol); return o; })
-      : [el('p', 'bos', 'Liste boş.')]));
   }
   kelimeleriCiz();
   $('vEkle').onclick = () => {
