@@ -13,4 +13,4 @@ Sayfa tek dosyalık, statik bir HTML'dir (`cimem/index.html`); three.js içine g
 ### Yayın
 
 GitHub Pages: **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`**.
-Adres: `https://projectmain1221-lab.github.io/project/cimem/`
+Adres: `https://projectmain1221-lab.github.io/Project/cimem/`
