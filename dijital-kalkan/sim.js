@@ -232,10 +232,9 @@
   document.querySelectorAll('[data-ornek]').forEach(b => b.onclick = () => {
     $('mesaj').value = b.dataset.ornek;
     if (/koca kafa/.test(b.dataset.ornek) && !veliKelimeleri.length) {
-      sekmeSec('veli', 'kelime');
-      $('vKelime').value = 'koca kafa'; $('vKelime').focus();
+      $('pKelime').value = 'koca kafa'; $('pKelime').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('pKelime').focus({ preventScroll: true });
       const k = $('karar'); k.className = 'karar gorunur'; k.style.background = '#fff8e1'; k.style.color = '#6d4c00';
-      k.textContent = 'Önce veli telefonunda “Kelime Ekle” sekmesinden “koca kafa” lakabını ekleyin (Ekle’ye dokunun), sonra “Mesaj gönder”e basın.';
+      k.textContent = 'Önce aşağıdaki “Velinin kelime listesi” bölümünden “koca kafa” lakabını ekleyin (Ekle), sonra “Mesaj gönder”e basın.';
       const tel = $('veliTel'); tel.classList.remove('nabiz'); void tel.offsetWidth; tel.classList.add('nabiz');
       return;
     }
@@ -256,34 +255,41 @@
   }
   document.querySelectorAll('.sekmeler button').forEach(b => b.onclick = () => sekmeSec(b.parentElement.dataset.tel, b.dataset.s));
 
-  // ---- Veli: Kelime Ekle ----
-  $('vTurler').replaceChildren(...SIRA.slice(1).map(k => {
-    const b = el('button', k === secilenTur ? 'secili' : '', AD[k]);
-    b.onclick = () => { secilenTur = k; $('vTurler').querySelectorAll('button').forEach(x => x.classList.toggle('secili', x === b)); };
-    return b;
-  }));
+  // ---- Veli: Kelime Ekle (ortadaki panel ve veli telefonundaki sekme aynı listeyi kullanır) ----
   function kelimeleriCiz() {
-    const ogeler = veliKelimeleri.map((k, i) => {
-      const o = el('div', 'oge'); const sol = el('div', '', k.ifade);
-      sol.append(el('small', '', AD[k.kategori] + (k.ekli ? ' · ekli hâlleri de' : '')));
-      const b = el('button', '', 'Kaldır'); b.onclick = () => { veliKelimeleri.splice(i, 1); kelimeleriCiz(); sozluguKur(); };
-      o.append(sol, b); return o;
-    });
-    $('vListe').replaceChildren(...ogeler);
+    for (const on of ['v', 'p']) {
+      $(on + 'Liste').replaceChildren(...veliKelimeleri.map((k, i) => {
+        const o = el('div', 'oge'); const sol = el('div', '', k.ifade);
+        sol.append(el('small', '', AD[k.kategori] + (k.ekli ? ' · ekli hâlleri de' : '')));
+        const b = el('button', '', 'Kaldır'); b.onclick = () => { veliKelimeleri.splice(i, 1); kelimeleriCiz(); sozluguKur(); };
+        o.append(sol, b); return o;
+      }));
+    }
+    $('pBos').hidden = veliKelimeleri.length > 0;
   }
-  kelimeleriCiz();
-  $('vEkle').onclick = () => {
-    const ham = $('vKelime').value.trim().replace(/\s+/g, ' ');
-    $('vHata').textContent = '';
-    if (/[\[\]#*!|]/.test(ham)) { $('vHata').textContent = 'Şu işaretler kullanılamaz: [ ] # * ! |'; return; }
-    if (DKDene.parcala(ham).join('').length < 3) { $('vHata').textContent = 'En az 3 harf olmalı (kısa kelimeler yanlış alarm verir).'; return; }
-    const anahtar = DKDene.parcala(ham).join(' ');
-    if (veliKelimeleri.some(k => DKDene.parcala(k.ifade).join(' ') === anahtar)) { $('vHata').textContent = 'Bu ifade zaten listede.'; return; }
-    veliKelimeleri.unshift({ ifade: ham.toLocaleLowerCase('tr-TR'), kategori: secilenTur, ekli: $('vEkli').checked });
-    $('vKelime').value = ''; kelimeleriCiz(); sozluguKur();
-    $('vHata').style.color = '#1e6b3a'; $('vHata').textContent = '✓ Eklendi. Şimdi bu ifadeyi içeren bir mesaj gönderin.';
-    setTimeout(() => { if ($('vHata').textContent.startsWith('✓')) $('vHata').textContent = ''; $('vHata').style.color = ''; }, 3000);
-    if (!$('mesaj').value.trim() || /koca kafa/.test($('mesaj').value)) $('mesaj').value = `bakın ${veliKelimeleri[0].ifade} yine geldi`;
-  };
-  $('vKelime').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('vEkle').click(); } });
+  function formKur(on) {
+    let tur = 'HAKARET';
+    $(on + 'Turler').replaceChildren(...SIRA.slice(1).map(k => {
+      const b = el('button', k === tur ? 'secili' : '', AD[k]); b.type = 'button';
+      b.onclick = () => { tur = k; $(on + 'Turler').querySelectorAll('button').forEach(x => x.classList.toggle('secili', x === b)); };
+      return b;
+    }));
+    const hata = $(on + 'Hata');
+    $(on + 'Ekle').onclick = () => {
+      const ham = $(on + 'Kelime').value.trim().replace(/\s+/g, ' ');
+      hata.style.color = ''; hata.textContent = '';
+      if (/[\[\]#*!|]/.test(ham)) { hata.textContent = 'Şu işaretler kullanılamaz: [ ] # * ! |'; return; }
+      if (DKDene.parcala(ham).join('').length < 3) { hata.textContent = 'En az 3 harf olmalı (kısa kelimeler yanlış alarm verir).'; return; }
+      const anahtar = DKDene.parcala(ham).join(' ');
+      if (veliKelimeleri.some(k => DKDene.parcala(k.ifade).join(' ') === anahtar)) { hata.textContent = 'Bu ifade zaten listede.'; return; }
+      veliKelimeleri.unshift({ ifade: ham.toLocaleLowerCase('tr-TR'), kategori: tur, ekli: $(on + 'Ekli').checked });
+      $(on + 'Kelime').value = ''; kelimeleriCiz(); sozluguKur();
+      hata.style.color = '#1e6b3a'; hata.textContent = '✓ Eklendi. Şimdi bu ifadeyi içeren bir mesaj gönderin.';
+      setTimeout(() => { if (hata.textContent.startsWith('✓')) hata.textContent = ''; hata.style.color = ''; }, 3500);
+      if (!$('mesaj').value.trim() || /koca kafa/.test($('mesaj').value)) $('mesaj').value = `bakın ${veliKelimeleri[0].ifade} yine geldi`;
+      const tel = $('veliTel'); tel.classList.remove('nabiz'); void tel.offsetWidth; tel.classList.add('nabiz');
+    };
+    $(on + 'Kelime').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $(on + 'Ekle').click(); } });
+  }
+  formKur('v'); formKur('p'); kelimeleriCiz();
 })();

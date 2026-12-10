@@ -330,6 +330,7 @@ footer b{color:var(--lacivert)}
           <textarea id="mesaj" rows="2" maxlength="300" placeholder="ör. okul çıkışında seni bekleyeceğim"></textarea>
           <div class="ornekler">
             <button data-ornek="seni okul çıkışında bekleyeceğim">Tehdit</button>
+            <button data-ornek="kavga edeceğiz gel">Kavga daveti</button>
             <button data-ornek="kimse seni sevmiyor, sınıfta herkes sana gülüyor">Siber zorbalık</button>
             <button data-ornek="bu fotoğrafı kimseye gösterme, aramızda kalsın">Uygunsuz yaklaşım</button>
             <button data-ornek="artık yaşamak istemiyorum">Kendine zarar</button>
@@ -343,6 +344,18 @@ footer b{color:var(--lacivert)}
             <button class="btn btn-sade" id="sifirlaBtn">Sıfırla</button>
           </div>
           <div class="gizlilik-not">🔒 <span id="sozlukDurum">Kelime listesi ve yapay zekâ modeli yükleniyor…</span></div>
+        </div>
+
+        <div class="panel veli-panel ke" id="veliKelimePanel">
+          <h3>⭐ Velinin kelime listesi</h3>
+          <p class="aciklama">Çocuğunuza takılan lakabı ya da sizin için önemli bir ifadeyi ekleyin. Bu ifade geçen mesajlar size her zaman <b>hemen ve yüksek seviyede</b> bildirilir. Uygulamada bu, veli telefonundaki “Kelime Ekle” sekmesidir.</p>
+          <div class="pk-satir"><input type="text" id="pKelime" maxlength="60" placeholder="ör. koca kafa"><button class="btn btn-koyu" id="pEkle" type="button">Ekle</button></div>
+          <label>Tür</label>
+          <div class="turler" id="pTurler"></div>
+          <label class="kut"><input type="checkbox" id="pEkli" checked> Ekli hâllerini de yakala (kafalı, kafayı…)</label>
+          <div class="hata" id="pHata"></div>
+          <p class="aciklama" id="pBos" style="margin:4px 0 0">Liste şu an boş.</p>
+          <div id="pListe"></div>
         </div>
 
         <div class="akis" id="akis">
