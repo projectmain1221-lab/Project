@@ -19,12 +19,6 @@ textarea:focus,input[type=text]:focus,select:focus{border-color:var(--mor)}
 .btn-sade{background:transparent;color:var(--soluk);border:2px solid var(--cizgi)}
 .gizlilik-not{font-size:13px;color:var(--soluk);margin-top:12px;display:flex;gap:8px}
 /* Akış adımları */
-.sim-akis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sim-akis div{background:#fff;border:2px solid var(--cizgi);border-radius:14px;padding:10px;font-size:13px;line-height:1.35;color:var(--soluk);transition:.3s}
-.sim-akis b{display:block;color:var(--lacivert);font-size:13.5px;margin-bottom:2px}
-.sim-akis div.aktif{border-color:var(--mor);background:var(--mor-acik);color:var(--yazi)}
-.sim-akis div.iyi{border-color:#2e7d32;background:#e8f5e9;color:#1b5e20}
-.sim-akis div.yok{border-color:#cfd3db;background:#f2f3f6}
 /* 7 alan */
 .yedi{display:flex;flex-direction:column;gap:7px}
 .yedi .sat{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;font-size:13.5px}
@@ -96,7 +90,6 @@ textarea:focus,input[type=text]:focus,select:focus{border-color:var(--mor)}
 @media (max-width:640px){
   .sim{grid-template-columns:minmax(0,1fr)}
   .alan{grid-template-columns:1fr}
-  .sim-akis{grid-template-columns:1fr}
   .yedi .sat{grid-template-columns:auto 1fr 40px}
   .yedi .ad{white-space:normal;font-size:13px}
   .stel{width:min(300px,100%)}
@@ -123,3 +116,39 @@ textarea:focus,input[type=text]:focus,select:focus{border-color:var(--mor)}
 .veli-panel .hata{font-size:13px}
 .veli-panel .oge{font-size:14px}
 .veli-panel .oge small{font-size:12px}
+/* Mesaj gönder / Velinin kelime listesi sekmeleri */
+.form-sekme{display:flex;gap:6px;background:#f1edf9;border-radius:14px;padding:5px;margin-bottom:14px}
+.form-sekme button{flex:1;font:inherit;font-size:14.5px;font-weight:800;border:0;background:transparent;color:var(--soluk);border-radius:10px;padding:10px 8px;cursor:pointer;transition:.25s}
+.form-sekme button.secili{background:#fff;color:var(--lacivert);box-shadow:0 2px 8px rgba(40,30,90,.12)}
+.form-sekme button:not(.secili):hover{color:var(--mor)}
+#kelimeSay{display:inline-block;min-width:20px;border-radius:99px;background:var(--mor);color:#fff;font-size:11.5px;padding:1px 6px;margin-left:4px}
+#kelimeSay:empty{display:none}
+#fMesaj,#fKelime{animation:gir .3s ease}
+/* Mesajın yolculuğu: alt alta, hareketli adımlar */
+.sim-akis .sadim{display:flex;gap:12px;align-items:center;border:2px solid var(--cizgi);border-radius:16px;padding:12px 14px;background:#fff;transition:background .35s,border-color .35s,transform .35s}
+.sim-akis .sadim .ik{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:var(--mor-acik)}
+.sim-akis .sadim b{display:block;color:var(--lacivert);font-size:15px}
+.sim-akis .sadim .ac{display:block;font-size:13.5px;color:var(--soluk)}
+.sim-akis .sadim.bekle .ik{animation:hop 1.6s ease-in-out infinite}
+.sim-akis .sadim.aktif{border-color:var(--mor);background:linear-gradient(135deg,#f3eeff,#fff);transform:scale(1.02);animation:parla 1.4s ease-out 2}
+.sim-akis .sadim.aktif .ik{background:var(--mor);animation:zipla .5s ease 2}
+.sim-akis .sadim.aktif.uyari{border-color:#c62828;background:linear-gradient(135deg,#fdecea,#fff);animation:parlaK 1.2s ease-out 3}
+.sim-akis .sadim.aktif.uyari .ik{background:#c62828}
+.sim-akis .sadim.iyi{border-color:#2e7d32;background:linear-gradient(135deg,#e8f5e9,#fff)}
+.sim-akis .sadim.iyi .ik{background:#2e7d32}
+.sim-akis .sadim.yok{border-color:#cfd3db;background:#f4f5f7;opacity:.85}
+.sim-akis .sadim.yok .ik{filter:grayscale(1)}
+.sim-akis .bag{height:26px;width:4px;margin:2px 0 2px 34px;border-radius:4px;background:var(--cizgi);position:relative;overflow:hidden}
+.sim-akis .bag i{position:absolute;left:0;right:0;top:-12px;height:12px;border-radius:4px;background:var(--mor);opacity:0}
+.sim-akis .bag.akti{background:#d9ccf5}
+.sim-akis .bag.akti i{opacity:1;animation:ak .7s linear infinite}
+.sim-akis .bag.akti.son i{animation-iteration-count:3}
+@keyframes hop{0%,100%{transform:none}50%{transform:translateY(-4px)}}
+@keyframes zipla{0%,100%{transform:none}50%{transform:scale(1.25)}}
+@keyframes parla{0%{box-shadow:0 0 0 0 rgba(107,75,184,.45)}100%{box-shadow:0 0 0 14px rgba(107,75,184,0)}}
+@keyframes parlaK{0%{box-shadow:0 0 0 0 rgba(198,40,40,.45)}100%{box-shadow:0 0 0 14px rgba(198,40,40,0)}}
+@keyframes ak{from{top:-12px}to{top:26px}}
+@media (prefers-reduced-motion:reduce){.sim-akis *{animation:none!important}}
+#fKelime.veli-panel{border:0}
+.form-sekme button{white-space:nowrap;font-size:14px;padding:10px 6px}
+@media (max-width:640px){.form-sekme button{white-space:normal;font-size:13px}}

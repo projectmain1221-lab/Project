@@ -152,7 +152,7 @@ footer{padding:36px 0 44px;color:var(--soluk);font-size:14.5px}
 footer .kap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 footer b{color:var(--lacivert)}
 </style>
-<link rel="stylesheet" href="sim.css">
+<link rel="stylesheet" href="sim.css?v=5">
 </head>
 <body>
 
@@ -318,8 +318,12 @@ footer b{color:var(--lacivert)}
 
       <!-- Orta: mesaj gönder + 7 alan -->
       <div class="sim-orta">
-        <div class="panel">
-          <h3>Mesaj gönder</h3>
+        <div class="panel sim-form">
+          <div class="form-sekme" role="tablist">
+            <button type="button" class="secili" data-f="mesaj" role="tab">📨 Mesaj gönder</button>
+            <button type="button" data-f="kelime" role="tab">⭐ Velinin kelime listesi <span id="kelimeSay"></span></button>
+          </div>
+          <div id="fMesaj">
           <p class="aciklama">Çocuğun telefonuna bir mesaj bildirimi gelsin. Gönderen adını ve mesajı yazın ya da bir örnek seçin.</p>
           <div class="alan">
             <div><label for="gonderen">Gönderen adı</label><input type="text" id="gonderen" maxlength="40" value="Mert"></div>
@@ -344,10 +348,8 @@ footer b{color:var(--lacivert)}
             <button class="btn btn-sade" id="sifirlaBtn">Sıfırla</button>
           </div>
           <div class="gizlilik-not">🔒 <span id="sozlukDurum">Kelime listesi ve yapay zekâ modeli yükleniyor…</span></div>
-        </div>
-
-        <div class="panel veli-panel ke" id="veliKelimePanel">
-          <h3>⭐ Velinin kelime listesi</h3>
+          </div>
+          <div id="fKelime" class="ke veli-panel" hidden>
           <p class="aciklama">Çocuğunuza takılan lakabı ya da sizin için önemli bir ifadeyi ekleyin. Bu ifade geçen mesajlar size her zaman <b>hemen ve yüksek seviyede</b> bildirilir. Uygulamada bu, veli telefonundaki “Kelime Ekle” sekmesidir.</p>
           <div class="pk-satir"><input type="text" id="pKelime" maxlength="60" placeholder="ör. koca kafa"><button class="btn btn-koyu" id="pEkle" type="button">Ekle</button></div>
           <label>Tür</label>
@@ -356,12 +358,17 @@ footer b{color:var(--lacivert)}
           <div class="hata" id="pHata"></div>
           <p class="aciklama" id="pBos" style="margin:4px 0 0">Liste şu an boş.</p>
           <div id="pListe"></div>
+          </div>
         </div>
 
-        <div class="sim-akis" id="akis">
-          <div id="ak1"><b>1 · Mesaj geldi</b>Çocuğun telefonuna bildirim düşer.</div>
-          <div id="ak2"><b>2 · Telefonda incelendi</b>7 alan + velinin kelimeleri.</div>
-          <div id="ak3"><b>3 · Veliye uyarı</b>Yalnızca gerekirse, şifreli.</div>
+        <div class="panel sim-akis" id="akis">
+          <h3>Mesajın yolculuğu</h3>
+          <p class="aciklama" id="akisIpucu">Mesaj gönderdiğinizde adımlar burada sırayla canlanır.</p>
+          <div class="sadim" id="ak1"><span class="ik">💬</span><div><b>1 · Mesaj geldi</b><span class="ac">Çocuğun telefonuna bildirim düşer.</span></div></div>
+          <div class="bag" id="bag1"><i></i></div>
+          <div class="sadim" id="ak2"><span class="ik">🧠</span><div><b>2 · Telefonda incelendi</b><span class="ac">7 alan + velinin kelimeleri.</span></div></div>
+          <div class="bag" id="bag2"><i></i></div>
+          <div class="sadim" id="ak3"><span class="ik">🔔</span><div><b>3 · Veliye uyarı</b><span class="ac">Yalnızca gerekirse, şifreli.</span></div></div>
         </div>
 
         <div class="panel">
@@ -453,8 +460,8 @@ footer b{color:var(--lacivert)}
   </div>
 </footer>
 
-<script src="dene.js"></script>
-<script src="tfidf.js"></script>
-<script src="sim.js"></script>
+<script src="dene.js?v=4"></script>
+<script src="tfidf.js?v=4"></script>
+<script src="sim.js?v=5"></script>
 </body>
 </html>

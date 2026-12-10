@@ -174,19 +174,28 @@
 
   // ---- Akış ----
   function akis(adim, s, tekrar) {
-    const a1 = $('ak1'), a2 = $('ak2'), a3 = $('ak3');
-    if (adim === 0) { [a1, a2, a3].forEach(x => x.className = ''); return; }
-    if (adim >= 1) a1.className = 'aktif';
+    const a1 = $('ak1'), a2 = $('ak2'), a3 = $('ak3'), b1 = $('bag1'), b2 = $('bag2');
+    const yaz = (e, t) => { e.querySelector('.ac').textContent = t; };
+    if (adim === 0) {
+      a1.className = 'sadim bekle'; a2.className = a3.className = 'sadim'; b1.className = b2.className = 'bag';
+      yaz(a1, 'Çocuğun telefonuna bildirim düşer.'); yaz(a2, '7 alan + velinin kelimeleri.'); yaz(a3, 'Yalnızca gerekirse, şifreli.');
+      return;
+    }
+    if (adim >= 1) { a1.className = 'sadim aktif'; yaz(a1, 'Çocuğun telefonuna bildirim düştü.'); b1.className = 'bag akti'; }
     if (adim >= 2) {
-      a2.className = s.kategori === 'NORMAL' ? 'iyi' : 'aktif';
-      a2.lastChild.textContent = s.kategori === 'NORMAL' ? 'Risk bulunmadı.' : `${AD[s.kategori]} bulundu (${s.yontem === 'MODEL' ? 'yapay zekâ' : 'kelime listesi'}).`;
+      b1.className = 'bag';
+      a2.className = 'sadim ' + (s.kategori === 'NORMAL' ? 'iyi' : 'aktif');
+      yaz(a2, s.kategori === 'NORMAL' ? 'Risk bulunmadı.' : `${AD[s.kategori]} bulundu (${s.yontem === 'MODEL' ? 'yapay zekâ' : (s.veliEslesme.length ? 'velinin kelimesi' : 'kelime listesi')}).`);
+      b2.className = 'bag akti';
     }
     if (adim >= 3) {
       const gider = s.veliyeGider && !tekrar;
-      a3.className = gider ? 'aktif' : 'yok';
-      a3.lastChild.textContent = gider ? 'Şifreli uyarı gönderildi.' : (tekrar ? 'Tekrar: yeni bildirim yok.' : 'Gönderilmedi.');
+      b2.className = gider ? 'bag akti son' : 'bag';
+      a3.className = 'sadim ' + (gider ? 'aktif uyari' : 'yok');
+      yaz(a3, gider ? '🔒 Şifreli uyarı veliye gönderildi.' : (tekrar ? 'Tekrar: yeni bildirim yok.' : 'Veliye gönderilmedi.'));
     }
   }
+
 
   // ---- Mesaj gönder ----
   let calisiyor = false;
@@ -232,9 +241,9 @@
   document.querySelectorAll('[data-ornek]').forEach(b => b.onclick = () => {
     $('mesaj').value = b.dataset.ornek;
     if (/koca kafa/.test(b.dataset.ornek) && !veliKelimeleri.length) {
-      $('pKelime').value = 'koca kafa'; $('pKelime').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('pKelime').focus({ preventScroll: true });
+      formSekme('kelime'); $('pKelime').value = 'koca kafa'; $('pKelime').focus();
       const k = $('karar'); k.className = 'karar gorunur'; k.style.background = '#fff8e1'; k.style.color = '#6d4c00';
-      k.textContent = 'Önce aşağıdaki “Velinin kelime listesi” bölümünden “koca kafa” lakabını ekleyin (Ekle), sonra “Mesaj gönder”e basın.';
+      k.textContent = 'Önce “⭐ Velinin kelime listesi” sekmesinde “koca kafa” lakabını ekleyin (Ekle), sonra “📨 Mesaj gönder” sekmesine dönüp gönderin.';
       const tel = $('veliTel'); tel.classList.remove('nabiz'); void tel.offsetWidth; tel.classList.add('nabiz');
       return;
     }
@@ -266,6 +275,7 @@
       }));
     }
     $('pBos').hidden = veliKelimeleri.length > 0;
+    $('kelimeSay').textContent = veliKelimeleri.length || '';
   }
   function formKur(on) {
     let tur = 'HAKARET';
@@ -284,12 +294,17 @@
       if (veliKelimeleri.some(k => DKDene.parcala(k.ifade).join(' ') === anahtar)) { hata.textContent = 'Bu ifade zaten listede.'; return; }
       veliKelimeleri.unshift({ ifade: ham.toLocaleLowerCase('tr-TR'), kategori: tur, ekli: $(on + 'Ekli').checked });
       $(on + 'Kelime').value = ''; kelimeleriCiz(); sozluguKur();
-      hata.style.color = '#1e6b3a'; hata.textContent = '✓ Eklendi. Şimdi bu ifadeyi içeren bir mesaj gönderin.';
+      hata.style.color = '#1e6b3a'; hata.textContent = on === 'p' ? '✓ Eklendi. “📨 Mesaj gönder” sekmesinden bu ifadeyi içeren bir mesaj gönderin.' : '✓ Eklendi. Şimdi bu ifadeyi içeren bir mesaj gönderin.';
       setTimeout(() => { if (hata.textContent.startsWith('✓')) hata.textContent = ''; hata.style.color = ''; }, 3500);
       if (!$('mesaj').value.trim() || /koca kafa/.test($('mesaj').value)) $('mesaj').value = `bakın ${veliKelimeleri[0].ifade} yine geldi`;
       const tel = $('veliTel'); tel.classList.remove('nabiz'); void tel.offsetWidth; tel.classList.add('nabiz');
     };
     $(on + 'Kelime').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $(on + 'Ekle').click(); } });
   }
-  formKur('v'); formKur('p'); kelimeleriCiz();
+  function formSekme(f) {
+    document.querySelectorAll('.form-sekme button').forEach(b => b.classList.toggle('secili', b.dataset.f === f));
+    $('fMesaj').hidden = f !== 'mesaj'; $('fKelime').hidden = f !== 'kelime';
+  }
+  document.querySelectorAll('.form-sekme button').forEach(b => b.onclick = () => formSekme(b.dataset.f));
+  formKur('v'); formKur('p'); kelimeleriCiz(); akis(0);
 })();
