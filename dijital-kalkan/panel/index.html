@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dijital Kalkan · Veli Paneli</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+:root{--lacivert:#1e3f7a;--lacivert2:#13284f;--mor:#6b4bb8;--mor-acik:#efe9fb;--zemin:#f6f4fb;--kart:#fff;--yazi:#1d2433;--soluk:#5b6476;--hata:#b3261e;--ok:#1b7f3b;--cizgi:#e4dff1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--zemin);color:var(--yazi);line-height:1.5;font-size:16px}
+a{color:var(--mor)}
+header{background:linear-gradient(120deg,var(--lacivert2),var(--lacivert) 55%,var(--mor));color:#fff}
+header .ic{max-width:900px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;gap:12px}
+header .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff;text-decoration:none;flex:1}
+header .logo svg{width:24px;height:28px}
+header .kim{font-size:14px;opacity:.9}
+main{max-width:900px;margin:0 auto;padding:18px;display:grid;gap:16px}
+.kart{background:var(--kart);border-radius:18px;padding:20px;box-shadow:0 4px 16px rgba(40,30,90,.07)}
+.kart h2{font-size:18px;margin-bottom:10px;color:var(--lacivert)}
+.kart h3{font-size:16px;margin:14px 0 8px}
+input[type=text],input[type=password]{width:100%;padding:13px;border:2px solid var(--cizgi);border-radius:12px;font:inherit;margin:6px 0;outline:none}
+input:focus{border-color:var(--mor)}
+button{font:inherit;border:0;border-radius:999px;padding:11px 18px;cursor:pointer;background:var(--lacivert);color:#fff;font-weight:600}
+button.ikincil{background:var(--mor-acik);color:var(--mor)}
+button.metin{background:none;color:var(--lacivert);padding:6px 8px}
+button.tehlike{background:#fdecea;color:var(--hata)}
+button:disabled{opacity:.5;cursor:default}
+.soluk{color:var(--soluk);font-size:14px}
+.hata{color:var(--hata);font-size:14.5px;min-height:20px}
+.bilgi{color:var(--ok);font-size:14.5px;min-height:20px}
+.gizli{display:none!important}
+.yan{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+
+.sekmeler{display:flex;gap:6px;background:var(--kart);border-radius:999px;padding:6px;box-shadow:0 4px 16px rgba(40,30,90,.07);overflow-x:auto}
+.sekmeler button{flex:1;background:none;color:var(--soluk);white-space:nowrap}
+.sekmeler button.sec{background:var(--lacivert);color:#fff}
+
+.kod{font-size:46px;font-weight:800;letter-spacing:6px;text-align:center;color:var(--lacivert);margin:6px 0}
+.kod-kutu{background:var(--mor-acik);border-radius:16px;padding:16px;margin-top:12px;text-align:center}
+
+.cihaz{border:1px solid var(--cizgi);border-radius:14px;padding:14px;margin-top:10px}
+.cihaz .ad{font-weight:800;font-size:17px}
+.durum{font-weight:700;margin:6px 0 4px}
+.durum.iyi{color:var(--lacivert)} .durum.kotu{color:var(--hata)}
+.satirlar div{font-size:14.5px;margin:2px 0}
+
+.cip{display:inline-block;border-radius:999px;padding:3px 11px;color:#fff;font-size:12.5px;font-weight:700}
+.ozet-satir{display:flex;align-items:center;gap:10px;margin:5px 0}
+
+.uyari{border-radius:14px;padding:14px;margin-top:10px;background:#f1edf7;display:flex;gap:12px;align-items:flex-start}
+.uyari.yeni{background:#fdecea}
+.uyari .baslik{font-weight:700;margin:6px 0 2px}
+.uyari .mesaj{font-style:italic;margin-top:6px;background:#fff;border-radius:10px;padding:10px 12px}
+.yildiz{font-size:12.5px;font-weight:700;color:var(--hata);margin-left:6px}
+
+.cipler{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cipler button{background:#fff;color:var(--yazi);border:1.5px solid #c9c2d8;padding:7px 13px;font-size:14px}
+.cipler button.sec{background:#dfe6ff;border-color:#dfe6ff;color:var(--lacivert)}
+.kutucuk{display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:15px}
+.kutucuk input{width:18px;height:18px;accent-color:var(--lacivert)}
+.kelime{display:flex;align-items:center;gap:10px;background:#f1edf7;border-radius:12px;padding:10px 14px;margin-top:8px}
+.not{background:var(--mor-acik);border-radius:12px;padding:12px 14px;font-size:14.5px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="ic">
+  <a class="logo" href="../"><svg viewBox="0 0 74 84" aria-hidden="true"><path d="M37 3 L69 14 V40 C69 60 55 74 37 81 C19 74 5 60 5 40 V14 Z" fill="#fff"/><path d="M24 42 l9 9 l18 -20" fill="none" stroke="#6b4bb8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>Dijital Kalkan · Veli Paneli</a>
+  <span class="kim" id="kullanici"></span>
+  <button id="cikis" class="ikincil gizli" style="padding:7px 14px">Çıkış</button>
+</div></header>
+
+<main>
+  <section id="giris" class="kart gizli" style="max-width:460px;margin:30px auto;width:100%">
+    <h2>Veli girişi</h2>
+    <p class="soluk" style="margin-bottom:8px">Telefondaki veli uygulamasında kullandığınız kullanıcı adı ve şifreyle girin. Hesabınız yoksa burada oluşturabilirsiniz.</p>
+    <input type="text" id="kadi" placeholder="Kullanıcı adı" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <input type="password" id="sifre" placeholder="Şifre (en az 6 karakter)" autocomplete="current-password">
+    <div class="hata" id="girisHata"></div>
+    <div class="yan" style="margin-top:6px"><button id="girisBtn">Giriş yap</button><button id="kayitBtn" class="ikincil">Kayıt ol</button></div>
+    <p class="soluk" style="margin-top:16px">Çocuğun telefonunda mesajları inceleyen bölüm yalnızca Android uygulamasında çalışır. <a href="../#indir">Uygulamayı indirin</a>.</p>
+  </section>
+
+  <div id="ana" class="gizli" style="display:grid;gap:16px">
+    <nav class="sekmeler">
+      <button data-sekme="durum" class="sec">Durum</button>
+      <button data-sekme="uyarilar">Uyarılar <span id="yeniSayi"></span></button>
+      <button data-sekme="kelime">Kelime Ekle</button>
+      <button data-sekme="tarayici">Bu tarayıcı</button>
+    </nav>
+
+    <!-- DURUM -->
+    <section data-bolum="durum" style="display:grid;gap:16px">
+      <div class="kart">
+        <div class="yan"><h2 class="grow" style="margin:0">Bağlı cihazlar <span class="soluk" id="cihazSayi"></span></h2><button id="kodBtn">➕ Çocuk cihazı ekle</button></div>
+        <div id="kodKutu" class="kod-kutu gizli">
+          <div class="soluk">Çocuğunuzun telefonunda Dijital Kalkan'ı açın ve bu kodu girin</div>
+          <div class="kod" id="kod"></div>
+          <div class="soluk" id="kalan"></div>
+        </div>
+        <div class="bilgi" id="kodBilgi"></div>
+        <div id="cihazlar"></div>
+        <div class="soluk" id="cihazBos">Henüz bağlı cihaz yok. “Çocuk cihazı ekle” ile başlayın.</div>
+      </div>
+      <div class="kart" id="ozet"></div>
+    </section>
+
+    <!-- UYARILAR -->
+    <section data-bolum="uyarilar" class="kart gizli">
+      <div class="yan"><h2 class="grow" style="margin:0">Uyarılar</h2><button class="ikincil" id="yenileBtn">Yenile</button></div>
+      <p class="soluk" style="margin-top:6px">Uyarıda mesajın türü, uygulama ve saat görünür. Bir uyarı görürseniz çocuğunuzla sakin bir şekilde konuşmanız önerilir.</p>
+      <div class="not" id="anahtarNot"></div>
+      <div id="uyarilar"></div>
+      <div class="soluk" id="uyariBos" style="margin-top:10px">Henüz uyarı yok. 👍</div>
+    </section>
+
+    <!-- KELİME EKLE -->
+    <section data-bolum="kelime" class="kart gizli">
+      <h2>Kelime ekle</h2>
+      <p class="soluk">Çocuğunuza takılan lakapları veya özel ifadeleri ekleyin. Çocuğunuzun telefonu listeyi birkaç dakika içinde alır ve bu ifadeler geçen mesajlarda size uyarı gelir.</p>
+      <div id="cocukSecim" class="cipler"></div>
+      <input type="text" id="ifade" maxlength="60" placeholder="Kelime veya ifade (ör. koca kafa)">
+      <div class="soluk">Tür</div>
+      <div id="kategoriler" class="cipler"></div>
+      <label class="kutucuk"><input type="checkbox" id="ekler" checked> Ekli hâllerini de yakala (koca kafalı, koca kafaya…)</label>
+      <button id="kelimeBtn">Çocuğun telefonuna ekle</button>
+      <div id="kelimeMesaj" class="hata" style="margin-top:8px"></div>
+      <h3>Eklenen ifadeler <span class="soluk" id="kelimeSayi"></span></h3>
+      <div id="kelimeler"></div>
+      <div class="soluk" id="kelimeBos">Henüz ifade eklenmedi.</div>
+    </section>
+
+    <!-- BU TARAYICI -->
+    <section data-bolum="tarayici" class="gizli" style="display:grid;gap:16px">
+      <div class="kart">
+        <h2>Tarayıcı bildirimleri</h2>
+        <p class="soluk">Açarsanız yeni uyarılar bu bilgisayara da bildirim olarak gelir (tarayıcı kapalıyken bile).</p>
+        <button id="bildirimBtn" style="margin-top:10px">Bildirimleri aç</button>
+        <div class="bilgi" id="bildirimBilgi" style="margin-top:6px"></div>
+      </div>
+      <div class="kart">
+        <h2>Mesaj metnini bu tarayıcıda görme</h2>
+        <p class="soluk">Mesaj metni uçtan uca şifreli gelir; yalnızca anahtarı olan cihaz açabilir. Bu tarayıcıya bir anahtar oluşturursanız, <b>bundan sonraki</b> uyarıların metnini burada da görebilirsiniz. Anahtar yalnızca bu tarayıcıda saklanır; sunucuya yalnızca kilit (açık anahtar) gönderilir.</p>
+        <div class="yan" style="margin-top:12px"><button id="anahtarBtn">Bu tarayıcıya anahtar oluştur</button><button id="anahtarSilBtn" class="tehlike gizli">Anahtarı kaldır</button></div>
+        <div class="bilgi" id="anahtarBilgi" style="margin-top:6px"></div>
+        <p class="soluk" style="margin-top:8px">Ortak kullanılan bir bilgisayarda anahtar oluşturmayın.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="../vendor/supabase-js-2.45.0.umd.js"></script>
+<script src="sifre.js"></script>
+<script src="../dene.js"></script>
+<script>
+'use strict';
+const SUPABASE_URL = 'https://khoxkidnpowjdhqeddaw.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtob3hraWRucG93amRocWVkZGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODI1MzYsImV4cCI6MjExMTg1ODUzNn0.QWlK8KLentbjEsYn68LF2NMglUZEks7F3Zp04vd429I';
+const VAPID_PUBLIC = 'BLCynTUHi2Iq7xboVlE-iNt4WSUfLV-y7CGHhr7QqFHDBP9vU7xNZ04DqyIBLn210MHbMp6jjqhvKPevWya-9SQ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+const KAT = [
+  ['KENDINE_ZARAR','Kendine zarar','#4a148c','YUKSEK',6], ['UYGUNSUZ_YAKLASIM','Uygunsuz yaklaşım','#6a1b9a','YUKSEK',5],
+  ['TEHDIT','Tehdit','#b71c1c','YUKSEK',4], ['SIBER_ZORBALIK','Siber zorbalık','#c62828','YUKSEK',3],
+  ['KUFUR','Küfür','#e65100','ORTA',2], ['HAKARET','Hakaret','#f57f17','DUSUK',1]];
+const KATEGORI = Object.fromEntries(KAT.map(k => [k[0], { ad: k[1], renk: k[2], seviye: k[3] }]));
+const SEVIYE = { DUSUK: 'Düşük', ORTA: 'Orta', YUKSEK: 'Yüksek' };
+const UYGULAMA = { 'com.whatsapp':'WhatsApp','com.whatsapp.w4b':'WhatsApp Business','org.telegram.messenger':'Telegram','com.instagram.android':'Instagram','com.google.android.youtube':'YouTube','com.discord':'Discord','com.roblox.client':'Roblox','com.mojang.minecraftpe':'Minecraft','com.google.android.apps.messaging':'Mesajlar (SMS)','com.samsung.android.messaging':'Mesajlar (SMS)','com.snapchat.android':'Snapchat','com.zhiliaoapp.musically':'TikTok','com.facebook.orca':'Messenger','com.facebook.katana':'Facebook','com.twitter.android':'X (Twitter)','com.supercell.brawlstars':'Brawl Stars','com.supercell.clashofclans':'Clash of Clans','com.tencent.ig':'PUBG Mobile','com.dts.freefireth':'Free Fire','com.google.android.deskclock':'Saat','com.digitalkalkan.app':'Dijital Kalkan','dijitalkalkan.ekran':'Ekran (OCR)','dijitalkalkan.ses':'Ses (video/oyun)' };
+const DIL = { en:'İngilizce', de:'Almanca', ar:'Arapça', ru:'Rusça', ku:'Kürtçe', az:'Azerice', fa:'Farsça', fr:'Fransızca', es:'İspanyolca' };
+const KOD_SURESI = 600;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const epostaya = u => `${u.trim().toLowerCase()}@dijitalkalkan-test.com`;
+const tarih = iso => new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dakikaOnce = iso => iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000)) : null;
+const sureMetni = dk => dk == null ? 'bilinmiyor' : dk < 1 ? 'az önce' : dk < 60 ? `${dk} dk önce` : dk < 1440 ? `${Math.floor(dk / 60)} saat önce` : `${Math.floor(dk / 1440)} gün önce`;
+const kaynakEtiketi = a => a.kaynak === 'EKRAN' ? 'Ekranda görüldü' : a.kaynak === 'SES' ? 'Seste duyuldu' : (UYGULAMA[a.source_app] || a.source_app);
+const cumle = k => `${(KATEGORI[k] || {}).ad || 'Riskli içerik'} kategorisinde uygunsuz mesaj tespit edildi.`;
+function cip(kat, seviye) {
+  const k = KATEGORI[kat] || { ad: kat, renk: '#555' };
+  const c = el('span', 'cip', seviye ? `${k.ad} · ${SEVIYE[seviye] || seviye}` : k.ad); c.style.background = k.renk; return c;
+}
+function hataMetni(e) {
+  const m = (e && e.message) || String(e);
+  if (/Invalid login credentials/i.test(m)) return 'Kullanıcı adı veya şifre hatalı.';
+  if (/already registered|already been registered/i.test(m)) return 'Bu kullanıcı adı zaten alınmış. Giriş yapmayı deneyin.';
+  if (/Password should be/i.test(m)) return 'Şifre en az 6 karakter olmalı.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'İnternet bağlantısı yok.';
+  if (/duplicate key/i.test(m)) return 'Bu ifade zaten listede.';
+  return m;
+}
+
+// ------------------------------------------------------------ durum
+let kullanici = null, cihazlar = [], durumlar = {}, uyarilar = [], kelimeler = [], kanal = null, yenileZamanlayici = null;
+let seciliCocuk = null, seciliKategori = 'HAKARET', kodZamanlayici = null, kodBitis = 0;
+const anahtarAdi = () => `dk_web_anahtar_${kullanici.id}`;
+function webAnahtar() { try { return JSON.parse(localStorage.getItem(anahtarAdi()) || 'null'); } catch (e) { return null; } }
+const cozulmus = new Map();
+
+// ------------------------------------------------------------ oturum
+async function oturumuGoster() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) {
+    const { data: profil } = await sb.from('profiles').select('role').maybeSingle();
+    if (profil && profil.role === 'parent') return anaEkranAc(data.session.user);
+    await sb.auth.signOut();
+    $('girisHata').textContent = 'Bu hesap bir veli hesabı değil. Çocuk telefonundaki hesapla giriş yapılamaz.';
+  }
+  $('ana').classList.add('gizli'); $('cikis').classList.add('gizli'); $('kullanici').textContent = '';
+  $('giris').classList.remove('gizli');
+}
+async function anaEkranAc(k) {
+  kullanici = k;
+  $('giris').classList.add('gizli'); $('ana').classList.remove('gizli'); $('cikis').classList.remove('gizli');
+  $('kullanici').textContent = (k.email || '').split('@')[0];
+  await tumunuYukle();
+  if (kanal) sb.removeChannel(kanal);
+  kanal = sb.channel('veli-paneli')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'alerts' }, () => uyarilariYukle())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cihaz_durumu' }, () => durumlariYukle())
+    .subscribe();
+  clearInterval(yenileZamanlayici);
+  yenileZamanlayici = setInterval(() => { durumlariYukle(); }, 60000);
+  anahtarDurumu(); bildirimDurumu();
+}
+async function tumunuYukle() { await cihazlariYukle(); await Promise.all([durumlariYukle(), uyarilariYukle(), kelimeleriYukle()]); }
+
+$('kayitBtn').onclick = async () => {
+  const k = $('kadi').value.trim().toLowerCase(), p = $('sifre').value;
+  $('girisHata').textContent = '';
+  if (!/^[a-z0-9_.]{3,20}$/.test(k)) { $('girisHata').textContent = 'Kullanıcı adı 3-20 karakter olmalı (küçük harf, rakam, _ ve .).'; return; }
+  try {
+    const { data, error } = await sb.auth.signUp({ email: epostaya(k), password: p });
+    if (error) throw error;
+    const { error: pe } = await sb.from('profiles').insert({ id: data.user.id, role: 'parent' });
+    if (pe) throw pe;
+    await anaEkranAc(data.user);
+  } catch (e) { $('girisHata').textContent = hataMetni(e); }
+};
+$('girisBtn').onclick = async () => {
+  $('girisHata').textContent = '';
+  try {
+    const { error } = await sb.auth.signInWithPassword({ email: epostaya($('kadi').value), password: $('sifre').value });
+    if (error) throw error;
+    await oturumuGoster();
+  } catch (e) { $('girisHata').textContent = hataMetni(e); }
+};
+$('sifre').addEventListener('keydown', e => { if (e.key === 'Enter') $('girisBtn').click(); });
+$('cikis').onclick = async () => {
+  if (kanal) sb.removeChannel(kanal);
+  clearInterval(kodZamanlayici); clearInterval(yenileZamanlayici);
+  await sb.auth.signOut(); location.reload();
+};
+
+document.querySelectorAll('[data-sekme]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-sekme]').forEach(x => x.classList.toggle('sec', x === b));
+  document.querySelectorAll('[data-bolum]').forEach(s => s.classList.toggle('gizli', s.dataset.bolum !== b.dataset.sekme));
+});
+
+// ------------------------------------------------------------ eşleştirme
+$('kodBtn').onclick = async () => {
+  $('kodBilgi').textContent = '';
+  const { data, error } = await sb.rpc('create_pairing_code');
+  if (error) { $('kodBilgi').className = 'hata'; $('kodBilgi').textContent = hataMetni(error); return; }
+  $('kod').textContent = String(data).replace(/(\d{3})(\d{3})/, '$1 $2');
+  $('kodKutu').classList.remove('gizli');
+  kodBitis = Date.now() + KOD_SURESI * 1000;
+  clearInterval(kodZamanlayici); kodZamanlayici = setInterval(kodSayac, 3000); kodSayac();
+};
+async function kodSayac() {
+  const kalan = Math.max(0, Math.round((kodBitis - Date.now()) / 1000));
+  $('kalan').textContent = kalan > 0 ? `Kalan süre: ${Math.floor(kalan / 60)}:${String(kalan % 60).padStart(2, '0')}` : '';
+  if (kalan <= 0) { clearInterval(kodZamanlayici); $('kodKutu').classList.add('gizli'); $('kodBilgi').className = 'hata'; $('kodBilgi').textContent = 'Kodun süresi doldu. Yeni kod üretin.'; return; }
+  const once = cihazlar.length; await cihazlariYukle();
+  if (cihazlar.length > once) {
+    clearInterval(kodZamanlayici); $('kodKutu').classList.add('gizli');
+    $('kodBilgi').className = 'bilgi'; $('kodBilgi').textContent = 'Çocuk cihazı bağlandı ✅'; durumlariYukle(); kelimeleriYukle();
+  }
+}
+
+// ------------------------------------------------------------ cihazlar ve durum
+async function cihazlariYukle() {
+  const { data, error } = await sb.from('family_links').select('id,child_id,child_label,created_at').order('created_at', { ascending: false });
+  if (error) return;
+  cihazlar = data;
+  if (!seciliCocuk || !cihazlar.some(c => c.child_id === seciliCocuk)) seciliCocuk = cihazlar[0] ? cihazlar[0].child_id : null;
+  cihazlariCiz(); cocukSecimiCiz();
+}
+async function durumlariYukle() {
+  const { data, error } = await sb.from('cihaz_durumu').select('*');
+  if (error) return;
+  durumlar = Object.fromEntries(data.map(d => [d.child_id, d])); cihazlariCiz();
+}
+function cihazlariCiz() {
+  $('cihazSayi').textContent = `(${cihazlar.length})`;
+  $('cihazBos').classList.toggle('gizli', cihazlar.length > 0);
+  const k = $('cihazlar'); k.replaceChildren();
+  for (const c of cihazlar) {
+    const d = durumlar[c.child_id];
+    const kutu = el('div', 'cihaz');
+    const ust = el('div', 'yan'); ust.append(el('div', 'ad grow', `🧒 ${c.child_label}`));
+    const sil = el('button', 'metin', 'Kaldır');
+    sil.onclick = async () => {
+      if (!confirm(`${c.child_label} cihazının bağlantısı kaldırılsın mı? Bu cihazdan artık uyarı gelmez.`)) return;
+      await sb.from('family_links').delete().eq('id', c.id); tumunuYukle();
+    };
+    ust.append(sil); kutu.append(ust);
+    const s = el('div', 'satirlar');
+    if (!d) s.append(el('div', 'soluk', 'Durum bilgisi henüz gelmedi. Çocuğun telefonunda uygulamayı bir kez açın.'));
+    else {
+      const dk = dakikaOnce(d.son_gorulme), canli = dk != null && dk <= 15;
+      s.append(el('div', 'durum ' + (canli ? 'iyi' : 'kotu'), `${canli ? '🟢 Çalışıyor' : '🔴 Ulaşılamıyor'} · son görülme: ${sureMetni(dk)}`));
+      if (!canli) s.append(el('div', 'soluk', 'Telefon kapalı, internetsiz ya da uygulama durdurulmuş olabilir.'));
+      s.append(el('div', '', `${d.dinleyici ? '✅' : '❌'} Bildirim erişimi`));
+      if (d.dinleyici && d.dinleyici_bagli != null) {
+        const sb2 = d.son_bildirim ? ` · son bildirim ${sureMetni(dakikaOnce(d.son_bildirim))} (${d.bildirim_sayisi} bildirim)` : ' · henüz bildirim okunmadı';
+        s.append(el('div', '', (d.dinleyici_bagli ? '🟢 Bildirim okuma bağlı' : '🔴 Bildirim okuma kopmuş (yeniden bağlanıyor)') + sb2));
+      }
+      const g = d.gecikme_sn;
+      if (d.dinleyici && g != null && g >= 60) s.append(el('div', 'hata', `⚠️ Son mesaj ${g >= 3600 ? Math.floor(g / 3600) + ' saat' : g >= 120 ? Math.floor(g / 60) + ' dakika' : g + ' saniye'} geç okundu: telefon uygulamayı arka planda donduruyor. Çocuğun telefonunda pil tasarrufunu “Kısıtlama yok” yapın.`));
+      else if (d.dinleyici && g != null) s.append(el('div', 'soluk', `⚡ Mesajlar anında okunuyor (son gecikme ${g} sn)`));
+      s.append(el('div', '', `${d.pil_izni ? '✅' : '⚠️'} Pil kısıtlaması ${d.pil_izni ? 'kaldırıldı' : 'açık (bildirimler gecikebilir)'}`));
+      s.append(el('div', '', `${d.ekran_analizi ? '✅' : '➖'} Ekran analizi ${d.ekran_analizi ? 'açık' : 'kapalı'}`));
+      s.append(el('div', 'soluk', [d.cihaz, d.android && `Android ${d.android}`, d.surum && `Uygulama ${d.surum}`].filter(Boolean).join(' · ')));
+    }
+    s.append(el('div', 'soluk', `Bağlanma: ${tarih(c.created_at)}`));
+    kutu.append(s); k.append(kutu);
+  }
+}
+function ozetCiz() {
+  const o = $('ozet'); o.replaceChildren(el('h2', '', 'Son 7 gün'));
+  const sinir = Date.now() - 7 * 864e5;
+  const hafta = uyarilar.filter(a => new Date(a.detected_at).getTime() > sinir);
+  if (!hafta.length) { o.append(el('div', '', 'Uygunsuz mesaj tespit edilmedi. 👍')); return; }
+  o.append(el('div', '', ''), Object.assign(el('div', '', `Toplam ${hafta.length} uyarı`), { style: 'font-weight:800;margin-bottom:6px' }));
+  for (const [kod] of KAT) {
+    const n = hafta.filter(a => a.category === kod).length;
+    if (n) { const r = el('div', 'ozet-satir'); r.append(cip(kod), el('span', '', `${n} kez`)); o.append(r); }
+  }
+  const say = {}; hafta.forEach(a => { const k = kaynakEtiketi(a); say[k] = (say[k] || 0) + 1; });
+  o.append(el('div', 'soluk', 'En çok: ' + Object.entries(say).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join(', ')));
+}
+
+// ------------------------------------------------------------ uyarılar
+$('yenileBtn').onclick = () => tumunuYukle();
+let uyariIstek = 0;
+async function uyarilariYukle() {
+  const no = ++uyariIstek;
+  const { data, error } = await sb.from('alerts')
+    .select('id,child_id,category,level,source_app,detected_at,read_at,kaynak,dil,tekrar,sifreli,sifreli_anahtarlar')
+    .order('detected_at', { ascending: false }).limit(200);
+  if (error || no !== uyariIstek) return;
+  uyarilar = data; uyarilariCiz(); ozetCiz();
+}
+function uyarilariCiz() {
+  const yeni = uyarilar.filter(a => !a.read_at).length;
+  $('yeniSayi').textContent = yeni ? `(${yeni})` : '';
+  $('uyariBos').classList.toggle('gizli', uyarilar.length > 0);
+  const anahtar = webAnahtar();
+  $('anahtarNot').innerHTML = anahtar
+    ? '🔒 Bu tarayıcının anahtarı var: anahtar oluşturulduktan sonra gelen uyarıların mesaj metni burada açılır.'
+    : '🔒 Mesaj metinleri şifrelidir ve telefondaki veli uygulamasında görünür. Burada da görmek için <a href="#" id="anahtarGit">“Bu tarayıcı”</a> sekmesinden anahtar oluşturun.';
+  const git = $('anahtarGit'); if (git) git.onclick = e => { e.preventDefault(); document.querySelector('[data-sekme=tarayici]').click(); };
+  const k = $('uyarilar'); k.replaceChildren();
+  for (const a of uyarilar) {
+    const ad = (cihazlar.find(c => c.child_id === a.child_id) || {}).child_label || 'Çocuk';
+    const kart = el('div', 'uyari' + (a.read_at ? '' : ' yeni'));
+    const g = el('div', 'grow');
+    const ust = el('div');
+    const kat = KATEGORI[a.category];
+    if (kat && a.level === 'YUKSEK' && kat.seviye !== 'YUKSEK') { ust.append(cip(a.category), el('span', 'yildiz', '⭐ Sizin eklediğiniz kelime · Yüksek')); }
+    else ust.append(cip(a.category, a.level));
+    g.append(ust, el('div', 'baslik', `${ad} · ${kaynakEtiketi(a)}`));
+    const icerikYeri = el('div');
+    const ic = cozulmus.get(a.id);
+    if (ic) icerikGoster(icerikYeri, a, ic);
+    else {
+      icerikYeri.append(el('div', '', cumle(a.category)));
+      if (anahtar && a.sifreli && a.sifreli_anahtarlar && a.sifreli_anahtarlar[anahtar.cihaz]) {
+        DKSifre.mesajCoz(anahtar.ozel, a.sifreli, a.sifreli_anahtarlar[anahtar.cihaz])
+          .then(ic => { cozulmus.set(a.id, ic); icerikYeri.replaceChildren(); icerikGoster(icerikYeri, a, ic); })
+          .catch(() => icerikYeri.append(el('div', 'soluk', 'Mesaj metni bu tarayıcıda çözülemedi.')));
+      }
+    }
+    g.append(icerikYeri);
+    const dil = DIL[a.dil];
+    g.append(el('div', 'soluk', [tarih(a.detected_at), dil && `Dil: ${dil}`, a.tekrar > 1 && `${a.tekrar} kez görüldü (bir kez bildirildi)`].filter(Boolean).join(' · ')));
+    kart.append(g);
+    if (!a.read_at) {
+      const b = el('button', 'metin', 'Okundu');
+      b.onclick = async () => { await sb.from('alerts').update({ read_at: new Date().toISOString() }).eq('id', a.id); uyarilariYukle(); };
+      kart.append(b);
+    }
+    k.append(kart);
+  }
+}
+function icerikGoster(yer, a, ic) {
+  const kimden = a.kaynak === 'EKRAN' ? (ic.grup ? `Sohbet: ${ic.grup}` : null)
+    : a.kaynak === 'SES' ? null
+    : [ic.gonderen && `Gönderen: ${ic.gonderen}`, ic.grup && ic.grup !== ic.gonderen && ic.grup].filter(Boolean).join(' · ') || null;
+  if (kimden) yer.append(el('div', '', kimden));
+  yer.append(el('div', 'mesaj', `“${ic.metin}”`));
+  if (ic.eslesen && ic.eslesen.length) yer.append(el('div', 'soluk', 'Yakalanan ifade: ' + ic.eslesen.join(', ')));
+}
+
+// ------------------------------------------------------------ kelime ekle
+function cocukSecimiCiz() {
+  const k = $('cocukSecim'); k.replaceChildren();
+  if (cihazlar.length < 2) return;
+  for (const c of cihazlar) {
+    const b = el('button', c.child_id === seciliCocuk ? 'sec' : '', `🧒 ${c.child_label}`);
+    b.onclick = () => { seciliCocuk = c.child_id; cocukSecimiCiz(); kelimeleriCiz(); }; k.append(b);
+  }
+}
+function kategorileriCiz() {
+  const k = $('kategoriler'); k.replaceChildren();
+  for (const [kod, ad] of [...KAT].reverse()) {
+    const b = el('button', kod === seciliKategori ? 'sec' : '', (kod === seciliKategori ? '✓ ' : '') + ad);
+    b.onclick = () => { seciliKategori = kod; kategorileriCiz(); }; k.append(b);
+  }
+}
+let kelimeIstek = 0;
+async function kelimeleriYukle() {
+  const no = ++kelimeIstek;
+  const { data, error } = await sb.from('veli_kelimeleri').select('id,child_id,ifade,kategori,ekler').order('created_at', { ascending: false });
+  if (error || no !== kelimeIstek) return;
+  kelimeler = data; kelimeleriCiz();
+}
+function kelimeleriCiz() {
+  const liste = kelimeler.filter(w => w.child_id === seciliCocuk);
+  $('kelimeSayi').textContent = `(${liste.length})`;
+  $('kelimeBos').classList.toggle('gizli', liste.length > 0);
+  const k = $('kelimeler'); k.replaceChildren();
+  for (const w of liste) {
+    const r = el('div', 'kelime'); const g = el('div', 'grow');
+    g.append(Object.assign(el('div', '', w.ifade), { style: 'font-weight:700' }), el('div', 'soluk', `${(KATEGORI[w.kategori] || {}).ad || w.kategori}${w.ekler ? ' · ekli hâlleri de' : ''}`));
+    const sil = el('button', 'metin', 'Kaldır');
+    sil.onclick = async () => { sil.disabled = true; kelimeler = kelimeler.filter(x => x.id !== w.id); kelimeleriCiz(); await sb.from('veli_kelimeleri').delete().eq('id', w.id); kelimeleriYukle(); };
+    r.append(g, sil); k.append(r);
+  }
+}
+// Uygulamadaki UserLexiconRepository.cleanPhrase/validate ile aynı kurallar
+const harfler = s => DKDene.parcala(s);
+$('kelimeBtn').onclick = async () => {
+  const m = $('kelimeMesaj'); m.className = 'hata'; m.textContent = '';
+  if (!seciliCocuk) { m.textContent = 'Önce “Durum” sekmesinden bir çocuk cihazı bağlayın.'; return; }
+  const temiz = $('ifade').value.trim().replace(/\s+/g, ' ');
+  if (!temiz) { m.textContent = 'Lütfen bir kelime veya ifade yazın.'; return; }
+  if (temiz.length > 60) { m.textContent = 'En fazla 60 karakter yazabilirsiniz.'; return; }
+  if (/[\[\]#*!|]/.test(temiz)) { m.textContent = 'Şu işaretler kullanılamaz: [ ] # * ! |'; return; }
+  const t = harfler(temiz);
+  if (!t.length) { m.textContent = 'İfade en az bir harf içermeli.'; return; }
+  if (t.join('').length < 3) { m.textContent = 'Çok kısa. En az 3 harf olmalı (kısa kelimeler yanlış alarm verir).'; return; }
+  if (kelimeler.some(w => w.child_id === seciliCocuk && harfler(w.ifade).join(' ') === t.join(' '))) { m.textContent = 'Bu ifade zaten listede.'; return; }
+  $('kelimeBtn').disabled = true; $('kelimeBtn').textContent = 'Ekleniyor…';
+  const { error } = await sb.from('veli_kelimeleri').upsert({ child_id: seciliCocuk, ifade: temiz, kategori: seciliKategori, ekler: $('ekler').checked }, { onConflict: 'child_id,ifade' });
+  $('kelimeBtn').disabled = false; $('kelimeBtn').textContent = 'Çocuğun telefonuna ekle';
+  if (error) { m.textContent = hataMetni(error); return; }
+  m.className = 'bilgi'; m.textContent = '✅ Eklendi. Çocuğun telefonu birkaç dakika içinde alacak.';
+  $('ifade').value = ''; kelimeleriYukle();
+};
+
+// ------------------------------------------------------------ bu tarayıcı: şifre anahtarı
+function anahtarDurumu() {
+  const a = webAnahtar();
+  $('anahtarBtn').classList.toggle('gizli', !!a); $('anahtarSilBtn').classList.toggle('gizli', !a);
+  $('anahtarBilgi').textContent = a ? '✅ Bu tarayıcının anahtarı var. Yeni uyarıların metni burada açılacak.' : '';
+}
+$('anahtarBtn').onclick = async () => {
+  $('anahtarBtn').disabled = true; $('anahtarBilgi').className = 'bilgi'; $('anahtarBilgi').textContent = 'Anahtar oluşturuluyor…';
+  try {
+    const { acik, ozel } = await DKSifre.anahtarUret();
+    const cihaz = 'web-' + crypto.randomUUID();
+    const { error } = await sb.from('veli_anahtarlari').upsert({ parent_id: kullanici.id, cihaz, acik_anahtar: acik }, { onConflict: 'parent_id,cihaz' });
+    if (error) throw error;
+    localStorage.setItem(anahtarAdi(), JSON.stringify({ cihaz, ozel }));
+    anahtarDurumu(); uyarilariCiz();
+    $('anahtarBilgi').textContent = '✅ Anahtar oluşturuldu. Çocuğun telefonu yeni anahtarı en geç bir saat içinde alır; o andan sonraki uyarıların metni burada da açılır.';
+  } catch (e) { $('anahtarBilgi').className = 'hata'; $('anahtarBilgi').textContent = 'Anahtar oluşturulamadı: ' + hataMetni(e); }
+  $('anahtarBtn').disabled = false;
+};
+$('anahtarSilBtn').onclick = async () => {
+  const a = webAnahtar(); if (!a) return;
+  if (!confirm('Bu tarayıcının anahtarı kaldırılsın mı? Bu tarayıcıda mesaj metinleri artık açılmaz.')) return;
+  await sb.from('veli_anahtarlari').delete().eq('parent_id', kullanici.id).eq('cihaz', a.cihaz);
+  localStorage.removeItem(anahtarAdi()); cozulmus.clear(); anahtarDurumu(); uyarilariCiz();
+};
+
+// ------------------------------------------------------------ bu tarayıcı: bildirimler
+function base64ToBytes(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  return Uint8Array.from(atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+}
+async function bildirimDurumu() {
+  const b = $('bildirimBtn');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    b.disabled = true; $('bildirimBilgi').className = 'hata'; $('bildirimBilgi').textContent = 'Bu tarayıcı bildirimleri desteklemiyor. Chrome, Edge veya Firefox deneyin.'; return;
+  }
+  if (Notification.permission === 'granted') {
+    const reg = await navigator.serviceWorker.getRegistration('./');
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub) { b.textContent = 'Bildirimler açık ✅'; b.disabled = true; }
+  }
+}
+$('bildirimBtn').onclick = async () => {
+  const bilgi = $('bildirimBilgi'); bilgi.className = 'bilgi'; bilgi.textContent = '';
+  try {
+    const izin = await Notification.requestPermission();
+    if (izin !== 'granted') { bilgi.className = 'hata'; bilgi.textContent = 'Bildirim izni verilmedi. Tarayıcı ayarlarından izin verebilirsiniz.'; return; }
+    const reg = await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ToBytes(VAPID_PUBLIC) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('web_push_abonelikleri').upsert({ user_id: kullanici.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth_key: j.keys.auth }, { onConflict: 'endpoint' });
+    if (error) throw error;
+    bilgi.textContent = 'Bildirimler açıldı ✅ Uyarılar bu tarayıcıya da gelecek.';
+    $('bildirimBtn').textContent = 'Bildirimler açık ✅'; $('bildirimBtn').disabled = true;
+  } catch (e) { bilgi.className = 'hata'; bilgi.textContent = 'Bildirim açılamadı: ' + hataMetni(e); }
+};
+
+kategorileriCiz();
+oturumuGoster();
+</script>
+</body>
+</html>
