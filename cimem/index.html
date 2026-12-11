@@ -165,6 +165,8 @@
   .seg button { border: 0; background: #fff; padding: 6px 11px; font: 500 13px var(--sans); color: var(--muted); cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   .ghost { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 6px 11px; font: 500 13px var(--sans); cursor: pointer; }
+  #tanitim video { display: block; width: 100%; max-width: 980px; height: auto; aspect-ratio: 16 / 9; margin: 4px auto 0; border-radius: 10px; background: #f3ece0; }
+  #tanitim a.ghost { text-decoration: none; color: var(--ink); }
   .note { font-size: 13px; color: var(--muted); margin: 10px 0; }
   #chart { display: flex; justify-content: center; }
   #chart svg { width: 100%; max-width: 560px; height: auto; }
@@ -343,7 +345,7 @@
 <body>
 <div class="topbar"><div class="topbar-in">
   <a class="brand" href="#top" aria-label="Cimem, sayfa başı"><span class="mark" aria-hidden="true"></span><span>Cimem</span><small>Dijital Kopya</small></a>
-  <nav class="toplinks" aria-label="Sayfa bölümleri"><a href="#model">3B model</a><a href="#sema">Örgü şeması</a><a href="#kaynaklar">Kaynaklar</a></nav>
+  <nav class="toplinks" aria-label="Sayfa bölümleri"><a href="#model">3B model</a><a href="#tanitim">Tanıtım videosu</a><a href="#sema">Örgü şeması</a><a href="#kaynaklar">Kaynaklar</a></nav>
   <button class="cta" type="button" data-go="game">Oyunu oyna</button>
 </div></div>
 <header class="top hero" id="top">
@@ -355,6 +357,7 @@
       <a class="btn primary" href="#model">3B modeli incele</a>
       <button class="btn" type="button" data-go="anim">Animasyonları izle</button>
       <button class="btn" type="button" data-go="game">Cimem Ustası oyunu</button>
+      <a class="btn" href="#tanitim">Tanıtım videosu</a>
     </div>
   </div>
   <ul class="stats" aria-label="Platformda neler var">
@@ -463,6 +466,20 @@
     </div>
   </aside>
 </main>
+
+<section class="tools" id="tanitim">
+  <article>
+    <div class="tool-head">
+      <h2>Tanıtım videosu</h2>
+      <a class="ghost" href="cimem_tanitim_videosu.mp4" download>Videoyu indir (MP4)</a>
+    </div>
+    <p class="note">Cimem Nine; geleneği, yapım aşamalarını, animasyonları, örgü şemalarını ve Cimem Ustası oyununu 74 saniyede tanıtıyor. Seslendirme yapay zekâ ile üretilmiştir; müzik proje için üretilen özgün, sözsüz bir müziktir.</p>
+    <video controls playsinline preload="metadata" poster="cimem_tanitim_kapak.jpg" width="1280" height="720">
+      <source src="cimem_tanitim_videosu.mp4" type="video/mp4">
+      Tarayıcınız video oynatmayı desteklemiyor; <a href="cimem_tanitim_videosu.mp4">videoyu indirerek</a> izleyebilirsiniz.
+    </video>
+  </article>
+</section>
 
 <section class="tools" id="sema">
   <article id="chart-card">
