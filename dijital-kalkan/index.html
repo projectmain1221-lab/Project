@@ -124,6 +124,19 @@ section.blok{padding:78px 0}
 .app .oge small{display:block;color:#49454f;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:400}
 .app .oge a{color:#1e4f8f;font-weight:600;font-size:11px}
 .k-adim>*{min-width:0}
+.adim-sira{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:6px}
+.ka{background:var(--kart);border-radius:20px;padding:16px 16px 18px;box-shadow:var(--golge);display:flex;flex-direction:column;position:relative}
+.ka-vurgu{outline:2px solid #f2c14e;outline-offset:-2px}
+.ka-tel{background:#1b1d26;border-radius:18px;padding:6px 5px 8px;width:72%;margin:0 auto 14px;aspect-ratio:9/12;overflow:hidden}
+.ka-tel img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;border-radius:13px;background:#fcf8ff}
+.ka-no{position:absolute;top:12px;left:12px;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--lacivert),var(--mor));color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(30,20,80,.25)}
+.ka small{display:block;font-weight:800;color:var(--mor);letter-spacing:.8px;text-transform:uppercase;font-size:11px}
+.ka h3{font-size:18px;color:var(--lacivert);margin:3px 0 6px;letter-spacing:-.2px;line-height:1.2}
+.ka p{font-size:14px;line-height:1.45;color:var(--yazi);flex:1}
+.ka-alt{display:block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--soluk);border-top:1px solid var(--cizgi);padding-top:8px}
+.ka-alt i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px}.c-k{background:var(--kirmizi)}.c-t{background:var(--turuncu)}
+@media (max-width:1000px){.adim-sira{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 14px;margin:0 -4px}.ka{flex:0 0 220px;scroll-snap-align:start}}
+
 /* Yapar / yapmaz */
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:22px}
 .iki .panel h3{font-size:22px;margin-bottom:12px}
@@ -229,83 +242,37 @@ footer b{color:var(--lacivert)}
     </div>
     <p class="video-not">🛡️ Kalkan anlatıyor · 67 saniye · altyazılı</p>
 
-    <div class="adimlar">
-      <div class="k-adim">
-        <div class="metin">
-          <div class="no">1</div><small>Her iki telefonda</small><h3>Kurun ve rolü seçin</h3>
-          <p>Aynı uygulamayı hem <b>kendi telefonunuza</b> hem <b>çocuğunuzun telefonuna</b> kurun. İlk açılışta uygulama sorar: <i>“Bu telefon kimin?”</i></p>
-          <ul><li>Kendi telefonunuzda “Veli telefonu”nu seçip hesap oluşturun.</li><li>Çocuğun telefonunda “Çocuk telefonu”nu seçin.</li><li>Telefon yerine bilgisayarınızdan da <a href="panel/">veli paneline</a> girebilirsiniz.</li></ul>
-        </div>
-        <div class="teller"><figure><div class="tel" style="width:250px"><div class="ekran"><img src="img/rol.webp" alt="İlk açılışta rol seçimi ekranı" loading="lazy"></div></div><figcaption>İlk açılış: “Bu telefon kimin?”</figcaption></figure></div>
-      </div>
-
-      <div class="k-adim">
-        <div class="metin">
-          <div class="no">2</div><small>Bir kez yapılır</small><h3>İki telefonu eşleştirin</h3>
-          <p>Kendi telefonunuzda <b>“Çocuk cihazı ekle”</b>ye dokunun. Ekranda <b>6 haneli bir kod</b> belirir. Bu kodu 10 dakika içinde çocuğunuzun telefonuna yazın.</p>
-          <ul><li>Bağlantı kurulunca çocuğunuzun ekranında “Velinize bağlısınız ✅” yazar.</li><li>Birden fazla çocuğunuz varsa her biri için aynı adımı tekrarlayın.</li></ul>
-        </div>
-        <div class="teller">
-          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/kod.webp" alt="Veli telefonunda 6 haneli eşleştirme kodu" loading="lazy"></div></div><figcaption>Veli: 6 haneli kod</figcaption></figure>
-          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/bagli.webp" alt="Çocuk telefonunda Velinize bağlısınız ekranı" loading="lazy"></div></div><figcaption>Çocuk: “Velinize bağlısınız”</figcaption></figure>
-        </div>
-      </div>
-
-      <div class="k-adim">
-        <div class="metin">
-          <div class="no">3</div><small>Çocuğun telefonunda</small><h3>Bildirim iznini verin</h3>
-          <p>Uygulama, mesajları okuyabilmek için <b>bildirim erişimi</b> ister. İzin verildiğinde ekranda “Bildirim erişimi: AÇIK ✅” görünür.</p>
-          <div class="bildirim"><div class="ik"><svg width="20" height="22" viewBox="0 0 74 84"><path d="M37 3 L69 14 V40 C69 60 55 74 37 81 C19 74 5 60 5 40 V14 Z" fill="#fff"/></svg></div><div><b>Dijital Kalkan koruması açık</b><span>Bildirimler izleniyor.</span></div></div>
-          <ul><li>Bu bildirim her zaman görünür: çocuğunuz uygulamanın çalıştığını bilir, <b>gizli izleme yapılmaz</b>.</li><li>Pil tasarrufu ayarında uygulamaya “kısıtlama yok” verin.</li></ul>
-        </div>
-        <div class="teller"><figure><div class="tel" style="width:250px"><div class="ekran"><img src="img/cocuk.webp" alt="Çocuk telefonunda Tespitler ekranı" loading="lazy"></div></div><figcaption>Çocuk telefonu: Tespitler</figcaption></figure></div>
-      </div>
-
-      <div class="k-adim">
-        <div class="metin">
-          <div class="no">4</div><small>Sizin telefonunuzda veya panelde</small><h3>Uyarıları takip edin</h3>
-          <p>Riskli bir mesaj geldiğinde telefonunuza <b>bildirim</b> düşer. <b>Durum</b> sekmesinde risk türünü, seviyesini, mesajın geldiği uygulamayı, <b>göndereni</b> ve <b>şifreli mesajı</b> görürsünüz; mesaj yalnızca sizin telefonunuzda açılır. Çocuğunuzun telefonunun çalışıp çalışmadığı da burada yazar.</p>
-          <div class="renkler">
-            <div class="renk"><span class="cip" style="background:var(--kirmizi)">Kırmızı · Yüksek</span>Hemen ilgilenin (tehdit, zorbalık…)</div>
-            <div class="renk"><span class="cip" style="background:var(--turuncu)">Turuncu · Düşük</span>Gözünüz olsun (hakaret)</div>
-          </div>
-          <ul><li>Hakaretler sizi yormasın diye <b>10 dakikalık sessiz özet</b> olarak gelir.</li><li>Aynı mesaj 24 saat içinde yalnızca bir kez bildirilir.</li></ul>
-        </div>
-        <div class="teller">
-          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/durum.webp" alt="Veli Durum ekranı" loading="lazy"></div></div><figcaption>Durum: cihaz ve son 7 gün</figcaption></figure>
-          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/uyarilar.webp" alt="Veli uyarı listesi" loading="lazy"></div></div><figcaption>Uyarılar</figcaption></figure>
-        </div>
-      </div>
-
-      <div class="k-adim vurgu">
-        <div class="serit">⭐ ÇOCUĞUNUZA ÖZEL</div>
-        <div class="metin">
-          <div class="no">5</div><small>Sizin telefonunuzda veya panelde</small><h3>Lakapları ekleyin</h3>
-          <p>Zorbalık çoğu zaman çocuğa takılan <b>lakaplarla</b> yapılır. “Koca kafa” gibi bir lakap hiçbir hazır listede yoktur; ama siz ekleyebilirsiniz.</p>
-          <ul>
-            <li><b>Kelime Ekle</b> sekmesinde lakabı yazın ve türünü seçin.</li>
-            <li><b>“Ekli hâllerini de yakala”</b> işaretliyse “koca kafalı”, “koca kafaya” da yakalanır.</li>
-            <li>Çocuğun telefonu listeyi birkaç dakika içinde alır.</li>
-            <li>Lakap bir mesajda geçerse uyarı <b>hemen ve yüksek seviyede</b> gelir.</li>
-          </ul>
-        </div>
-        <div class="teller">
-          <figure><div class="tel app-tel" style="width:230px"><div class="ekran app" role="img" aria-label="Veli telefonunda Kelime Ekle sekmesi">
-            <div class="ust">Dijital Kalkan · Veli</div>
-            <div class="sekme"><div>Durum</div><div class="sec">Kelime Ekle</div></div>
-            <div class="ic">
-              <div class="not">Çocuğunuza takılan lakapları veya özel ifadeleri ekleyin. Çocuğunuzun telefonu listeyi birkaç dakika içinde alır ve bu ifadeler geçen mesajlarda size uyarı gelir.</div>
-              <div class="alan"><em>Kelime veya ifade (ör. koca kafa)</em>koca kafa</div>
-              <div class="cipler2"><span>Küfür</span><span class="sec">✓ Hakaret</span><span>Siber zorbalık</span><span>Tehdit</span></div>
-              <div class="kutu"><b>✓</b>Ekli hâllerini de yakala (koca kafalı, koca kafaya…)</div>
-              <div class="dugme">Çocuğun telefonuna ekle</div>
-              <div class="tamam">✅ Eklendi. Çocuğun telefonu birkaç dakika içinde alacak.</div>
-              <div class="oge"><div><b>koca kafa</b><small>Hakaret · ekli hâlleri de</small></div><a>Kaldır</a></div>
-            </div></div></div><figcaption>Veli: Kelime Ekle</figcaption></figure>
-          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/lakap.webp" alt="Çocuk telefonunda koca kafa lakabının yakalanması" loading="lazy"></div></div><figcaption>Çocuk telefonu: lakap yakalandı</figcaption></figure>
-
-        </div>
-      </div>
+    <div class="adim-sira">
+      <article class="ka">
+        <div class="ka-tel"><img src="img/rol.webp" alt="İlk açılışta rol seçimi ekranı" loading="lazy"></div>
+        <div class="ka-no">1</div><small>Her iki telefonda</small><h3>Kurun ve rolü seçin</h3>
+        <p>Uygulamayı iki telefona da kurun. Sizinkinde <b>Veli</b>, çocuğunuzunkinde <b>Çocuk telefonu</b>nu seçin.</p>
+        <span class="ka-alt">Bilgisayardan <a href="panel/">veli paneli</a> de olur</span>
+      </article>
+      <article class="ka">
+        <div class="ka-tel"><img src="img/kod.webp" alt="Veli telefonunda 6 haneli eşleştirme kodu" loading="lazy"></div>
+        <div class="ka-no">2</div><small>Bir kez yapılır</small><h3>Telefonları eşleştirin</h3>
+        <p><b>Çocuk cihazı ekle</b>ye dokunun; çıkan <b>6 haneli kodu</b> 10 dakika içinde çocuğun telefonuna yazın.</p>
+        <span class="ka-alt">Ekranda “Velinize bağlısınız ✅” yazar</span>
+      </article>
+      <article class="ka">
+        <div class="ka-tel"><img src="img/cocuk.webp" alt="Çocuk telefonunda Tespitler ekranı" loading="lazy"></div>
+        <div class="ka-no">3</div><small>Çocuğun telefonunda</small><h3>Bildirim iznini verin</h3>
+        <p><b>Bildirim erişimi</b>ne izin verin. “Koruma açık” bildirimi hep görünür: <b>gizli izleme yok</b>.</p>
+        <span class="ka-alt">Pil ayarında “kısıtlama yok” seçin</span>
+      </article>
+      <article class="ka">
+        <div class="ka-tel"><img src="img/uyari.webp" alt="Veli telefonunda uyarı: tür, seviye, gönderen ve mesaj" loading="lazy"></div>
+        <div class="ka-no">4</div><small>Sizin telefonunuzda</small><h3>Uyarıları takip edin</h3>
+        <p>Risk türünü, seviyesini, <b>göndereni</b> ve <b>şifreli mesajı</b> görürsünüz; mesaj yalnızca sizde açılır.</p>
+        <span class="ka-alt"><i class="c-k"></i>Yüksek · <i class="c-t"></i>Düşük (10 dk özet)</span>
+      </article>
+      <article class="ka ka-vurgu">
+        <div class="ka-tel"><img src="img/lakap.webp" alt="Çocuk telefonunda koca kafa lakabının yakalanması" loading="lazy"></div>
+        <div class="ka-no">5</div><small>⭐ Çocuğunuza özel</small><h3>Lakap ekleyin</h3>
+        <p><b>Kelime Ekle</b> sekmesine “koca kafa” gibi lakapları yazın. Geçtiği an <b>yüksek öncelikli</b> uyarı gelir.</p>
+        <span class="ka-alt">Ekli hâlleri de yakalanır</span>
+      </article>
     </div>
   </div>
 </section>
