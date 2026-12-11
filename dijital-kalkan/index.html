@@ -137,6 +137,24 @@ section.blok{padding:78px 0}
 .adim-git{display:flex;justify-content:space-between;margin-top:14px}
 .adim-git button{font:inherit;font-weight:700;color:var(--lacivert);background:none;border:2px solid var(--cizgi);border-radius:999px;padding:9px 20px;cursor:pointer}
 .adim-git button:disabled{opacity:.35;cursor:default}
+.adim-sekme.dort{grid-template-columns:repeat(4,minmax(0,1fr))}
+.adim-sekme.dort .as-no{font-size:20px}
+.ak-sahne{background:linear-gradient(160deg,#f4f0ff,#eef4ff);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-height:300px}
+.ak-bil{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 18px rgba(20,20,60,.10)}
+.ak-bil>div{flex:1;min-width:0}.ak-bil>div b{display:block;font-size:15px;color:var(--lacivert)}.ak-bil>div span{color:var(--yazi);font-size:15px}
+.ak-bil time{color:var(--soluk);font-size:13px;align-self:flex-start}
+.ak-uyg{width:38px;height:38px;border-radius:11px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.ak-not{text-align:center;color:var(--soluk);font-size:14.5px;font-weight:600;margin-top:4px}
+.ak-coz{display:flex;align-items:center;justify-content:center;gap:14px;font-size:24px;font-weight:800;margin-bottom:6px;flex-wrap:wrap}
+.ak-coz .ham{background:#fff;border:2px dashed #c9bfe6;border-radius:12px;padding:6px 16px;color:var(--soluk);text-decoration:line-through}
+.ak-coz .ok{color:var(--mor)}.ak-coz .temiz{background:var(--mor);color:#fff;border-radius:12px;padding:6px 16px}
+.ak-bar{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;font-size:14.5px;font-weight:600;color:var(--lacivert)}
+.ak-bar i{display:block;height:14px;border-radius:99px;background:#ddd;width:var(--w);min-width:6px}
+.ak-kutu{background:#fff;border-radius:14px;padding:14px 16px;font-size:17px;font-weight:600;color:var(--lacivert);box-shadow:0 6px 18px rgba(20,20,60,.10);text-align:center}
+.ak-kutu small{display:block;font-size:13px;color:var(--soluk);font-weight:600;margin-top:4px;word-break:normal}
+.ak-kutu.sifre{word-break:break-all;font-family:ui-monospace,Menlo,monospace;color:#6b6b80;background:#f1f1f6}
+.ak-kilit{text-align:center;font-weight:800;color:var(--mor);font-size:15px}
+@media (max-width:860px){.adim-sekme.dort{grid-template-columns:repeat(4,minmax(0,1fr))}.ak-sahne{padding:16px;min-height:0}.ak-bar{grid-template-columns:96px 1fr}}
 @media (max-width:860px){.adim-sekme{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.adim-sekme button{flex-direction:column;justify-content:center;text-align:center;padding:10px 4px;gap:6px}.adim-sekme .as-yazi{font-size:12px}.adim-sekme small{display:none}}
 @media (max-width:480px){.adim-sekme .as-yazi{display:none}.adim-sekme button{padding:8px 0}}
 
@@ -224,11 +242,73 @@ footer b{color:var(--lacivert)}
   <div class="kap">
     <div class="baslik"><small>Nasıl çalışır?</small><h2>Mesaj telefonda incelenir,<br>size yalnızca uyarı gelir</h2>
       <p>Çocuğunuzun mesajları hiçbir sunucuya yüklenmez. Bütün inceleme çocuğun kendi telefonunda yapılır.</p></div>
-    <div class="akis">
-      <div class="adim"><div class="ik">💬</div><h3>Mesaj gelir</h3><p>WhatsApp, Instagram, Roblox, SMS… Çocuğunuza bir mesaj geldiğinde bildirim telefonda okunur.</p></div>
-      <div class="adim"><div class="ik">🧠</div><h3>Telefonda incelenir</h3><p>Yazım hileleri (“s4lak”, “s.a.l.a.k”) çözülür; mesaj risk listesiyle ve yapay zekâ modeliyle değerlendirilir.</p></div>
-      <div class="adim"><div class="ik">🔒</div><h3>Riskliyse şifrelenir</h3><p>Yalnızca riskli bir mesaj, sadece sizin telefonunuzun açabileceği biçimde şifrelenir.</p></div>
-      <div class="adim"><div class="ik">🔔</div><h3>Size haber verilir</h3><p>Telefonunuza bir uyarı düşer: risk türü, seviyesi, gönderen ve şifreli mesaj.</p></div>
+    <div class="sekmeli">
+    <div class="adim-sekme dort" role="tablist" aria-label="Mesajın yolculuğu">
+      <button type="button" role="tab" id="akisSek1" aria-controls="akis1" aria-selected="true"><span class="as-no">💬</span><span class="as-yazi"><small>Çocuğun telefonuna</small>Mesaj gelir</span></button>
+      <button type="button" role="tab" id="akisSek2" aria-controls="akis2" aria-selected="false" tabindex="-1"><span class="as-no">🧠</span><span class="as-yazi"><small>Çocuğun telefonunda</small>İncelenir</span></button>
+      <button type="button" role="tab" id="akisSek3" aria-controls="akis3" aria-selected="false" tabindex="-1"><span class="as-no">🔒</span><span class="as-yazi"><small>Yalnızca riskliyse</small>Şifrelenir</span></button>
+      <button type="button" role="tab" id="akisSek4" aria-controls="akis4" aria-selected="false" tabindex="-1"><span class="as-no">🔔</span><span class="as-yazi"><small>Sizin telefonunuza</small>Haber verilir</span></button>
+    </div>
+    <div class="adimlar">
+      <div class="k-adim" id="akis1" role="tabpanel" aria-labelledby="akisSek1">
+        <div class="metin">
+          <div class="no">1</div><small>Çocuğun telefonuna</small><h3>Mesaj gelir</h3>
+          <p>WhatsApp, Instagram, Roblox, SMS… Çocuğunuza bir mesaj geldiğinde telefonda bir <b>bildirim</b> belirir. Dijital Kalkan bu bildirimin yazısını okur.</p>
+          <ul><li>Mesajlaşma uygulamalarına giriş yapılmaz, şifre istenmez.</li><li>Mesajlar hiçbir sunucuya yüklenmez; okuma ve inceleme <b>çocuğun telefonunun içinde</b> kalır.</li><li>Çocuğunuz uygulamanın açık olduğunu her zaman görür; gizli izleme yoktur.</li></ul>
+        </div>
+        <div class="ak-sahne">
+          <div class="ak-bil"><span class="ak-uyg" style="background:#25d366">W</span><div><b>Mert · WhatsApp</b><span>seni okul çıkışında bekleyeceğim</span></div><time>07:21</time></div>
+          <div class="ak-bil"><span class="ak-uyg" style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">I</span><div><b>Can · Instagram</b><span>sen tam bir s4laaak</span></div><time>16:05</time></div>
+          <div class="ak-bil"><span class="ak-uyg" style="background:#222">R</span><div><b>Roblox</b><span>yarın oyuna gelecek misin?</span></div><time>18:40</time></div>
+          <p class="ak-not">Bildirim → Dijital Kalkan okur</p>
+        </div>
+      </div>
+
+      <div class="k-adim" id="akis2" role="tabpanel" aria-labelledby="akisSek2" hidden>
+        <div class="metin">
+          <div class="no">2</div><small>Çocuğun telefonunda</small><h3>Telefonda incelenir</h3>
+          <p>Önce <b>yazım hileleri</b> çözülür: “s4laaak”, “s.a.l.a.k”, “SaLaK” hepsi “salak” olur. Sonra mesaj iki yolla değerlendirilir:</p>
+          <ul><li><b>Risk listesi:</b> Türkçe argo, küfür ve tehdit ifadeleri; velinin eklediği lakaplar da burada.</li><li><b>Yapay zekâ modeli:</b> listede olmayan ama anlamı kötü olan mesajları da tanır.</li><li>Mesaj 7 alanda puanlanır: normal, hakaret, küfür, siber zorbalık, tehdit, uygunsuz yaklaşım, kendine zarar.</li></ul>
+        </div>
+        <div class="ak-sahne">
+          <div class="ak-coz"><span class="ham">s4laaak</span><span class="ok">→</span><span class="temiz">salak</span></div>
+          <div class="ak-bar"><span>Hakaret</span><i style="--w:88%;background:#F57F17"></i></div>
+          <div class="ak-bar"><span>Küfür</span><i style="--w:9%;background:#E65100"></i></div>
+          <div class="ak-bar"><span>Siber zorbalık</span><i style="--w:14%;background:#C62828"></i></div>
+          <div class="ak-bar"><span>Tehdit</span><i style="--w:3%;background:#B71C1C"></i></div>
+          <div class="ak-bar"><span>Normal</span><i style="--w:5%;background:#2e7d32"></i></div>
+          <p class="ak-not">Sonuç: <b style="color:#F57F17">Hakaret</b> · internete hiçbir şey gönderilmedi</p>
+        </div>
+      </div>
+
+      <div class="k-adim" id="akis3" role="tabpanel" aria-labelledby="akisSek3" hidden>
+        <div class="metin">
+          <div class="no">3</div><small>Yalnızca riskliyse</small><h3>Riskliyse şifrelenir</h3>
+          <p>Mesaj zararsızsa hiçbir yere gitmez, telefonda kalır. Yalnızca <b>riskli</b> bir mesaj, <b>sadece sizin telefonunuzun açabileceği</b> biçimde şifrelenir.</p>
+          <ul><li>Şifreyi açan anahtar yalnızca veli telefonunda durur.</li><li>Sunucu mesajı iletir ama <b>içeriğini göremez</b>.</li><li>Gönderen kişi de mesajla birlikte şifrelenir.</li></ul>
+        </div>
+        <div class="ak-sahne">
+          <div class="ak-kutu">“seni okul çıkışında bekleyeceğim”<small>Mert · WhatsApp</small></div>
+          <div class="ak-kilit">🔒 şifrelenir</div>
+          <div class="ak-kutu sifre">x9Qk#2pL!vR7…Zt4mE0wq=<small>Sunucu yalnızca bunu görür</small></div>
+          <div class="ak-kilit">🔑 yalnızca veli telefonu açar</div>
+        </div>
+      </div>
+
+      <div class="k-adim" id="akis4" role="tabpanel" aria-labelledby="akisSek4" hidden>
+        <div class="metin">
+          <div class="no">4</div><small>Sizin telefonunuza</small><h3>Size haber verilir</h3>
+          <p>Telefonunuza bir <b>uyarı</b> düşer. Uygulamada risk türünü, seviyesini, mesajın geldiği uygulamayı, <b>göndereni</b> ve <b>mesajın kendisini</b> görürsünüz.</p>
+          <div class="renkler">
+            <div class="renk"><span class="cip" style="background:var(--kirmizi)">Kırmızı · Yüksek</span>Hemen ilgilenin (tehdit, zorbalık…)</div>
+            <div class="renk"><span class="cip" style="background:var(--turuncu)">Turuncu · Düşük</span>Gözünüz olsun (hakaret)</div>
+          </div>
+          <ul><li>Uyarıyı telefonunuzdan ya da bilgisayardan <a href="panel/">veli panelinden</a> görebilirsiniz.</li><li>Nasıl kuracağınız aşağıda, 5 adımda anlatılıyor.</li></ul>
+        </div>
+        <div class="teller"><figure><div class="tel" style="width:250px"><div class="ekran"><img src="img/veli-uyari.webp" alt="Veli telefonunda uyarı listesi: tür, gönderen ve mesaj"></div></div><figcaption>Veli telefonu: Uyarılar</figcaption></figure></div>
+      </div>
+    </div>
+    <div class="adim-git"><button type="button" class="geri">← Önceki</button><button type="button" class="ileri">Sonraki →</button></div>
     </div>
   </div>
 </section>
@@ -245,6 +325,7 @@ footer b{color:var(--lacivert)}
     </div>
     <p class="video-not">🛡️ Kalkan anlatıyor · 67 saniye · altyazılı</p>
 
+    <div class="sekmeli">
     <div class="adim-sekme" role="tablist" aria-label="Kurulum adımları">
       <button type="button" role="tab" id="adimSek1" aria-controls="adim1" aria-selected="true"><span class="as-no">1</span><span class="as-yazi"><small>Her iki telefonda</small>Kurun ve rolü seçin</span></button>
       <button type="button" role="tab" id="adimSek2" aria-controls="adim2" aria-selected="false" tabindex="-1"><span class="as-no">2</span><span class="as-yazi"><small>Bir kez yapılır</small>Telefonları eşleştirin</span></button>
@@ -319,7 +400,8 @@ footer b{color:var(--lacivert)}
         </div>
       </div>
     </div>
-    <div class="adim-git"><button type="button" id="adimGeri">← Önceki adım</button><button type="button" id="adimIleri">Sonraki adım →</button></div>
+    <div class="adim-git"><button type="button" class="geri" id="adimGeri">← Önceki adım</button><button type="button" class="ileri" id="adimIleri">Sonraki adım →</button></div>
+    </div>
   </div>
 </section>
 
@@ -492,9 +574,9 @@ footer b{color:var(--lacivert)}
 </footer>
 
 <script>
-(function(){
-  const sek=[...document.querySelectorAll('.adim-sekme [role=tab]')]; if(!sek.length) return;
-  const geri=document.getElementById('adimGeri'), ileri=document.getElementById('adimIleri');
+document.querySelectorAll('.sekmeli').forEach(kap=>{
+  const sek=[...kap.querySelectorAll('[role=tab]')]; if(!sek.length) return;
+  const geri=kap.querySelector('.adim-git .geri'), ileri=kap.querySelector('.adim-git .ileri');
   let aktif=0;
   function sec(i,odak){
     aktif=i;
@@ -508,7 +590,7 @@ footer b{color:var(--lacivert)}
   geri.addEventListener('click',()=>sec(Math.max(aktif-1,0)));
   ileri.addEventListener('click',()=>sec(Math.min(aktif+1,sek.length-1)));
   sec(0);
-})();
+});
 </script>
 <script src="dene.js?v=4"></script>
 <script src="tfidf.js?v=4"></script>
