@@ -124,18 +124,21 @@ section.blok{padding:78px 0}
 .app .oge small{display:block;color:#49454f;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:400}
 .app .oge a{color:#1e4f8f;font-weight:600;font-size:11px}
 .k-adim>*{min-width:0}
-.adim-sira{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:6px}
-.ka{background:var(--kart);border-radius:20px;padding:16px 16px 18px;box-shadow:var(--golge);display:flex;flex-direction:column;position:relative}
-.ka-vurgu{outline:2px solid #f2c14e;outline-offset:-2px}
-.ka-tel{background:#1b1d26;border-radius:18px;padding:6px 5px 8px;width:72%;margin:0 auto 14px;aspect-ratio:9/12;overflow:hidden}
-.ka-tel img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;border-radius:13px;background:#fcf8ff}
-.ka-no{position:absolute;top:12px;left:12px;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--lacivert),var(--mor));color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(30,20,80,.25)}
-.ka small{display:block;font-weight:800;color:var(--mor);letter-spacing:.8px;text-transform:uppercase;font-size:11px}
-.ka h3{font-size:18px;color:var(--lacivert);margin:3px 0 6px;letter-spacing:-.2px;line-height:1.2}
-.ka p{font-size:14px;line-height:1.45;color:var(--yazi);flex:1}
-.ka-alt{display:block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--soluk);border-top:1px solid var(--cizgi);padding-top:8px}
-.ka-alt i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px}.c-k{background:var(--kirmizi)}.c-t{background:var(--turuncu)}
-@media (max-width:1000px){.adim-sira{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 14px;margin:0 -4px}.ka{flex:0 0 220px;scroll-snap-align:start}}
+.adim-sekme{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:6px 0 18px}
+.adim-sekme button{display:flex;align-items:center;gap:12px;text-align:left;background:var(--kart);border:2px solid transparent;border-radius:18px;padding:14px 14px;box-shadow:var(--golge);cursor:pointer;font:inherit;color:var(--lacivert);transition:border-color .2s,transform .2s}
+.adim-sekme button:hover{transform:translateY(-2px)}
+.adim-sekme button[aria-selected="true"]{border-color:var(--mor);background:var(--mor-acik)}
+.adim-sekme .as-no{flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--lacivert),var(--mor));color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center}
+.adim-sekme button:not([aria-selected="true"]) .as-no{background:#d9d3ea;color:var(--lacivert)}
+.adim-sekme .as-yazi{font-weight:800;font-size:16px;line-height:1.25}
+.adim-sekme small{display:block;font-size:11px;font-weight:800;color:var(--mor);letter-spacing:.6px;text-transform:uppercase;margin-bottom:2px}
+.adimlar .k-adim[hidden]{display:none}
+.adimlar .k-adim .metin{order:0!important}
+.adim-git{display:flex;justify-content:space-between;margin-top:14px}
+.adim-git button{font:inherit;font-weight:700;color:var(--lacivert);background:none;border:2px solid var(--cizgi);border-radius:999px;padding:9px 20px;cursor:pointer}
+.adim-git button:disabled{opacity:.35;cursor:default}
+@media (max-width:860px){.adim-sekme{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.adim-sekme button{flex-direction:column;justify-content:center;text-align:center;padding:10px 4px;gap:6px}.adim-sekme .as-yazi{font-size:12px}.adim-sekme small{display:none}}
+@media (max-width:480px){.adim-sekme .as-yazi{display:none}.adim-sekme button{padding:8px 0}}
 
 /* Yapar / yapmaz */
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:22px}
@@ -211,7 +214,7 @@ footer b{color:var(--lacivert)}
     <div class="baslik"><small>90 saniyede</small><h2>Dijital Kalkan'ı tanıyın</h2></div>
     <div class="video-kutu">
       <video controls preload="none" poster="img/afis.webp" playsinline>
-        <source src="media/tanitim.mp4?v=5" type="video/mp4">
+        <source src="media/tanitim.mp4?v=6" type="video/mp4">
       </video>
     </div>
   </div>
@@ -242,38 +245,81 @@ footer b{color:var(--lacivert)}
     </div>
     <p class="video-not">🛡️ Kalkan anlatıyor · 67 saniye · altyazılı</p>
 
-    <div class="adim-sira">
-      <article class="ka">
-        <div class="ka-tel"><img src="img/rol.webp" alt="İlk açılışta rol seçimi ekranı" loading="lazy"></div>
-        <div class="ka-no">1</div><small>Her iki telefonda</small><h3>Kurun ve rolü seçin</h3>
-        <p>Uygulamayı iki telefona da kurun. Sizinkinde <b>Veli</b>, çocuğunuzunkinde <b>Çocuk telefonu</b>nu seçin.</p>
-        <span class="ka-alt">Bilgisayardan <a href="panel/">veli paneli</a> de olur</span>
-      </article>
-      <article class="ka">
-        <div class="ka-tel"><img src="img/kod.webp" alt="Veli telefonunda 6 haneli eşleştirme kodu" loading="lazy"></div>
-        <div class="ka-no">2</div><small>Bir kez yapılır</small><h3>Telefonları eşleştirin</h3>
-        <p><b>Çocuk cihazı ekle</b>ye dokunun; çıkan <b>6 haneli kodu</b> 10 dakika içinde çocuğun telefonuna yazın.</p>
-        <span class="ka-alt">Ekranda “Velinize bağlısınız ✅” yazar</span>
-      </article>
-      <article class="ka">
-        <div class="ka-tel"><img src="img/cocuk.webp" alt="Çocuk telefonunda Tespitler ekranı" loading="lazy"></div>
-        <div class="ka-no">3</div><small>Çocuğun telefonunda</small><h3>Bildirim iznini verin</h3>
-        <p><b>Bildirim erişimi</b>ne izin verin. “Koruma açık” bildirimi hep görünür: <b>gizli izleme yok</b>.</p>
-        <span class="ka-alt">Pil ayarında “kısıtlama yok” seçin</span>
-      </article>
-      <article class="ka">
-        <div class="ka-tel"><img src="img/veli-uyari.webp" alt="Veli telefonunda uyarı: tür, seviye, gönderen ve mesaj" loading="lazy"></div>
-        <div class="ka-no">4</div><small>Sizin telefonunuzda</small><h3>Uyarıları takip edin</h3>
-        <p>Risk türünü, seviyesini, <b>göndereni</b> ve <b>şifreli mesajı</b> görürsünüz; mesaj yalnızca sizde açılır.</p>
-        <span class="ka-alt"><i class="c-k"></i>Yüksek · <i class="c-t"></i>Düşük (10 dk özet)</span>
-      </article>
-      <article class="ka ka-vurgu">
-        <div class="ka-tel"><img src="img/veli-kelime.webp" alt="Veli telefonunda Kelime Ekle sekmesi: koca kafa lakabı ekleniyor" loading="lazy"></div>
-        <div class="ka-no">5</div><small>⭐ Çocuğunuza özel</small><h3>Lakap ekleyin</h3>
-        <p><b>Kelime Ekle</b> sekmesine “koca kafa” gibi lakapları yazın. Geçtiği an <b>yüksek öncelikli</b> uyarı gelir.</p>
-        <span class="ka-alt">Ekli hâlleri de yakalanır</span>
-      </article>
+    <div class="adim-sekme" role="tablist" aria-label="Kurulum adımları">
+      <button type="button" role="tab" id="adimSek1" aria-controls="adim1" aria-selected="true"><span class="as-no">1</span><span class="as-yazi"><small>Her iki telefonda</small>Kurun ve rolü seçin</span></button>
+      <button type="button" role="tab" id="adimSek2" aria-controls="adim2" aria-selected="false" tabindex="-1"><span class="as-no">2</span><span class="as-yazi"><small>Bir kez yapılır</small>Telefonları eşleştirin</span></button>
+      <button type="button" role="tab" id="adimSek3" aria-controls="adim3" aria-selected="false" tabindex="-1"><span class="as-no">3</span><span class="as-yazi"><small>Çocuğun telefonunda</small>Bildirim iznini verin</span></button>
+      <button type="button" role="tab" id="adimSek4" aria-controls="adim4" aria-selected="false" tabindex="-1"><span class="as-no">4</span><span class="as-yazi"><small>Sizin telefonunuzda</small>Uyarıları takip edin</span></button>
+      <button type="button" role="tab" id="adimSek5" aria-controls="adim5" aria-selected="false" tabindex="-1"><span class="as-no">5</span><span class="as-yazi"><small>⭐ Çocuğunuza özel</small>Lakap ekleyin</span></button>
     </div>
+    <div class="adimlar" id="adimPaneli">
+      <div class="k-adim" id="adim1" role="tabpanel" aria-labelledby="adimSek1">
+        <div class="metin">
+          <div class="no">1</div><small>Her iki telefonda</small><h3>Kurun ve rolü seçin</h3>
+          <p>Aynı uygulamayı hem <b>kendi telefonunuza</b> hem <b>çocuğunuzun telefonuna</b> kurun. İlk açılışta uygulama sorar: <i>“Bu telefon kimin?”</i></p>
+          <ul><li>Kendi telefonunuzda “Veli telefonu”nu seçip hesap oluşturun.</li><li>Çocuğun telefonunda “Çocuk telefonu”nu seçin.</li><li>Telefon yerine bilgisayarınızdan da <a href="panel/">veli paneline</a> girebilirsiniz.</li></ul>
+        </div>
+        <div class="teller"><figure><div class="tel" style="width:250px"><div class="ekran"><img src="img/rol.webp" alt="İlk açılışta rol seçimi ekranı"></div></div><figcaption>İlk açılış: “Bu telefon kimin?”</figcaption></figure></div>
+      </div>
+
+      <div class="k-adim" id="adim2" role="tabpanel" aria-labelledby="adimSek2" hidden>
+        <div class="metin">
+          <div class="no">2</div><small>Bir kez yapılır</small><h3>İki telefonu eşleştirin</h3>
+          <p>Kendi telefonunuzda <b>“Çocuk cihazı ekle”</b>ye dokunun. Ekranda <b>6 haneli bir kod</b> belirir. Bu kodu 10 dakika içinde çocuğunuzun telefonuna yazın.</p>
+          <ul><li>Bağlantı kurulunca çocuğunuzun ekranında “Velinize bağlısınız ✅” yazar.</li><li>Birden fazla çocuğunuz varsa her biri için aynı adımı tekrarlayın.</li></ul>
+        </div>
+        <div class="teller">
+          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/kod.webp" alt="Veli telefonunda 6 haneli eşleştirme kodu"></div></div><figcaption>Veli: 6 haneli kod</figcaption></figure>
+          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/bagli.webp" alt="Çocuk telefonunda Velinize bağlısınız ekranı"></div></div><figcaption>Çocuk: “Velinize bağlısınız”</figcaption></figure>
+        </div>
+      </div>
+
+      <div class="k-adim" id="adim3" role="tabpanel" aria-labelledby="adimSek3" hidden>
+        <div class="metin">
+          <div class="no">3</div><small>Çocuğun telefonunda</small><h3>Bildirim iznini verin</h3>
+          <p>Uygulama, mesajları okuyabilmek için <b>bildirim erişimi</b> ister. İzin verildiğinde ekranda “Bildirim erişimi: AÇIK ✅” görünür.</p>
+          <div class="bildirim"><div class="ik"><svg width="20" height="22" viewBox="0 0 74 84"><path d="M37 3 L69 14 V40 C69 60 55 74 37 81 C19 74 5 60 5 40 V14 Z" fill="#fff"/></svg></div><div><b>Dijital Kalkan koruması açık</b><span>Bildirimler izleniyor.</span></div></div>
+          <ul><li>Bu bildirim her zaman görünür: çocuğunuz uygulamanın çalıştığını bilir, <b>gizli izleme yapılmaz</b>.</li><li>Pil tasarrufu ayarında uygulamaya “kısıtlama yok” verin.</li></ul>
+        </div>
+        <div class="teller"><figure><div class="tel" style="width:250px"><div class="ekran"><img src="img/cocuk.webp" alt="Çocuk telefonunda Tespitler ekranı"></div></div><figcaption>Çocuk telefonu: Tespitler</figcaption></figure></div>
+      </div>
+
+      <div class="k-adim" id="adim4" role="tabpanel" aria-labelledby="adimSek4" hidden>
+        <div class="metin">
+          <div class="no">4</div><small>Sizin telefonunuzda veya panelde</small><h3>Uyarıları takip edin</h3>
+          <p>Riskli bir mesaj geldiğinde telefonunuza <b>bildirim</b> düşer. <b>Durum</b> sekmesinde risk türünü, seviyesini, mesajın geldiği uygulamayı, <b>göndereni</b> ve <b>şifreli mesajı</b> görürsünüz; mesaj yalnızca sizin telefonunuzda açılır. Çocuğunuzun telefonunun çalışıp çalışmadığı da burada yazar.</p>
+          <div class="renkler">
+            <div class="renk"><span class="cip" style="background:var(--kirmizi)">Kırmızı · Yüksek</span>Hemen ilgilenin (tehdit, zorbalık…)</div>
+            <div class="renk"><span class="cip" style="background:var(--turuncu)">Turuncu · Düşük</span>Gözünüz olsun (hakaret)</div>
+          </div>
+          <ul><li>Hakaretler sizi yormasın diye <b>10 dakikalık sessiz özet</b> olarak gelir.</li><li>Aynı mesaj 24 saat içinde yalnızca bir kez bildirilir.</li></ul>
+        </div>
+        <div class="teller">
+          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/durum.webp" alt="Veli Durum ekranı"></div></div><figcaption>Durum: cihaz ve son 7 gün</figcaption></figure>
+          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/veli-uyari.webp" alt="Veli uyarı listesi: tür, gönderen ve şifreli mesaj"></div></div><figcaption>Uyarılar: gönderen ve mesaj</figcaption></figure>
+        </div>
+      </div>
+
+      <div class="k-adim vurgu" id="adim5" role="tabpanel" aria-labelledby="adimSek5" hidden>
+        <div class="serit">⭐ ÇOCUĞUNUZA ÖZEL</div>
+        <div class="metin">
+          <div class="no">5</div><small>Sizin telefonunuzda veya panelde</small><h3>Lakapları ekleyin</h3>
+          <p>Zorbalık çoğu zaman çocuğa takılan <b>lakaplarla</b> yapılır. “Koca kafa” gibi bir lakap hiçbir hazır listede yoktur; ama siz ekleyebilirsiniz.</p>
+          <ul>
+            <li><b>Kelime Ekle</b> sekmesinde lakabı yazın ve türünü seçin.</li>
+            <li><b>“Ekli hâllerini de yakala”</b> işaretliyse “koca kafalı”, “koca kafaya” da yakalanır.</li>
+            <li>Çocuğun telefonu listeyi birkaç dakika içinde alır.</li>
+            <li>Lakap bir mesajda geçerse uyarı <b>hemen ve yüksek seviyede</b> gelir.</li>
+          </ul>
+        </div>
+        <div class="teller">
+          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/veli-kelime-eklendi.webp" alt="Veli telefonunda Kelime Ekle sekmesi: koca kafa eklendi"></div></div><figcaption>Veli: Kelime Ekle</figcaption></figure>
+          <figure><div class="tel" style="width:210px"><div class="ekran"><img src="img/veli-lakap-uyari.webp" alt="Veli telefonuna gelen lakap uyarısı: Sizin eklediğiniz kelime, Yüksek"></div></div><figcaption>Veli: ⭐ Yüksek öncelikli uyarı</figcaption></figure>
+
+        </div>
+      </div>
+    </div>
+    <div class="adim-git"><button type="button" id="adimGeri">← Önceki adım</button><button type="button" id="adimIleri">Sonraki adım →</button></div>
   </div>
 </section>
 
@@ -445,6 +491,25 @@ footer b{color:var(--lacivert)}
   </div>
 </footer>
 
+<script>
+(function(){
+  const sek=[...document.querySelectorAll('.adim-sekme [role=tab]')]; if(!sek.length) return;
+  const geri=document.getElementById('adimGeri'), ileri=document.getElementById('adimIleri');
+  let aktif=0;
+  function sec(i,odak){
+    aktif=i;
+    sek.forEach((b,k)=>{const s=k===i;b.setAttribute('aria-selected',s);b.tabIndex=s?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!s;});
+    geri.disabled=i===0; ileri.disabled=i===sek.length-1;
+    if(odak) sek[i].focus();
+  }
+  sek.forEach((b,k)=>{b.addEventListener('click',()=>sec(k));b.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();sec(Math.min(k+1,sek.length-1),true)}
+    if(e.key==='ArrowLeft'){e.preventDefault();sec(Math.max(k-1,0),true)}});});
+  geri.addEventListener('click',()=>sec(Math.max(aktif-1,0)));
+  ileri.addEventListener('click',()=>sec(Math.min(aktif+1,sek.length-1)));
+  sec(0);
+})();
+</script>
 <script src="dene.js?v=4"></script>
 <script src="tfidf.js?v=4"></script>
 <script src="sim.js?v=6"></script>
