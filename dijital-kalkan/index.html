@@ -65,6 +65,7 @@ section.blok{padding:78px 0}
 .video{background:var(--kart)}
 .video-kutu{max-width:900px;margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:var(--golge);background:#000}
 .video-kutu video{width:100%;display:block}
+.video-not{text-align:center;color:var(--soluk,#5b6b7d);font-size:.95rem;margin:12px 0 34px}
 
 /* Nasıl çalışır akışı */
 .akis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;position:relative}
@@ -197,7 +198,7 @@ footer b{color:var(--lacivert)}
     <div class="baslik"><small>90 saniyede</small><h2>Dijital Kalkan'ı tanıyın</h2></div>
     <div class="video-kutu">
       <video controls preload="none" poster="img/afis.webp" playsinline>
-        <source src="media/tanitim.mp4?v=2" type="video/mp4">
+        <source src="media/tanitim.mp4?v=3" type="video/mp4">
       </video>
     </div>
   </div>
@@ -211,7 +212,7 @@ footer b{color:var(--lacivert)}
       <div class="adim"><div class="ik">💬</div><h3>Mesaj gelir</h3><p>WhatsApp, Instagram, Roblox, SMS… Çocuğunuza bir mesaj geldiğinde bildirim telefonda okunur.</p></div>
       <div class="adim"><div class="ik">🧠</div><h3>Telefonda incelenir</h3><p>Yazım hileleri (“s4lak”, “s.a.l.a.k”) çözülür; mesaj risk listesiyle ve yapay zekâ modeliyle değerlendirilir.</p></div>
       <div class="adim"><div class="ik">🔒</div><h3>Riskliyse şifrelenir</h3><p>Yalnızca riskli bir mesaj, sadece sizin telefonunuzun açabileceği biçimde şifrelenir.</p></div>
-      <div class="adim"><div class="ik">🔔</div><h3>Size haber verilir</h3><p>Telefonunuza bir uyarı düşer: risk türü, seviyesi, uygulama ve saat.</p></div>
+      <div class="adim"><div class="ik">🔔</div><h3>Size haber verilir</h3><p>Telefonunuza bir uyarı düşer: risk türü, seviyesi, gönderen ve şifreli mesaj.</p></div>
     </div>
   </div>
 </section>
@@ -220,6 +221,13 @@ footer b{color:var(--lacivert)}
   <div class="kap">
     <div class="baslik"><small>Nasıl kullanılır?</small><h2>5 adımda kullanmaya başlayın</h2>
       <p>Kurulum birkaç dakika sürer. Sonrasında uygulama kendi kendine çalışır.</p></div>
+
+    <div class="video-kutu kullanim-video">
+      <video controls preload="none" poster="img/kullanim-afis.webp" playsinline>
+        <source src="media/nasil-kullanilir.mp4?v=1" type="video/mp4">
+      </video>
+    </div>
+    <p class="video-not">🛡️ Kalkan anlatıyor · 67 saniye · altyazılı</p>
 
     <div class="adimlar">
       <div class="k-adim">
@@ -256,7 +264,7 @@ footer b{color:var(--lacivert)}
       <div class="k-adim">
         <div class="metin">
           <div class="no">4</div><small>Sizin telefonunuzda veya panelde</small><h3>Uyarıları takip edin</h3>
-          <p>Riskli bir mesaj geldiğinde telefonunuza <b>bildirim</b> düşer. <b>Durum</b> sekmesinde risk türünü, seviyesini, mesajın geldiği uygulamayı ve saati görürsünüz. Çocuğunuzun telefonunun çalışıp çalışmadığı da burada yazar.</p>
+          <p>Riskli bir mesaj geldiğinde telefonunuza <b>bildirim</b> düşer. <b>Durum</b> sekmesinde risk türünü, seviyesini, mesajın geldiği uygulamayı, <b>göndereni</b> ve <b>şifreli mesajı</b> görürsünüz; mesaj yalnızca sizin telefonunuzda açılır. Çocuğunuzun telefonunun çalışıp çalışmadığı da burada yazar.</p>
           <div class="renkler">
             <div class="renk"><span class="cip" style="background:var(--kirmizi)">Kırmızı · Yüksek</span>Hemen ilgilenin (tehdit, zorbalık…)</div>
             <div class="renk"><span class="cip" style="background:var(--turuncu)">Turuncu · Düşük</span>Gözünüz olsun (hakaret)</div>
