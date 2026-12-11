@@ -15,6 +15,10 @@ header .ic{max-width:900px;margin:0 auto;padding:14px 18px;display:flex;align-it
 header .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff;text-decoration:none;flex:1}
 header .logo svg{width:24px;height:28px}
 header .kim{font-size:14px;opacity:.9}
+header .ana-sayfa{display:inline-flex;align-items:center;gap:4px;color:#fff;text-decoration:none;font-weight:700;font-size:14.5px;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12);border-radius:999px;padding:6px 14px;white-space:nowrap}
+header .ana-sayfa:hover{background:rgba(255,255,255,.24)}
+header .ana-sayfa span[aria-hidden]{font-size:17px;line-height:1}
+@media (max-width:480px){header .ana-sayfa .yazi{display:none}header .ana-sayfa{padding:6px 10px}}
 main{max-width:900px;margin:0 auto;padding:18px;display:grid;gap:16px}
 .kart{background:var(--kart);border-radius:18px;padding:20px;box-shadow:0 4px 16px rgba(40,30,90,.07)}
 .kart h2{font-size:18px;margin-bottom:10px;color:var(--lacivert)}
@@ -68,6 +72,7 @@ button:disabled{opacity:.5;cursor:default}
 <header><div class="ic">
   <a class="logo" href="../"><svg viewBox="0 0 74 84" aria-hidden="true"><path d="M37 3 L69 14 V40 C69 60 55 74 37 81 C19 74 5 60 5 40 V14 Z" fill="#fff"/><path d="M24 42 l9 9 l18 -20" fill="none" stroke="#6b4bb8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>Dijital Kalkan · Veli Paneli</a>
   <span class="kim" id="kullanici"></span>
+  <a class="ana-sayfa" href="../" title="Ana sayfaya dön"><span aria-hidden="true">⌂</span><span class="yazi"> Ana sayfa</span></a>
   <button id="cikis" class="ikincil gizli" style="padding:7px 14px">Çıkış</button>
 </div></header>
 

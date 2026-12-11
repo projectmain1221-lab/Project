@@ -146,13 +146,16 @@ section.blok{padding:78px 0}
 .indir ol{padding-left:20px;display:flex;flex-direction:column;gap:8px;opacity:.95;font-size:15.5px}
 .indir .kart-ic{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:22px}
 .indir .kart-ic h3{font-size:18px;margin-bottom:10px}
+.indir .surum-bilgi{font-size:14.5px;margin:16px 0 4px;opacity:.95}
+.indir .dogrudan{font-size:14px;margin:0;opacity:.85}
+.indir .dogrudan a{color:#fff;font-weight:700}
 @media (max-width:860px){.indir{grid-template-columns:1fr;padding:30px 24px}}
 
 footer{padding:36px 0 44px;color:var(--soluk);font-size:14.5px}
 footer .kap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 footer b{color:var(--lacivert)}
 </style>
-<link rel="stylesheet" href="sim.css?v=5">
+<link rel="stylesheet" href="sim.css?v=6">
 </head>
 <body>
 
@@ -316,7 +319,7 @@ footer b{color:var(--lacivert)}
         </div></div>
       </div>
 
-      <!-- Orta: mesaj gönder + 7 alan -->
+      <!-- Orta: mesaj gönder / kelime listesi -->
       <div class="sim-orta">
         <div class="panel sim-form">
           <div class="form-sekme" role="tablist">
@@ -360,24 +363,6 @@ footer b{color:var(--lacivert)}
           <div id="pListe"></div>
           </div>
         </div>
-
-        <div class="panel sim-akis" id="akis">
-          <h3>Mesajın yolculuğu</h3>
-          <p class="aciklama" id="akisIpucu">Mesaj gönderdiğinizde adımlar burada sırayla canlanır.</p>
-          <div class="sadim" id="ak1"><span class="ik">💬</span><div><b>1 · Mesaj geldi</b><span class="ac">Çocuğun telefonuna bildirim düşer.</span></div></div>
-          <div class="bag" id="bag1"><i></i></div>
-          <div class="sadim" id="ak2"><span class="ik">🧠</span><div><b>2 · Telefonda incelendi</b><span class="ac">7 alan + velinin kelimeleri.</span></div></div>
-          <div class="bag" id="bag2"><i></i></div>
-          <div class="sadim" id="ak3"><span class="ik">🔔</span><div><b>3 · Veliye uyarı</b><span class="ac">Yalnızca gerekirse, şifreli.</span></div></div>
-        </div>
-
-        <div class="panel">
-          <h3>7 alanda inceleme</h3>
-          <p class="aciklama" id="yediBaslik">Son mesaj için sonuçlar burada görünür.</p>
-          <div class="yedi" id="yedi"></div>
-          <div class="karar" id="karar"></div>
-          <p class="yedi-not">Çubuklar yapay zekâ modelinin tahminidir; 📖 kelime listesi, ⭐ velinin eklediği kelime eşleşmesidir. Veliye yalnızca 📖 ve ⭐ eşleşmeleri iletilir; modelin tek başına bulduğu sonuç çocuğun telefonunda kalır.</p>
-        </div>
       </div>
 
       <!-- Veli telefonu -->
@@ -401,6 +386,27 @@ footer b{color:var(--lacivert)}
             <p class="not">Gerçek uygulamada çocuğun telefonu listeyi birkaç dakika içinde alır; bu denemede hemen geçerli olur. Eklediğiniz ifade geçtiğinde uyarı hemen ve yüksek seviyede gelir.</p>
           </div>
         </div></div>
+      </div>
+
+      <!-- Alt satır: mesajın yolculuğu + 7 alan, yan yana -->
+      <div class="sim-alt">
+        <div class="panel sim-akis" id="akis">
+          <h3>Mesajın yolculuğu</h3>
+          <p class="aciklama" id="akisIpucu">Mesaj gönderdiğinizde adımlar burada sırayla canlanır.</p>
+          <div class="sadim" id="ak1"><span class="ik">💬</span><div><b>1 · Mesaj geldi</b><span class="ac">Çocuğun telefonuna bildirim düşer.</span></div></div>
+          <div class="bag" id="bag1"><i></i></div>
+          <div class="sadim" id="ak2"><span class="ik">🧠</span><div><b>2 · Telefonda incelendi</b><span class="ac">7 alan + velinin kelimeleri.</span></div></div>
+          <div class="bag" id="bag2"><i></i></div>
+          <div class="sadim" id="ak3"><span class="ik">🔔</span><div><b>3 · Veliye uyarı</b><span class="ac">Yalnızca gerekirse, şifreli.</span></div></div>
+        </div>
+
+        <div class="panel">
+          <h3>7 alanda inceleme</h3>
+          <p class="aciklama" id="yediBaslik">Son mesaj için sonuçlar burada görünür.</p>
+          <div class="yedi" id="yedi"></div>
+          <div class="karar" id="karar"></div>
+          <p class="yedi-not">Çubuklar yapay zekâ modelinin tahminidir; 📖 kelime listesi, ⭐ velinin eklediği kelime eşleşmesidir. Veliye yalnızca 📖 ve ⭐ eşleşmeleri iletilir; modelin tek başına bulduğu sonuç çocuğun telefonunda kalır.</p>
+        </div>
       </div>
 
     </div>
@@ -438,6 +444,10 @@ footer b{color:var(--lacivert)}
         <h2>Uygulamayı indirin</h2>
         <p>Dijital Kalkan ücretsizdir ve Android 6.0 ve üzeri telefonlarda çalışır. Kurulum dosyası telefonunuza uygun sürümü kendisi seçer.</p>
         <a class="btn btn-ana" id="indirBtn" href="https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/DijitalKalkan-Kurulum.apk">⬇ Android için indir (APK)</a>
+        <p class="surum-bilgi" id="surumBilgi">Güncel sürüm: <b id="surumAdi">3.0.3</b> · Kelime listesi sunucudan kendiliğinden güncellenir.</p>
+        <p class="dogrudan">Kurulum dosyası açılmazsa doğrudan indirin:
+          <a id="apkArm64" href="https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/DijitalKalkan-3.0.3-hafif-arm64-v8a.apk">Çoğu telefon (arm64)</a> ·
+          <a id="apkArm32" href="https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/DijitalKalkan-3.0.3-hafif-armeabi-v7a.apk">Eski telefon ve tablet (armeabi-v7a)</a></p>
         <p style="font-size:14px;margin-top:14px;opacity:.8">Veli olarak telefon kullanmak istemezseniz <a href="panel/">veli panelini</a> bilgisayarınızdan açabilirsiniz.</p>
       </div>
       <div class="kart-ic">
@@ -462,6 +472,19 @@ footer b{color:var(--lacivert)}
 
 <script src="dene.js?v=4"></script>
 <script src="tfidf.js?v=4"></script>
-<script src="sim.js?v=5"></script>
+<script src="sim.js?v=6"></script>
+<script>
+(function () {
+  const B = 'https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/';
+  fetch(B + 'ayar.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(a => {
+    const v = a.apk || {}; if (!v.surum_adi) return;
+    document.getElementById('surumAdi').textContent = v.surum_adi;
+    for (const x of v.varyantlar || []) {
+      const id = x.abi === 'arm64-v8a' ? 'apkArm64' : x.abi === 'armeabi-v7a' ? 'apkArm32' : null;
+      if (id && /^https:\/\/khoxkidnpowjdhqeddaw\.supabase\.co\//.test(x.url)) document.getElementById(id).href = x.url;
+    }
+  }).catch(() => {});
+})();
+</script>
 </body>
 </html>

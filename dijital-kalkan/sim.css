@@ -152,3 +152,7 @@ textarea:focus,input[type=text]:focus,select:focus{border-color:var(--mor)}
 #fKelime.veli-panel{border:0}
 .form-sekme button{white-space:nowrap;font-size:14px;padding:10px 6px}
 @media (max-width:640px){.form-sekme button{white-space:normal;font-size:13px}}
+/* Alt satır: mesajın yolculuğu + 7 alan yan yana */
+.sim-alt{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:stretch}
+.sim-alt>.panel{margin:0}
+@media (max-width:640px){.sim-alt{grid-template-columns:minmax(0,1fr)}}
