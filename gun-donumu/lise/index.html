@@ -149,6 +149,15 @@ html.noscroll, html.noscroll body{overflow:hidden;overscroll-behavior:none}
 .save.ok{color:var(--ok)} .save.bad{color:var(--bad)}
 footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
 .surum{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;background:var(--sun,#f5b84a);color:#1a1530;font:700 13px/1.4 var(--f-body,system-ui);letter-spacing:.02em}
+.puan{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.puan table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+.puan td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.puan td:last-child{text-align:right;font-weight:700;color:var(--sun,#f5b84a);font-family:var(--f-mono);white-space:nowrap}
+.puan ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.puan b{color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer}
+label.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--sun,#f5b84a);flex:none}
+label.chk small{display:block;font-weight:400;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -175,6 +184,7 @@ footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
         <label for="inAd">Ad Soyad
           <input id="inAd" placeholder="Örnek: Murat Onur Uçar" maxlength="60">
         </label>
+        <label class="chk"><input type="checkbox" id="inFs" checked><span>Tam ekranda oyna <small>(Başla’ya basınca oyun ekranı kaplar; Esc ya da ✕ ile çıkılır)</small></span></label>
         <p class="err" id="loginErr" hidden></p>
         <div class="row">
           <button class="btn" type="submit" id="btnLogin">Oyuna başla</button>
@@ -184,7 +194,7 @@ footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
       <div class="how">
         <div><b>Hareket:</b> <kbd>←</kbd> <kbd>→</kbd> ya da <kbd>A</kbd> <kbd>D</kbd> · <b>Zıpla:</b> <kbd>↑</kbd>, <kbd>W</kbd> ya da <kbd>Boşluk</kbd> · <b>Duraklat:</b> <kbd>Esc</kbd></div>
         <div>Her bölümdeki bütün sikkeleri topla, yoksa kapı açılmaz. Bataklık, su ve lava basma, Tutulma Gölgelerinden kaç.</div>
-        <div><b>Puan:</b> hedef süreden kalan her saniye 10, her sikke 50, kapıdaki her doğru cevap 200 puan. Kapıdaki soruya yanlış cevap verirsen bölümü baştan oynarsın.</div>
+        <div>Puanların nasıl hesaplandığı skor tablosunun altındaki <b>Puanlama</b> bölümünde.</div>
       </div>
     </div>
     <div class="panel">
@@ -192,6 +202,23 @@ footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
       <h2>En yüksek 5 skor</h2>
       <ol class="lb" id="lbLogin"></ol>
       <p class="lb-note" id="lbNoteLogin">Skorlar yükleniyor…</p>
+      <p class="lb-note">Bu tablo sadece Lise öğrencilerini gösterir. Her öğrencinin en iyi skoru sayılır; puanlar eşitse süresi kısa olan üstte yer alır.</p>
+      <div class="puan">
+        <div class="eyebrow">Puanlama</div>
+        <h2>Puanlar nasıl hesaplanır?</h2>
+        <table>
+          <tr><td>Her sikke</td><td>+50</td></tr>
+          <tr><td>Kapıdaki her doğru cevap</td><td>+200</td></tr>
+          <tr><td>Bölümün hedef süresinden kalan her saniye</td><td>+10</td></tr>
+          <tr><td>Hedef süreyi aşarsan süre puanı</td><td>0</td></tr>
+        </table>
+        <ul>
+          <li>10 bölümde toplam <b>88 sikke</b> (4400 puan) ve <b>10 soru</b> (2000 puan) var. Hedef süreler bölüm bölüm 35 ile 70 saniye arası.</li>
+          <li>Bütün sikkeleri toplamadan kapı açılmaz.</li>
+          <li><b>Yanlış cevap:</b> o bölümün sikke puanı silinir ve bölümü baştan oynarsın. Harcadığın süre toplam süreye eklenir.</li>
+          <li>Bataklığa, suya, lava düşmek ya da Tutulma Gölgesine yakalanmak puan düşürmez; bölümün başına dönersin, süre işlemeye devam eder.</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -287,17 +314,28 @@ const useCap = name => (window.claude && window.claude.use) ? window.claude.use(
 // Cihazda kayıt modu: claude.ai kayıt sistemi yoksa (ör. GitHub sayfası) skorlar bu cihazda tutulur
 const LOCAL_KEY = 'gd-skorlar-lise';
 // Öğrenci listesi: okul no + ad soyadın özeti (isimler açık yazılmaz). null = liste yok, herkes girebilir
-const LISTE = ["563b92ec8892fadc98b1adef1b7ed21ed5cf29fef110e7b1aa9cc5a875d579b2","2a4c406482ac01d31951255b4b42fe46a29ee4ba9ccce29c9bbc324fc360db22","4bb106cf96ff1c7667626abcf9a86fb959e4619ba5adc58216d1bd00b6f5bf2b","af91c382e226f01c0dba0b8ddff8af042b803835572f818b7878ee8800eaa3af","91707959d32e79a7f38f4c6176f5eb54c2733a1f1f9de0c32c8fb0eb8d30b182","d80e7d27acc4037ef64e65664a4ea8c72b7127b9fb4808581c1f07b82089b611","8086123ec56c4739bf51c70d1f1c5836ddc48e57348c4de396d6d8a8ec0f597c","51b08b81a9b73c6233e9d89cc1172cdda54ee59dd9cd7d6f4d2306e9f9d77839","2ac7e2f7af1aeb7ab2da8181ff9672fd4c505b88fd5d3f1842f1e67b9a89f934"];
-async function listedeMi(no, ad){
-  if (!LISTE) return true;
+const LISTE = ["563b92ec8892fadc98b1adef1b7ed21ed5cf29fef110e7b1aa9cc5a875d579b2","2a4c406482ac01d31951255b4b42fe46a29ee4ba9ccce29c9bbc324fc360db22","4bb106cf96ff1c7667626abcf9a86fb959e4619ba5adc58216d1bd00b6f5bf2b","af91c382e226f01c0dba0b8ddff8af042b803835572f818b7878ee8800eaa3af","91707959d32e79a7f38f4c6176f5eb54c2733a1f1f9de0c32c8fb0eb8d30b182","d80e7d27acc4037ef64e65664a4ea8c72b7127b9fb4808581c1f07b82089b611","8086123ec56c4739bf51c70d1f1c5836ddc48e57348c4de396d6d8a8ec0f597c","51b08b81a9b73c6233e9d89cc1172cdda54ee59dd9cd7d6f4d2306e9f9d77839","2ac7e2f7af1aeb7ab2da8181ff9672fd4c505b88fd5d3f1842f1e67b9a89f934","e0e9bfc01f2def5b5ec7440b696569906d510885e3a0f762405cad046298a820","e607e75e73784179aff7a246e1c2e9a4fd054c566b69ce892e453f27877b7628","b6f0a417a6c65262ef965ecb3285d6fd90e1b9db1d88e90f74e6f52dfc752a9f","55f531eb98f64fc132be6c6b4b0b90f9dc936d35febdca105beaa8afdee147c3","e9d8f759bd56bd0aed1891146ba6b78b837b09dc53dd74a8c0d5f0128c1f0659","754690d9344a21c439e495a983792fcdcb4cacc375ba72820d49918f03af50ac","7c5495d69a0c927f40a9828e0458b23c4f53b8d5bd807dfd8176f2e5d20ba2f6","78362f460b26c791c37c3aadbee9aa88c6312a83b5142e9f0814b677b7bfec0b","db1427203786aa3d9d942e2f05934fab054ddb5c5dc300e7e9a9770d2ac8197c","9167b685a53a19722d5c5961afde5ad9ba93a9d777bae8c8a210873b5b9f1ea4","00ae563c974e3db389eccffb6deb86f17180ad61c5c31e02ed0231bf0ee1b25e","7ab97c7a0fd1294cca389f5054700191f199f44a34c896355283d58872598406","6e6d85c3d20184962d95ae04c2998057c48e138c12ce916d0ccca7b82dc588bc","1de888070b8c1f7e61d20d21fb66a414bae98d8ea7bde7c9ef29fd61ed8f769e","cfa169f8330967fc9378c78420d38194f1b130dbb339714d719ab669db77bb22","def29c7c9af09744e1cba9f6be5d9bdbb7c75297cf482f2a866915096ed5910b","718122cb0572e01de7b0ac68a517af440349fa3a053a747aa87ca787fa861d74","be68b443cb3f0e4d2f337e74701ca9bfb8fd7cde5141cd2c5a90a14d7cb29db6","fc232cd49b83a8a5a06093a94c4277007ec451213f45b53990cc750515f3dfdc","0c94d4f6dbe8f5b88feeb9b069a02fd66fe15fa182f75052bdef1bfa61d15521","6b012d8efb6e0414cd8d3f7177eca1db5d07c65ebaf6d068bf6f654ddd64ceb6","407e27756c78e24a4a09457ae66082a59a0c20cdd16a175820e0f15795657676","6113de167c9152401ad5f0a2f05970b0bc11c7a136ad75789a0b9be90ef6670d","1a8a7b88c91f6b5e823a2c8b648b3a44cfd4aa6742bdec9533cb1097634fb9c7","b1760406006a9c4884c877c224249a2d2b401016d8b6990def21243bb7f50a6f","9571c61395d3fb84b5e48699b65796de5224b2904ffb78a43d4de2ba74b80231","b1d4f75d79462065a4accaf99f56c1558a2b5ea290e778d36ef59ffc50aa03b2","39e79ac5ed3f93c1dde89df1fe36bd579fdda3de2ac706bf0ce76a5f3c044857","7e366cfc7e4a497c40511063be08f20aff460fd247c8cadff9e27f0024430ffa","5bcdd4f1576ed705059c36ed115792c4f2afe5cb0012844810c2b34a667179b5","6d09183b42bccc5216ded042948190f867b56ff4ee3c4483770aa0e0a5fecc6a","8f4aea3569a6f69e7adc5d40e7589efd687f52db9dc2fd761da2c4e1ab5b5971","884a661a1204dbe58974fa4ef2542fed65db4c6a663feb744c6661298a12b388","de91bab6e5f6feaf27e8a2e0986b290d3cab20c08ed7bc9f667ab6850ecfffa3","b42962c6bd3b2ae6f9942f48cc241d85ac78217cb86fc94a8acb35cdeab78b6c","1ec93fb38af61853f077d03ff0a2db498f0f73ca8ef5c41d26b16908fbd0b53c","f0039b22612fc7fda66cddd925233b99d019890ef91ff6e57e4791c60806755e","2ea1f660145a2daa1e487045b05fd651d1be0ae67f72812b842b1e485bb0d45f","1199af9a55696531719179d8c22328d701274efb032ba0c43bf2a3e92d5f777b","0d4a4f57ca49629c5d0007bc4656bff5257223eb371f9e77a5a8b69c0ad80591","759763da37084d3313a39fd5cac74a7a29c71489db85e4b2b492a6ca227b6488","324084e1354cc60659d9afd3bd40bad33905995bb112232e571df70980a69539","b97e91dcb5be2f1552f15177d824dd8d8cb48504735fe6ad01300fa9fcffcc19","b8fd81f8d4ff100271b7518fce10e4dd9bbd3ee58872cef1dcd1046ed4f0f428","eae054497c48a2eb40833cc53038ae0ff1976ffa0e5dfa8dce01699b8426ed6b","9ba561386ff4d0382ac77832e1ace44f8b5d0cada84d11d980c5b700844f2207","d4e33a47388d6f6d8fced6845438e63b22c1e9853299ca3c1b7dc0551a5b21dd","f81fb9648a730343e45d645ecdad7bcb5e44791bf5572922b6eee97ec586513d","62c9112051a912d2fe0d5cc6f4054f0dd5e54eeeb36f320c4053c9f7c9046586","e40b645fe166afa8bd602633edc48d95de8d421cf61e8336ce50fe5f5cc1b530","b2b4ca0e875849023c8cd48b81f53725a2a384ff720a9cd850484c31ef277df1","ed77b71dc3907d52aa4238cfa63736b780b807fdaef17a36cdb272694f7a4190","aeb18ff8ff90f850d28100839a9facbe299e5b78480bc9a338c7032f17590996","5e090d066e5965df40acf7852ccfdd1614ecfa4bb8c67df4eb9d11aef09457b8","23202dab0a5e8b58f6e24bb6b700d42d636f77d0af4753513ed2182b5f0404c8","fc662e38522381e89b4492aeb5317d8345947f15400016f9fdca5b0c34f9f05c","274c5c84046b63f647b5a158e12cfdf224fa67088b06b51221e9cde36abe70c0","58a8d748972de0f77afa8904d6b958ae465493b51c9de635df3627dda394dba0","ef7295851bb632498e16f9ee8df170247995d868a6c56cafab9c40b242aeb8bf","61d257a260498d41b60626931da142886f2c71e3f87e39fc4089f975495505b3","0af0627ad895cbb8abf4992cc3d6aa42aa9d4974ac3a93c590276ea5c354999d","d2c5d53838e7820619cf07673c431a294c667c21a03e448a1f4600fe7e106236","ed3701b8bd61186b27935747614e75aabb68fe6d71cf4644ff204a61e86891ca","7542afa69376e8c971507d0d41c991c634305d6465f2d407add5ca426f2152e3","91931a76f071c4948358498d5e283f0344c6f65194f5d1c3a6ded7ef38aa7a19","1976a51215369b9bcb905fe35afdd03eca56656a7ff428455384dcd4cdeb8aee","62c7bf5f1812bfedc93ae06a460648f612a867ec46e3882084de6d59e5c11431","395ff180e93c26a671dcdb190f1f2e7742bba5ab9bc3b086f5e77b2f75fbe400","9d13f1b07e1c895fb14a39087c43b1bf5a4ba26050030b563539c4154eece241","56fb0bebd8899cf1d9370fc63c226076c55168d9a5ff78557851aeedb646914f","0af6636ee7a06a6a787a50f955e16d5fd8d1ac7dabd81da87cb699a4412e8b8f","76392ec97834393b831c11d6ea304fc61c120423913b4644972b5a46ec77d199","31d293644f9bb84f94241db7199f1b8d8b1b5bebeda7b76d96a6c8eb0bfac1eb","538126e8a0f3324ea8579f9867e6a5081d5d3b79fbdc28de78f5fca733529410","e8d39fc0da49783d9bff9ea8546d1b84172ff01eb90eb0fab56d3b8fba022c5b","a327d9914e025d6de47f7f377f4bd6e3a03d89da8034bbd892a218c655fa2c97","9bb40d2a84e6640bf2be705e88e996d677af1631d6de84e44bbcaf34a5edca40","e1aaafe5a30b728c13b6df6e004cb1256ce8d830cea1f799dd497dae6e579238","f967bbc1418358375f04224467d48d1eccde994322b9b2780e2484c4d3e9a086","b458196f598e733ca74d26dd70c88d9332052226e0b2ce051d25a45df914ed8f","7ba8877c0e97e6861560899cd9870faae17a097be05e09244611412c61442e02","d9b1c562ee8446da00e7c5d0dac65df34089fe82650dfbbb9227119b717af83d","5b88d0bcd2bafe86f9efa66475fcd6f64b8809c42c0f696499dfd67f25446ee4","c73ee82f1816ce61e1f3974c051f426a49c92e46f8babfde99c917f97dce465b","3ff9863fd5e86c0561cf18bf6c99a274eb823fef67f119c71c5abe8806c7abae","3268173565859f4fbe05e369e6d804e656a18fec5e9d6705fb4b8ff8abf01f2a","2a9efa40ff65a1d4a701547c2fad27f848b2a06c7757107c08407214ee0c7b05","692436d20f7414b72d867497656e00b81ab01b697225342c3f7a907495feca38","bc3c7853be6f8157912264b030e938c28873640b9aa231da3c833e38c380ae8f","2aa5ebf342ebf6ede2c5b9c510f64914f2d72ca8feb3ec0dda659448819d0df1","ebf6a41a91cca7a465ccb20a0f378e30207d8346449e4bce347d0c57cfef84e0","86e5dbdd52ead97b1dd6acd33a9402cfb25ee31e8d62d29b3e2832ef65973507","fa1a63f30d68e7b677db48103eb13c1929c3f6bc38e1d9f5ea16f9c08dd4abea","01fabd5cbadffecb39cb761a0f50b28db2758a5a52d02d5194ce4732d44b6c1b","5090d5d7ee8f4e8de19c92dc52a0a9d65cda3f4bf0dd579e9b3589bcdba23907","a5315831764200f1b2b3d22b39128595609252c7b4ad0830980e92f0b2e7236f","0113bfe75800524bdd1d0561bfc028c50864fc934ab28734b3504af7045dc244","7fd9626162fdbcba50a612e7701d69fdb5b06dc561fe6103e96a186a02809f3d","bfdb8797e1123cfbe683c9d64dd286a153f112244697406f155423b6450e30c2","d8b253574fc95a3384f767e9d185e356f541888ced0fb3bf5d4f2ea6e47a53fd","1c64d720a036597d1b7b909b0e707f8f38158827fa093cb4de4d744432b844f2","80a0667153a5e5b47ead2fac4863109f2f76a6c31a38f9c44f67f3e4a193989b","1d4bfa18f2edec06172d603917ca9c02480c12231f6799d4f0765e1c086c7192","0dc2adc3c87e3d76468432fb1e125a8a32db5eba8f47c072160a66821669c5b3","d18f0b3f64e56c9e5e159402474c8aafd5b16542528c145cb806ec2790f905f5","ce623ed7a898224c6de44fed726325d0355e446f7fa479c0affd481093bdcd27","6815342c8e501936c829f5edbcaa67e4a685393e383296be48c732ec44a9c60a","a75ac5ce9e5476233ef2c957704b472b584fc7b1162090bc73995b3cbd21a3cf","f8d3009938776d6eb2647de1d98558bac345060083b0837827ac9e6ed5975569"];
+async function anahtarOf(no, ad){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gd|' + no + '|' + norm(ad)));
-  const hx = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  return LISTE.includes(hx);
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// Ortak skor tablosu (Supabase): lise ve 8. sınıf ayrı tutulur
+const SB_URL = 'https://ovvdvwznodxfsqhyocjx.supabase.co', SB_KEY = 'sb_publishable_m4t0ZZ0Hy62YwnqyY--rEw_PClvBlX1', SURUM = 'lise';
+async function sbRpc(fn, body){
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || ('HTTP ' + r.status));
+  return j;
+}
+let lbTimer = 0;
+function refreshLB(){
+  sbRpc('ilk5', { p_surum: SURUM }).then(rows => { lbDocs = Array.isArray(rows) ? rows : []; lbState = 'ok'; renderLB(); })
+    .catch(() => { if (lbState !== 'ok') lbState = 'slow'; renderLB(); });
 }
 function localLoad(){ try { const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } }
 function localSave(map){ try { localStorage.setItem(LOCAL_KEY, JSON.stringify(map)); return true; } catch (_) { return false; } }
 function localTop(){ return Object.values(localLoad()).sort((a, b) => (Number(b.skor) || 0) - (Number(a.skor) || 0)).slice(0, 5); }
-function useLocal(){ lbState = 'local'; lbDocs = localTop(); renderLB(); }
+function useLocal(){ refreshLB(); if (!lbTimer) lbTimer = setInterval(refreshLB, 15000); }
 useCap('db').then(d => {
   db = d; dbReady = true;
   if (!db) { useLocal(); return; }
@@ -320,7 +358,7 @@ function renderLB() {
     ol.textContent = '';
     lbDocs.forEach((d, i) => {
       const li = document.createElement('li');
-      if (game.player && !game.player.guest && String(d.no) === game.player.no) li.className = 'me';
+      if (game.player && !game.player.guest && d.anahtar && d.anahtar === game.player.anahtar) li.className = 'me';
       const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = d.ad || 'Öğrenci';
       const sm = document.createElement('small'); sm.textContent = `${Number(d.para)||0} sikke · ${Number(d.yanlis)||0} yanlış · ${Number(d.sure)||0} sn`; nm.append(sm);
@@ -329,7 +367,7 @@ function renderLB() {
     });
     const msgs = {
       loading: 'Skorlar yükleniyor…',
-      slow: 'Skor tablosuna şu an ulaşılamıyor. Bağlantı gelince kendiliğinden yenilenir.',
+      slow: 'Skor tablosuna şu an ulaşılamıyor. İnternet gelince kendiliğinden yenilenir.',
       cache: 'Son görülen skorlar gösteriliyor, güncelleniyor…',
       off: 'Skor tablosu yalnızca claude.ai’de oturum açıkken çalışır. Bu ekranda oyun oynanabilir ama skor kaydedilmez.',
       err: 'Skor tablosu yüklenemedi. Sayfayı yeniden açmayı dene.',
@@ -880,6 +918,10 @@ function showCard(nodes, focusSel){
 function hideCard(){ ov.hidden = true; card.textContent = ''; }
 
 let fsReal = false;
+// Tam ekran tercihi (bu cihazda hatırlanır)
+const wantFs = () => { const c = $('inFs'); return !!(c && c.checked); };
+try { if (localStorage.getItem('gd-fs') === '0') $('inFs').checked = false; } catch (_) {}
+$('inFs').addEventListener('change', e => { try { localStorage.setItem('gd-fs', e.target.checked ? '1' : '0'); } catch (_) {} });
 const vGameEl = $('vGame');
 function setFs(on){
   vGameEl.classList.toggle('fs', on); document.documentElement.classList.toggle('noscroll', on);
@@ -958,7 +1000,7 @@ function introLevel(i){
     btn
   ]);
 }
-function beginPlay(){ hideCard(); game.state = 'play'; down.clear(); cv.focus({preventScroll:true}); }
+function beginPlay(){ if (wantFs() && !vGameEl.classList.contains('fs')) enterFs(); hideCard(); game.state = 'play'; down.clear(); cv.focus({preventScroll:true}); }
 
 function pause(){
   if (game.state !== 'play') return;
@@ -1044,12 +1086,21 @@ async function endGame(){
   if (game.skipped){ s.className = 'save bad'; s.textContent = 'Test için bölüm atlandığından skor kaydedilmedi.'; return; }
   if (pl.guest){ s.className = 'save bad'; s.textContent = 'Misafir olarak oynadığın için skor kaydedilmedi.'; return; }
   if (pl.local || !db){
+    s.className = 'save'; s.textContent = 'Skor kaydediliyor…';
+    try {
+      const r = await sbRpc('skor_kaydet', { p_surum: SURUM, p_no: pl.no, p_ad: pl.ad, p_anahtar: pl.anahtar, p_skor: game.total, p_sure: Math.round(game.time*10)/10, p_para: game.coins, p_yanlis: Object.values(game.wrong).reduce((a, b) => a + b, 0) });
+      s.className = 'save ok';
+      s.textContent = r && r.rekor ? (r.onceki != null ? `Yeni rekorun kaydedildi! Önceki en iyi skorun ${r.onceki} idi.` : 'Skorun kaydedildi.') : `Bu oyun kaydedildi. En iyi skorun hâlâ ${r && r.onceki}.`;
+      refreshLB(); return;
+    } catch (e) {}
+    // internet yoksa skor bu cihaza yedeklenir
     const map = localLoad(), prev = map[pl.no], now = new Date().toISOString();
     const oyun = (Number(prev && prev.oyun) || 0) + 1, best = !prev || game.total > (Number(prev.skor) || 0);
     map[pl.no] = best
       ? { no: pl.no, ad: pl.ad, skor: game.total, sure: Math.round(game.time*10)/10, para: game.coins, yanlis: Object.values(game.wrong).reduce((a, b) => a + b, 0), tarih: now, oyun }
       : Object.assign({}, prev, { oyun });
-    const ok = localSave(map); useLocal();
+    const ok = localSave(map);
+    s.className = 'save bad'; s.textContent = ok ? 'Skor tablosuna ulaşılamadı. Skorun bu cihaza yedeklendi; internet bağlantısını kontrol edip öğretmenine haber ver.' : 'Skor kaydedilemedi. İnternet bağlantısını kontrol et.'; return;
     s.className = ok ? 'save ok' : 'save bad';
     s.textContent = !ok ? 'Bu tarayıcı skor kaydetmeye izin vermiyor (gizli sekme olabilir).'
       : best ? (prev ? `Yeni rekorun bu cihaza kaydedildi! Önceki en iyi skorun ${prev.skor} idi.` : 'Skorun bu cihaza kaydedildi.')
@@ -1090,9 +1141,9 @@ $('fLogin').addEventListener('submit', async e => {
   if (ad.length < 3) { loginErr('Adını ve soyadını yaz.'); $('inAd').focus(); return; }
   if (!dbReady) { loginErr('Kayıt sistemine bağlanılıyor, birkaç saniye sonra tekrar dene.'); return; }
   if (!db) {
-    let ok = false; try { ok = await listedeMi(no, ad); } catch (_) { loginErr('Bu tarayıcı giriş kontrolünü yapamıyor. Sayfayı https ile aç.'); return; }
-    if (!ok) { loginErr('Okul numarası ile ad soyad listede eşleşmedi. Listede yazdığı gibi yaz ya da öğretmenine sor.'); return; }
-    startGame({ no, ad: ad.split(' ').map(w => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1).toLocaleLowerCase('tr')).join(' '), local: true }); return;
+    let anahtar = ''; try { anahtar = await anahtarOf(no, ad); } catch (_) { loginErr('Bu tarayıcı giriş kontrolünü yapamıyor. Sayfayı https ile aç.'); return; }
+    if (LISTE && !LISTE.includes(anahtar)) { loginErr('Okul numarası ile ad soyad listede eşleşmedi. Listede yazdığı gibi yaz ya da öğretmenine sor.'); return; }
+    startGame({ no, ad: ad.split(' ').map(w => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1).toLocaleLowerCase('tr')).join(' '), anahtar, local: true }); return;
   }
   const btn = $('btnLogin'); btn.disabled = true; loginErr('');
   try {

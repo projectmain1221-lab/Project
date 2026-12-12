@@ -149,6 +149,15 @@ html.noscroll, html.noscroll body{overflow:hidden;overscroll-behavior:none}
 .save.ok{color:var(--ok)} .save.bad{color:var(--bad)}
 footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
 .surum{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;background:var(--sun,#f5b84a);color:#1a1530;font:700 13px/1.4 var(--f-body,system-ui);letter-spacing:.02em}
+.puan{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.puan table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+.puan td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.puan td:last-child{text-align:right;font-weight:700;color:var(--sun,#f5b84a);font-family:var(--f-mono);white-space:nowrap}
+.puan ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.puan b{color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer}
+label.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--sun,#f5b84a);flex:none}
+label.chk small{display:block;font-weight:400;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -175,6 +184,7 @@ footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
         <label for="inAd">Ad Soyad
           <input id="inAd" placeholder="Örnek: Murat Onur Uçar" maxlength="60">
         </label>
+        <label class="chk"><input type="checkbox" id="inFs" checked><span>Tam ekranda oyna <small>(Başla’ya basınca oyun ekranı kaplar; Esc ya da ✕ ile çıkılır)</small></span></label>
         <p class="err" id="loginErr" hidden></p>
         <div class="row">
           <button class="btn" type="submit" id="btnLogin">Oyuna başla</button>
@@ -184,7 +194,7 @@ footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
       <div class="how">
         <div><b>Hareket:</b> <kbd>←</kbd> <kbd>→</kbd> ya da <kbd>A</kbd> <kbd>D</kbd> · <b>Zıpla:</b> <kbd>↑</kbd>, <kbd>W</kbd> ya da <kbd>Boşluk</kbd> · <b>Duraklat:</b> <kbd>Esc</kbd></div>
         <div>Her bölümdeki bütün sikkeleri topla, yoksa kapı açılmaz. Bataklık, su ve lava basma, Tutulma Gölgelerinden kaç.</div>
-        <div><b>Puan:</b> hedef süreden kalan her saniye 10, her sikke 50, kapıdaki her doğru cevap 200 puan. Kapıdaki soruya yanlış cevap verirsen bölümü baştan oynarsın.</div>
+        <div>Puanların nasıl hesaplandığı skor tablosunun altındaki <b>Puanlama</b> bölümünde.</div>
       </div>
     </div>
     <div class="panel">
@@ -192,6 +202,23 @@ footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
       <h2>En yüksek 5 skor</h2>
       <ol class="lb" id="lbLogin"></ol>
       <p class="lb-note" id="lbNoteLogin">Skorlar yükleniyor…</p>
+      <p class="lb-note">Bu tablo sadece 8. Sınıf öğrencilerini gösterir. Her öğrencinin en iyi skoru sayılır; puanlar eşitse süresi kısa olan üstte yer alır.</p>
+      <div class="puan">
+        <div class="eyebrow">Puanlama</div>
+        <h2>Puanlar nasıl hesaplanır?</h2>
+        <table>
+          <tr><td>Her sikke</td><td>+50</td></tr>
+          <tr><td>Kapıdaki her doğru cevap</td><td>+200</td></tr>
+          <tr><td>Bölümün hedef süresinden kalan her saniye</td><td>+10</td></tr>
+          <tr><td>Hedef süreyi aşarsan süre puanı</td><td>0</td></tr>
+        </table>
+        <ul>
+          <li>10 bölümde toplam <b>88 sikke</b> (4400 puan) ve <b>10 soru</b> (2000 puan) var. Hedef süreler bölüm bölüm 35 ile 70 saniye arası.</li>
+          <li>Bütün sikkeleri toplamadan kapı açılmaz.</li>
+          <li><b>Yanlış cevap:</b> o bölümün sikke puanı silinir ve bölümü baştan oynarsın. Harcadığın süre toplam süreye eklenir.</li>
+          <li>Bataklığa, suya, lava düşmek ya da Tutulma Gölgesine yakalanmak puan düşürmez; bölümün başına dönersin, süre işlemeye devam eder.</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -288,16 +315,27 @@ const useCap = name => (window.claude && window.claude.use) ? window.claude.use(
 const LOCAL_KEY = 'gd-skorlar-8';
 // Öğrenci listesi: okul no + ad soyadın özeti (isimler açık yazılmaz). null = liste yok, herkes girebilir
 const LISTE = null;
-async function listedeMi(no, ad){
-  if (!LISTE) return true;
+async function anahtarOf(no, ad){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gd|' + no + '|' + norm(ad)));
-  const hx = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  return LISTE.includes(hx);
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// Ortak skor tablosu (Supabase): lise ve 8. sınıf ayrı tutulur
+const SB_URL = 'https://ovvdvwznodxfsqhyocjx.supabase.co', SB_KEY = 'sb_publishable_m4t0ZZ0Hy62YwnqyY--rEw_PClvBlX1', SURUM = '8';
+async function sbRpc(fn, body){
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || ('HTTP ' + r.status));
+  return j;
+}
+let lbTimer = 0;
+function refreshLB(){
+  sbRpc('ilk5', { p_surum: SURUM }).then(rows => { lbDocs = Array.isArray(rows) ? rows : []; lbState = 'ok'; renderLB(); })
+    .catch(() => { if (lbState !== 'ok') lbState = 'slow'; renderLB(); });
 }
 function localLoad(){ try { const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } }
 function localSave(map){ try { localStorage.setItem(LOCAL_KEY, JSON.stringify(map)); return true; } catch (_) { return false; } }
 function localTop(){ return Object.values(localLoad()).sort((a, b) => (Number(b.skor) || 0) - (Number(a.skor) || 0)).slice(0, 5); }
-function useLocal(){ lbState = 'local'; lbDocs = localTop(); renderLB(); }
+function useLocal(){ refreshLB(); if (!lbTimer) lbTimer = setInterval(refreshLB, 15000); }
 useCap('db').then(d => {
   db = d; dbReady = true;
   if (!db) { useLocal(); return; }
@@ -320,7 +358,7 @@ function renderLB() {
     ol.textContent = '';
     lbDocs.forEach((d, i) => {
       const li = document.createElement('li');
-      if (game.player && !game.player.guest && String(d.no) === game.player.no) li.className = 'me';
+      if (game.player && !game.player.guest && d.anahtar && d.anahtar === game.player.anahtar) li.className = 'me';
       const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = d.ad || 'Öğrenci';
       const sm = document.createElement('small'); sm.textContent = `${Number(d.para)||0} sikke · ${Number(d.yanlis)||0} yanlış · ${Number(d.sure)||0} sn`; nm.append(sm);
@@ -329,7 +367,7 @@ function renderLB() {
     });
     const msgs = {
       loading: 'Skorlar yükleniyor…',
-      slow: 'Skor tablosuna şu an ulaşılamıyor. Bağlantı gelince kendiliğinden yenilenir.',
+      slow: 'Skor tablosuna şu an ulaşılamıyor. İnternet gelince kendiliğinden yenilenir.',
       cache: 'Son görülen skorlar gösteriliyor, güncelleniyor…',
       off: 'Skor tablosu yalnızca claude.ai’de oturum açıkken çalışır. Bu ekranda oyun oynanabilir ama skor kaydedilmez.',
       err: 'Skor tablosu yüklenemedi. Sayfayı yeniden açmayı dene.',
@@ -880,6 +918,10 @@ function showCard(nodes, focusSel){
 function hideCard(){ ov.hidden = true; card.textContent = ''; }
 
 let fsReal = false;
+// Tam ekran tercihi (bu cihazda hatırlanır)
+const wantFs = () => { const c = $('inFs'); return !!(c && c.checked); };
+try { if (localStorage.getItem('gd-fs') === '0') $('inFs').checked = false; } catch (_) {}
+$('inFs').addEventListener('change', e => { try { localStorage.setItem('gd-fs', e.target.checked ? '1' : '0'); } catch (_) {} });
 const vGameEl = $('vGame');
 function setFs(on){
   vGameEl.classList.toggle('fs', on); document.documentElement.classList.toggle('noscroll', on);
@@ -958,7 +1000,7 @@ function introLevel(i){
     btn
   ]);
 }
-function beginPlay(){ hideCard(); game.state = 'play'; down.clear(); cv.focus({preventScroll:true}); }
+function beginPlay(){ if (wantFs() && !vGameEl.classList.contains('fs')) enterFs(); hideCard(); game.state = 'play'; down.clear(); cv.focus({preventScroll:true}); }
 
 function pause(){
   if (game.state !== 'play') return;
@@ -1044,12 +1086,21 @@ async function endGame(){
   if (game.skipped){ s.className = 'save bad'; s.textContent = 'Test için bölüm atlandığından skor kaydedilmedi.'; return; }
   if (pl.guest){ s.className = 'save bad'; s.textContent = 'Misafir olarak oynadığın için skor kaydedilmedi.'; return; }
   if (pl.local || !db){
+    s.className = 'save'; s.textContent = 'Skor kaydediliyor…';
+    try {
+      const r = await sbRpc('skor_kaydet', { p_surum: SURUM, p_no: pl.no, p_ad: pl.ad, p_anahtar: pl.anahtar, p_skor: game.total, p_sure: Math.round(game.time*10)/10, p_para: game.coins, p_yanlis: Object.values(game.wrong).reduce((a, b) => a + b, 0) });
+      s.className = 'save ok';
+      s.textContent = r && r.rekor ? (r.onceki != null ? `Yeni rekorun kaydedildi! Önceki en iyi skorun ${r.onceki} idi.` : 'Skorun kaydedildi.') : `Bu oyun kaydedildi. En iyi skorun hâlâ ${r && r.onceki}.`;
+      refreshLB(); return;
+    } catch (e) {}
+    // internet yoksa skor bu cihaza yedeklenir
     const map = localLoad(), prev = map[pl.no], now = new Date().toISOString();
     const oyun = (Number(prev && prev.oyun) || 0) + 1, best = !prev || game.total > (Number(prev.skor) || 0);
     map[pl.no] = best
       ? { no: pl.no, ad: pl.ad, skor: game.total, sure: Math.round(game.time*10)/10, para: game.coins, yanlis: Object.values(game.wrong).reduce((a, b) => a + b, 0), tarih: now, oyun }
       : Object.assign({}, prev, { oyun });
-    const ok = localSave(map); useLocal();
+    const ok = localSave(map);
+    s.className = 'save bad'; s.textContent = ok ? 'Skor tablosuna ulaşılamadı. Skorun bu cihaza yedeklendi; internet bağlantısını kontrol edip öğretmenine haber ver.' : 'Skor kaydedilemedi. İnternet bağlantısını kontrol et.'; return;
     s.className = ok ? 'save ok' : 'save bad';
     s.textContent = !ok ? 'Bu tarayıcı skor kaydetmeye izin vermiyor (gizli sekme olabilir).'
       : best ? (prev ? `Yeni rekorun bu cihaza kaydedildi! Önceki en iyi skorun ${prev.skor} idi.` : 'Skorun bu cihaza kaydedildi.')
@@ -1090,9 +1141,9 @@ $('fLogin').addEventListener('submit', async e => {
   if (ad.length < 3) { loginErr('Adını ve soyadını yaz.'); $('inAd').focus(); return; }
   if (!dbReady) { loginErr('Kayıt sistemine bağlanılıyor, birkaç saniye sonra tekrar dene.'); return; }
   if (!db) {
-    let ok = false; try { ok = await listedeMi(no, ad); } catch (_) { loginErr('Bu tarayıcı giriş kontrolünü yapamıyor. Sayfayı https ile aç.'); return; }
-    if (!ok) { loginErr('Okul numarası ile ad soyad listede eşleşmedi. Listede yazdığı gibi yaz ya da öğretmenine sor.'); return; }
-    startGame({ no, ad: ad.split(' ').map(w => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1).toLocaleLowerCase('tr')).join(' '), local: true }); return;
+    let anahtar = ''; try { anahtar = await anahtarOf(no, ad); } catch (_) { loginErr('Bu tarayıcı giriş kontrolünü yapamıyor. Sayfayı https ile aç.'); return; }
+    if (LISTE && !LISTE.includes(anahtar)) { loginErr('Okul numarası ile ad soyad listede eşleşmedi. Listede yazdığı gibi yaz ya da öğretmenine sor.'); return; }
+    startGame({ no, ad: ad.split(' ').map(w => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1).toLocaleLowerCase('tr')).join(' '), anahtar, local: true }); return;
   }
   const btn = $('btnLogin'); btn.disabled = true; loginErr('');
   try {
