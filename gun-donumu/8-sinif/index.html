@@ -148,10 +148,6 @@ html.noscroll, html.noscroll body{overflow:hidden;overscroll-behavior:none}
 .save{font-weight:600;margin:0 0 16px}
 .save.ok{color:var(--ok)} .save.bad{color:var(--bad)}
 footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
-/* GEÇİCİ: test için bölüme atlama (proje bitince kaldırılacak) */
-.devjump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;margin-bottom:12px;border:1px dashed var(--sun);border-radius:10px;font-size:13px;color:var(--sun)}
-.devjump button{font:700 13px var(--f-mono);min-width:34px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-.devjump button:hover{border-color:var(--sun)}
 .surum{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;background:var(--sun,#f5b84a);color:#1a1530;font:700 13px/1.4 var(--f-body,system-ui);letter-spacing:.02em}
 </style>
 </head>
@@ -166,8 +162,6 @@ footer{padding-block:24px 36px;color:var(--muted);font-size:13px}
 </header>
 
 <main class="wrap">
-  <!-- GEÇİCİ: test için bölüme atlama (proje bitince kaldırılacak) -->
-  <div class="devjump" id="devJump"><span>Test · bölüme git (skor kaydedilmez):</span></div>
   <!-- GİRİŞ -->
   <section class="login" id="vLogin">
     <div class="panel">
@@ -1112,15 +1106,6 @@ $('fLogin').addEventListener('submit', async e => {
   } finally { btn.disabled = false; }
 });
 $('btnGuest').addEventListener('click', () => startGame({ guest: true, ad: 'Misafir' }));
-// GEÇİCİ: test için bölüme atlama (proje bitince kaldırılacak)
-LEVELS.forEach((lv, i) => {
-  const b = el('button', null, String(i + 1)); b.title = lv.name; b.setAttribute('aria-label', `Bölüm ${i + 1}: ${lv.name}`);
-  b.addEventListener('click', () => {
-    if (!game.player || game.state === 'login' || game.state === 'final') startGame({ guest: true, ad: 'Test' });
-    game.skipped = true; introLevel(i);
-  });
-  $('devJump').append(b);
-});
 // Ana menü: oyun sürerken önce onay sor
 function askMenu(){
   if (game.state === 'login') return;
