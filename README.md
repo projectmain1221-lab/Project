@@ -25,7 +25,15 @@ Okul öncesi çocuklar için okuma gerektirmeyen kodlama ve düşünme oyunları
 - Öğrenci girişi ve ilerleme kaydı, öğretmen modu (Supabase)
 - Sürükle-bırak ve dokunarak oynanır; telefon, tablet ve bilgisayara uyumlu
 
+## Amik Ovası — Taşkın Haritası (`/amik`)
+
+Kurutulmuş Amik Gölü yatağında kış taşkınlarının radar uydu verileriyle haritalanması (2015–2026).
+
+- Sorun, zaman çizelgesi, etkileşimli harita (Leaflet 1.9.4, `amik/lib/` içinde), yöntem ve kaynaklar
+- Analiz çıktıları `amik/veri/` klasörüne konduğunda harita katmanları, sonuç kartları ve zaman serisi grafiği kendiliğinden görünür (bkz. `amik/veri/OKU.md`)
+- Çerez kullanmaz, ziyaretçiden veri toplamaz; yalnızca altlık harita karoları dış sunuculardan yüklenir
+
 ### Yayın
 
 GitHub Pages: **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`**.
-Adresler: `https://projectmain1221-lab.github.io/Project/cimem/`, `https://projectmain1221-lab.github.io/Project/dijital-kalkan/` ve `https://projectmain1221-lab.github.io/Project/minikkodcular/`
+Adresler: `https://projectmain1221-lab.github.io/Project/cimem/`, `https://projectmain1221-lab.github.io/Project/dijital-kalkan/`, `https://projectmain1221-lab.github.io/Project/minikkodcular/` ve `https://projectmain1221-lab.github.io/Project/amik/`
