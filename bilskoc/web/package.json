@@ -1,0 +1,16 @@
+{
+  "name": "bilskoc-web",
+  "private": true,
+  "description": "Bilskoç tanıtım sitesi, web uygulaması ve yapay zekâ koçu (Cloudflare Pages)",
+  "type": "module",
+  "scripts": {
+    "gelistir": "wrangler pages dev public",
+    "yayinla": "wrangler pages deploy public --project-name bilskoc"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.174.0"
+  }
+}

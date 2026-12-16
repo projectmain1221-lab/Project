@@ -1,0 +1,74 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Sürüm kodu: 2026-01-01'den beri geçen dakika (her derlemede artar).
+// Yayın betiği (yayinla.sh) BILSKOC_SURUM_KODU ile aynı değeri surum.json'a da yazar.
+def surumKodu = (System.getenv('BILSKOC_SURUM_KODU') ?: String.valueOf((int) ((System.currentTimeMillis() / 1000L - 1767225600L) / 60L))) as int
+def surumAdi = System.getenv('BILSKOC_SURUM_ADI') ?: new Date().format('yyyy.MM.dd.HHmm', TimeZone.getTimeZone('Europe/Istanbul'))
+// Güncellemeler YALNIZCA bu siteden denetlenir ve indirilir (Cloudflare Pages)
+def siteAdresi = System.getenv('BILSKOC_SITE') ?: 'https://bilskoc.pages.dev'
+
+android {
+    namespace 'com.bilskoc.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.bilskoc.app'
+        minSdk 24
+        targetSdk 35
+        versionCode surumKodu
+        versionName surumAdi
+        buildConfigField 'String', 'SITE_ADRESI', "\"${siteAdresi}\""
+    }
+
+    signingConfigs {
+        bilskoc {
+            storeFile file(System.getenv('BILSKOC_KEYSTORE') ?: "${rootDir}/bilskoc.keystore")
+            storePassword System.getenv('BILSKOC_KEYSTORE_SIFRE') ?: 'bilskoc-aile'
+            keyAlias 'bilskoc'
+            keyPassword System.getenv('BILSKOC_KEYSTORE_SIFRE') ?: 'bilskoc-aile'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.bilskoc
+        }
+        debug {
+            signingConfig signingConfigs.bilskoc
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDirs += "${buildDir}/generated/bilskoc-web"
+    }
+}
+
+// Web uygulaması (bilskoc/web/public/app) APK'nın içine kopyalanır: tek kaynak, iki platform
+def webHedef = file("${buildDir}/generated/bilskoc-web/app")
+tasks.register('webUygulamasiniKopyala', Copy) {
+    from "${rootDir}/../web/public/app"
+    into webHedef
+    exclude 'sw.js'
+    doLast {
+        new File(webHedef, 'surum.js').text = "window.BILSKOC_SURUM = '${surumAdi}';\n"
+    }
+}
+preBuild.dependsOn 'webUygulamasiniKopyala'
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.core:core:1.16.0'
+}

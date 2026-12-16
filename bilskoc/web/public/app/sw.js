@@ -1,0 +1,20 @@
+// Bilskoç service worker: önce ağ, ağ yoksa önbellek (çevrimdışı çalışma, güncellemeler hemen gelir)
+const ONBELLEK = 'bilskoc-app';
+const DOSYALAR = ['./', 'index.html', 'stil.css', 'surum.js', 'manifest.webmanifest', 'ikon.svg', 'ikon-192.png',
+  'js/ana.js', 'js/arayuz.js', 'js/depo.js', 'js/koc.js', 'js/maskot.js', 'js/plan.js', 'js/resim.js', 'js/resim-veri.js',
+  'js/ses.js', 'js/sorular.js', 'js/sozel.js', 'js/tarih.js', 'js/yardimci.js', 'js/yz.js'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/api/')) return;
+  e.respondWith(
+    fetch(e.request).then((yanit) => {
+      if (yanit.ok) { const kopya = yanit.clone(); caches.open(ONBELLEK).then((c) => c.put(e.request, kopya)); }
+      return yanit;
+    }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html')))
+  );
+});

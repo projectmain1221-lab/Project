@@ -1,0 +1,10 @@
+# Derleme çıktıları
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+web/node_modules/
+web/.wrangler/
+# Yayın sırasında üretilir, depoya girmez
+web/public/indir/
+web/public/surum.json

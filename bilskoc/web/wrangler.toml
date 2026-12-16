@@ -1,0 +1,5 @@
+# Cloudflare Pages yapılandırması (Bilskoç)
+name = "bilskoc"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
