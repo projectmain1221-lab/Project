@@ -18,13 +18,6 @@ Sayfa tek dosyalık, statik bir HTML'dir (`cimem/index.html`); three.js içine g
 - İki telefonlu deneme: mesaj 7 risk alanında ve velinin eklediği kelimelerle tarayıcıda incelenir; hiçbir metin gönderilmez
 - Web veli paneli (`/dijital-kalkan/panel/`): durum, uyarılar, Kelime Ekle; şifreli uyarılar tarayıcıda çözülür
 
-## Minik Kodcular (`/minikkodcular`)
-
-Okul öncesi çocuklar için okuma gerektirmeyen kodlama ve düşünme oyunları (her oyunda 30 seviye).
-
-- Öğrenci girişi ve ilerleme kaydı, öğretmen modu (Supabase)
-- Sürükle-bırak ve dokunarak oynanır; telefon, tablet ve bilgisayara uyumlu
-
 ## Amik Ovası — Taşkın Haritası (`/amik`)
 
 Kurutulmuş Amik Gölü yatağında kış taşkınlarının radar uydu verileriyle haritalanması (2015–2026).
@@ -36,4 +29,4 @@ Kurutulmuş Amik Gölü yatağında kış taşkınlarının radar uydu verileriy
 ### Yayın
 
 GitHub Pages: **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`**.
-Adresler: `https://projectmain1221-lab.github.io/Project/cimem/`, `https://projectmain1221-lab.github.io/Project/dijital-kalkan/`, `https://projectmain1221-lab.github.io/Project/minikkodcular/` ve `https://projectmain1221-lab.github.io/Project/amik/`
+Adresler: `https://projectmain1221-lab.github.io/Project/cimem/`, `https://projectmain1221-lab.github.io/Project/dijital-kalkan/` ve `https://projectmain1221-lab.github.io/Project/amik/`
