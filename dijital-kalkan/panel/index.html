@@ -171,7 +171,7 @@ const KAT = [
   ['KUFUR','Küfür','#e65100','ORTA',2], ['HAKARET','Hakaret','#f57f17','DUSUK',1]];
 const KATEGORI = Object.fromEntries(KAT.map(k => [k[0], { ad: k[1], renk: k[2], seviye: k[3] }]));
 const SEVIYE = { DUSUK: 'Düşük', ORTA: 'Orta', YUKSEK: 'Yüksek' };
-const UYGULAMA = { 'com.whatsapp':'WhatsApp','com.whatsapp.w4b':'WhatsApp Business','org.telegram.messenger':'Telegram','com.instagram.android':'Instagram','com.google.android.youtube':'YouTube','com.discord':'Discord','com.roblox.client':'Roblox','com.mojang.minecraftpe':'Minecraft','com.google.android.apps.messaging':'Mesajlar (SMS)','com.samsung.android.messaging':'Mesajlar (SMS)','com.snapchat.android':'Snapchat','com.zhiliaoapp.musically':'TikTok','com.facebook.orca':'Messenger','com.facebook.katana':'Facebook','com.twitter.android':'X (Twitter)','com.supercell.brawlstars':'Brawl Stars','com.supercell.clashofclans':'Clash of Clans','com.tencent.ig':'PUBG Mobile','com.dts.freefireth':'Free Fire','com.google.android.deskclock':'Saat','com.digitalkalkan.app':'Dijital Kalkan','dijitalkalkan.ekran':'Ekran (OCR)','dijitalkalkan.ses':'Ses (video/oyun)' };
+const UYGULAMA = { 'com.whatsapp':'Mesajlaşma uygulaması','com.whatsapp.w4b':'Mesajlaşma uygulaması','org.telegram.messenger':'Mesajlaşma uygulaması','com.instagram.android':'Sosyal medya','com.google.android.youtube':'Video uygulaması','com.discord':'Oyun uygulaması','com.roblox.client':'Oyun uygulaması','com.mojang.minecraftpe':'Oyun uygulaması','com.google.android.apps.messaging':'Mesajlar (SMS)','com.samsung.android.messaging':'Mesajlar (SMS)','com.snapchat.android':'Sosyal medya','com.zhiliaoapp.musically':'Sosyal medya','com.facebook.orca':'Mesajlaşma uygulaması','com.facebook.katana':'Sosyal medya','com.twitter.android':'Sosyal medya','com.supercell.brawlstars':'Oyun uygulaması','com.supercell.clashofclans':'Oyun uygulaması','com.tencent.ig':'Oyun uygulaması','com.dts.freefireth':'Oyun uygulaması','com.google.android.deskclock':'Saat','com.digitalkalkan.app':'Dijital Kalkan','dijitalkalkan.ekran':'Ekran (OCR)','dijitalkalkan.ses':'Ses (video/oyun)' };
 const DIL = { en:'İngilizce', de:'Almanca', ar:'Arapça', ru:'Rusça', ku:'Kürtçe', az:'Azerice', fa:'Farsça', fr:'Fransızca', es:'İspanyolca' };
 const KOD_SURESI = 600;
 
@@ -181,7 +181,7 @@ const epostaya = u => `${u.trim().toLowerCase()}@dijitalkalkan-test.com`;
 const tarih = iso => new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const dakikaOnce = iso => iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000)) : null;
 const sureMetni = dk => dk == null ? 'bilinmiyor' : dk < 1 ? 'az önce' : dk < 60 ? `${dk} dk önce` : dk < 1440 ? `${Math.floor(dk / 60)} saat önce` : `${Math.floor(dk / 1440)} gün önce`;
-const kaynakEtiketi = a => a.kaynak === 'EKRAN' ? 'Ekranda görüldü' : a.kaynak === 'SES' ? 'Seste duyuldu' : (UYGULAMA[a.source_app] || a.source_app);
+const kaynakEtiketi = a => a.kaynak === 'EKRAN' ? 'Ekranda görüldü' : a.kaynak === 'SES' ? 'Seste duyuldu' : (UYGULAMA[a.source_app] || 'Diğer uygulama');
 const cumle = k => `${(KATEGORI[k] || {}).ad || 'Riskli içerik'} kategorisinde uygunsuz mesaj tespit edildi.`;
 function cip(kat, seviye) {
   const k = KATEGORI[kat] || { ad: kat, renk: '#555' };

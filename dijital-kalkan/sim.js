@@ -12,7 +12,7 @@
   const SEVIYE = { HAKARET: 'DUSUK', KUFUR: 'ORTA', SIBER_ZORBALIK: 'YUKSEK', TEHDIT: 'YUKSEK', UYGUNSUZ_YAKLASIM: 'YUKSEK', KENDINE_ZARAR: 'YUKSEK' };
   const SEVIYE_AD = { DUSUK: 'Düşük', ORTA: 'Orta', YUKSEK: 'Yüksek' };
   const RENK = { NORMAL: '#2e7d32', HAKARET: '#f57f17', KUFUR: '#e65100', SIBER_ZORBALIK: '#c62828', TEHDIT: '#b71c1c', UYGUNSUZ_YAKLASIM: '#6a1b9a', KENDINE_ZARAR: '#4a148c' };
-  const UYG = { WhatsApp: ['W', '#25d366'], Instagram: ['I', '#c13584'], Telegram: ['T', '#2aabee'], Discord: ['D', '#5865f2'], SMS: ['✉', '#1e88e5'] };
+  const UYG = { 'Mesajlaşma': ['💬', '#3b6ea5'], 'Sosyal medya': ['📷', '#7b5ea7'], 'Oyun': ['🎮', '#455a64'], SMS: ['✉', '#1e88e5'] };
   const ESIK = 0.5;
   const $ = id => document.getElementById(id);
 
