@@ -8,6 +8,7 @@ import { sec } from './yardimci.js';
 const ONCELIK = {
   analoji: 1.3, oruntu: 1.3, matris: 1.3, farkli: 1.1, ayna: 1.1, dondurme: 1.2, kup: 1.1,
   sekilsay: 1.0, katlama: 1.2, parca: 1.1, aynisi: 0.9, sayisal: 1.0, sozel: 0.9, hafiza: 0.9, dikkat: 0.8,
+  golge: 1.1, iliski: 1.0, renkKelime: 0.8,
 };
 
 export function beceri(tur) {

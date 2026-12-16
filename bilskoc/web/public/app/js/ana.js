@@ -113,7 +113,7 @@ function gorevBaslat(x) {
 }
 
 // ---------------- Soru oturumu ----------------
-const DENEME_DAGILIM = { analoji: 3, oruntu: 3, matris: 3, farkli: 2, ayna: 2, dondurme: 2, kup: 2, sekilsay: 1, katlama: 2, parca: 2, sayisal: 3, sozel: 2, hafiza: 1, dikkat: 1, aynisi: 1 };
+const DENEME_DAGILIM = { analoji: 3, oruntu: 3, matris: 3, farkli: 2, ayna: 2, dondurme: 2, kup: 2, sekilsay: 1, katlama: 2, parca: 2, sayisal: 3, sozel: 2, hafiza: 1, dikkat: 1, aynisi: 1, golge: 2, iliski: 2, renkKelime: 1 };
 function denemeListesi(adet) {
   const toplam = Object.values(DENEME_DAGILIM).reduce((a, b) => a + b, 0);
   let liste = [];

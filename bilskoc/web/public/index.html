@@ -47,6 +47,7 @@ h2 { font-size: 32px; text-align: center; margin: 0 0 10px; }
 .koyu { background: #1f1b33; color: #fff; }
 .koyu .alt { color: #c9c3e0; }
 .koyu .kart { background: #2b2645; } .koyu .kart p { color: #c9c3e0; }
+.imza { position: fixed; right: 10px; bottom: 8px; z-index: 50; font-size: 12px; font-weight: 600; color: #5b3fb5; background: rgba(255,255,255,.85); padding: 3px 9px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.12); pointer-events: none; }
 footer { padding: 30px 0 40px; color: var(--soluk); font-size: 14px; text-align: center; }
 details { background: #fff; border-radius: 16px; padding: 14px 18px; margin: 10px auto; max-width: 760px; box-shadow: 0 8px 24px rgba(69,39,160,.06); }
 summary { font-weight: 800; cursor: pointer; }
@@ -77,7 +78,7 @@ summary { font-weight: 800; cursor: pointer; }
     <h2>Neler var?</h2>
     <p class="alt">Önceliğimiz genel yetenek ve resim. Sorular her seferinde yeniden üretilir; ezber değil düşünme çalışılır.</p>
     <div class="izgara">
-      <div class="kart"><div class="s">🧩</div><h3>15 soru türü</h3><p>Şekil analojisi, örüntü, matris, ayna, döndürme, kâğıt katlama, küp ve şekil sayma, eksik parça, sayısal ve sözel akıl yürütme, dikkat ve hafıza.</p></div>
+      <div class="kart"><div class="s">🧩</div><h3>18 soru türü</h3><p>Şekil analojisi, örüntü, matris, ayna, döndürme, kâğıt katlama, küp ve şekil sayma, eksik parça, gölge bulma, resimli ilişki, renk–kelime, sayısal ve sözel akıl yürütme, dikkat ve hafıza.</p></div>
       <div class="kart"><div class="s">🎨</div><h3>Resim atölyesi</h3><p>Hayal gücü temaları, şekil tamamlama ve bakarak çizim. Süre tutar, ipucu verir, tablette çizme ya da kâğıttaki resmin fotoğrafını çekme.</p></div>
       <div class="kart"><div class="s">📅</div><h3>Sınava göre günlük plan</h3><p>Yoğun dönem, son hafta deneme sınavları ve tekrar, sınavdan önceki gün hafif çalışma. Sınavdan sonra bireysel değerlendirmeye hazırlık.</p></div>
       <div class="kart"><div class="s">🦉</div><h3>Uyarlanabilir koç</h3><p>Her soru türünde başarıyı izler, seviyeyi kendisi ayarlar, yanlışlarda nedenini anlatır. Soruları ve açıklamaları sesli okur.</p></div>
@@ -135,5 +136,6 @@ const sinav = new Date(2026, 11, 29);
 const kalan = Math.ceil((sinav - new Date()) / 86400000);
 if (kalan >= 0) { document.getElementById('gun').textContent = kalan; document.getElementById('sayac').hidden = false; }
 </script>
+<div class="imza" aria-label="Hazırlayan">Necim Bozkurt</div>
 </body>
 </html>

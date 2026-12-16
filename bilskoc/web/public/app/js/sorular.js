@@ -597,6 +597,8 @@ function dikkat(seviye) {
 }
 
 // ---------------- Kayıt ----------------
+import { renkKelime, golge, iliski } from './kitap-turleri.js';
+
 export const TURLER = {
   analoji: { ad: 'Şekil Analojisi', simge: '🔁', kategori: 'gorsel', uret: analoji, ipucu: 'Önce ilk iki şekil arasında neyin değiştiğini bul: renk mi, yön mü, sayı mı, boyut mu?' },
   oruntu: { ad: 'Örüntü', simge: '🔢', kategori: 'gorsel', uret: oruntu, ipucu: 'Diziyi yüksek sesle oku: “kırmızı, mavi, kırmızı, mavi…” Tekrar eden parçayı bul.' },
@@ -613,6 +615,9 @@ export const TURLER = {
   sozel: { ad: 'Sözel Akıl', simge: '💬', kategori: 'sozel', uret: sozelSoru, ipucu: 'Kelimeler arasındaki ilişkiyi bir cümleyle söyle: “Kuş uçar, balık…”' },
   hafiza: { ad: 'Hafıza', simge: '🧠', kategori: 'dikkat', uret: hafiza, ipucu: 'Resimlerin adlarını içinden söyle ve küçük bir hikâye kur.' },
   dikkat: { ad: 'Dikkat', simge: '🎯', kategori: 'dikkat', uret: dikkat, ipucu: 'Satır satır, soldan sağa tara. Acele etme ama durma.' },
+  golge: { ad: 'Gölge Bulma', simge: '🌑', kategori: 'gorsel', uret: golge, ipucu: 'Gölgede renk yoktur. Kafa, kuyruk, bacak ve kanat gibi dış çizgilere bak.' },
+  iliski: { ad: 'Resimli İlişki', simge: '🔗', kategori: 'sozel', uret: iliski, ipucu: 'İlk iki resmi bir cümleyle bağla: “Tavşan havuç yer.” Aynı cümleyi ikinci resme uygula.' },
+  renkKelime: { ad: 'Renk–Kelime', simge: '🌈', kategori: 'dikkat', uret: renkKelime, ipucu: 'Kelimeyi okumaya değil rengine bakmaya çalış. Her kartta yazıyı ve rengi karşılaştır.' },
 };
 export const KATEGORILER = {
   gorsel: { ad: 'Görsel Akıl Yürütme', renk: '#5e35b1' },

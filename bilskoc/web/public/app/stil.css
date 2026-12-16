@@ -202,3 +202,15 @@ input[type=text], input[type=date], input[type=password], input[type=url], selec
 .konfeti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
 .konfeti i { position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 3px; animation: dus 1.6s linear forwards; }
 @keyframes dus { to { transform: translateY(110vh) rotate(540deg); } }
+
+/* Hazırlayan imzası (sağ alt) */
+.imza { position: fixed; right: 10px; bottom: 8px; z-index: 50; font-size: 12px; font-weight: 600; color: #5b3fb5; background: rgba(255,255,255,.85); padding: 3px 9px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.12); pointer-events: none; }
+body { padding-bottom: 28px; }
+
+/* Kitaptaki soru biçimleri */
+.renk-kart { display: inline-flex; align-items: center; justify-content: center; min-width: 104px; max-width: 100%; box-sizing: border-box; padding: 0 10px; height: 84px; white-space: nowrap; border-radius: 14px; font-weight: 800; border: 3px solid #3b2a20; }
+.stroop-kelime { font-size: 54px; font-weight: 900; letter-spacing: 2px; }
+.emoji-secenek.golge { filter: brightness(0); opacity: .72; display: inline-block; }
+.iliski-tablo { display: grid; grid-template-columns: auto auto auto; gap: 6px 14px; align-items: center; justify-items: center; font-size: 54px; line-height: 1.15; }
+.iliski-tablo b { font-size: 30px; color: var(--soluk, #888); }
+.iliski-tablo .soru-isareti { font-weight: 900; color: var(--mor, #5e35b1); }

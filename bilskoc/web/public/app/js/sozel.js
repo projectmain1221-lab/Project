@@ -44,6 +44,26 @@ const BANKA = [
   [2, 'Bütün kediler hayvandır. Pamuk bir kedidir. Buna göre hangisi kesinlikle doğrudur?', 'Pamuk bir hayvandır', ['Pamuk beyazdır', 'Pamuk süt sever', 'Pamuk küçüktür'], 'Kediler hayvansa, kedi olan Pamuk da hayvandır. Diğerlerini bilmiyoruz.'],
   [3, 'Sınıftaki herkes ya kırmızı ya mavi kalem kullanıyor. Ece kırmızı kalem kullanmıyor. Ece hangi kalemi kullanıyor?', 'Mavi', ['Kırmızı', 'Yeşil', 'Bilinemez'], 'İki seçenek varsa ve biri değilse, diğeridir.'],
   [3, 'Bir sepette 3 elma var. Sepetten 3 kişi birer elma alıyor ama sepette yine 1 elma kalıyor. Bu nasıl olabilir?', 'Son kişi elmayı sepetle birlikte aldı', ['Elmalar çoğaldı', 'Bir kişi elma almadı', 'Sepette 4 elma vardı'], 'Bilmecede son kişi elmayı sepetin içinde bırakarak sepetle birlikte almış.'],
+  // Somut – soyut, özellik (tarama sınavındaki “sunucu” sorularının biçimi)
+  [1, 'Hangisini elimizle tutabiliriz?', 'Top', ['Sevgi', 'Korku', 'Neşe'], 'Top somuttur: görebilir, dokunabiliriz. Sevgi, korku ve neşe ise hissedilir ama tutulamaz.'],
+  [2, 'Hangisi soyut bir kavramdır (görüp dokunamayız ama vardır)?', 'Cesaret', ['Taş', 'Bulut', 'Yastık'], 'Cesareti göremeyiz, dokunamayız ama var olduğunu biliriz; bu yüzden soyuttur.'],
+  [2, 'Hangisi somuttur (beş duyumuzla algılarız)?', 'Rüzgâr', ['Özlem', 'Merak', 'Umut'], 'Rüzgârı göremesek de tenimizde hissederiz; somuttur. Diğerleri duygudur.'],
+  [3, 'Hangi eşleştirme yanlıştır?', 'Dostluk – somut', ['Kalem – somut', 'Mutluluk – soyut', 'Masa – somut'], 'Dostluk görülüp dokunulamaz; soyuttur.'],
+  [1, 'Hangisi en ağırdır?', 'Fil', ['Kedi', 'Tavşan', 'Fare'], 'Fil, karada yaşayan en ağır hayvanlardandır.'],
+  [1, 'Hangisi en yavaştır?', 'Salyangoz', ['At', 'Tavşan', 'Çita'], 'Salyangoz çok yavaş ilerler; çita ise en hızlı kara hayvanıdır.'],
+  [2, 'Hangisi en uzun yaşar?', 'Kaplumbağa', ['Kelebek', 'Hamster', 'Sinek'], 'Kaplumbağalar 100 yıldan uzun yaşayabilir.'],
+  [2, 'Hangisi suda batmaz, yüzer?', 'Tahta kaşık', ['Demir anahtar', 'Taş', 'Bozuk para'], 'Tahta hafiftir, suyun üstünde kalır.'],
+  // Kelime ilişkisi: A – B ise C – ?
+  [1, 'Kuş – Yuva, Arı – ?', 'Kovan', ['Bal', 'Çiçek', 'Kanat'], 'Kuşun evi yuva, arının evi kovandır.'],
+  [2, 'Aşçı – Tencere, Bahçıvan – ?', 'Kürek', ['Çiçek', 'Bahçe', 'Yemek'], 'Aşçı tencereyle, bahçıvan kürekle çalışır.'],
+  [2, 'Göz – Gözlük, Ayak – ?', 'Ayakkabı', ['Bacak', 'Yürümek', 'Çorap kutusu'], 'Gözlük göze, ayakkabı ayağa takılır.'],
+  [3, 'Kütüphane – Kitap, Müze – ?', 'Eski eser', ['Bilet', 'Bina', 'Rehber'], 'Kütüphanede kitaplar, müzede eski eserler saklanır.'],
+  [3, 'Ahır – At, Kümes – ?', 'Tavuk', ['Yumurta', 'Saman', 'Çiftlik'], 'Atın barınağı ahır, tavuğun barınağı kümestir.'],
+  // Dikkatli düşün (tuzaklı sorular)
+  [2, 'Elif’in annesinin üç çocuğu var. İkisinin adı Can ve Ece. Üçüncü çocuğun adı nedir?', 'Elif', ['Ela', 'Cem', 'Bilinemez'], 'Soru Elif’in annesinden bahsediyor; üçüncü çocuk Elif’in kendisidir.'],
+  [2, 'Bir yarışta ikinci olanı geçtin. Şimdi kaçıncısın?', 'İkinci', ['Birinci', 'Üçüncü', 'Sonuncu'], 'İkinciyi geçince onun yerine geçersin: ikinci olursun.'],
+  [3, 'Hangi ayda 28 gün vardır?', 'Hepsinde', ['Yalnızca şubatta', 'Hiçbirinde', 'Ocakta'], 'Her ayda en az 28 gün vardır; şubat yalnızca 28 ya da 29 gün çeker.'],
+  [3, 'Bahçede 2 tavuk ve 1 köpek var. Toplam kaç ayak vardır?', '8', ['6', '7', '12'], 'Tavukların 2, köpeğin 4 ayağı var: 2 + 2 + 4 = 8.'],
 ];
 
 const ISIMLER = ['Ali', 'Ece', 'Can', 'Elif', 'Mert', 'Zeynep', 'Deniz', 'Ayşe', 'Emre', 'Defne', 'Kerem', 'Nil'];
@@ -80,11 +100,61 @@ function gunler(seviye) {
   return { soru, dogru: hedef, cel: farkliSec(GUNLER.filter((g) => g !== hedef), 5), aciklama: `Günleri sırayla say: ${GUNLER.join(', ')}.` };
 }
 
+// Hatalı ilişkiyi bul: üç çift aynı ilişkiyle, biri farklı
+const ILISKI_GRUPLARI = [
+  ['Türü ve ait olduğu grup', [['Serçe', 'Kuş'], ['Gül', 'Çiçek'], ['Elma', 'Meyve'], ['Çınar', 'Ağaç'], ['Havuç', 'Sebze'], ['Kartal', 'Kuş'], ['Lale', 'Çiçek']]],
+  ['Parça ve bütün', [['Tekerlek', 'Araba'], ['Sayfa', 'Kitap'], ['Parmak', 'El'], ['Yaprak', 'Ağaç'], ['Kapı', 'Ev'], ['Tuş', 'Klavye']]],
+  ['Yapıldığı malzeme', [['Peynir', 'Süt'], ['Ekmek', 'Un'], ['Kazak', 'Yün'], ['Bardak', 'Cam'], ['Masa', 'Tahta'], ['Reçel', 'Meyve']]],
+  ['Meslek ve çalıştığı yer', [['Öğretmen', 'Okul'], ['Doktor', 'Hastane'], ['Fırıncı', 'Fırın'], ['Pilot', 'Uçak'], ['Çiftçi', 'Tarla'], ['Garson', 'Lokanta']]],
+  ['Zıt anlam', [['Sıcak', 'Soğuk'], ['Uzun', 'Kısa'], ['Hızlı', 'Yavaş'], ['Dolu', 'Boş'], ['Açık', 'Kapalı'], ['Islak', 'Kuru']]],
+];
+function hataliIliski() {
+  const [ad, ciftler] = sec(ILISKI_GRUPLARI);
+  const [digerAd, digerCiftler] = sec(ILISKI_GRUPLARI.filter((g) => g[0] !== ad));
+  const dogrular = farkliSec(ciftler, 3).map((c) => c.join(' – '));
+  const hatali = sec(digerCiftler).join(' – ');
+  return {
+    soru: 'Üç eşleştirmede aynı ilişki var. Hangisinde ilişki farklıdır?',
+    dogru: hatali, cel: dogrular,
+    aciklama: `${dogrular.join(', ')} eşleştirmelerinde ilişki: ${ad.toLocaleLowerCase('tr')}. “${hatali}” ise ${digerAd.toLocaleLowerCase('tr')} ilişkisidir.`,
+  };
+}
+
+// Kelimenin bütün harflerini içeren harf grubu
+const KELIMELER = {
+  1: ['KEDİ', 'OKUL', 'ELMA', 'MASA', 'KUŞ', 'TOP', 'SÜT', 'GÜL', 'BAL', 'ARI'],
+  2: ['KALEM', 'ÇANTA', 'SİLGİ', 'BAHÇE', 'KİTAP', 'ORMAN', 'BULUT', 'DENİZ', 'ÇİÇEK', 'TAVUK'],
+  3: ['YILDIZ', 'KELEBEK', 'TAVŞAN', 'BİLSEM', 'ZÜRAFA', 'PENCERE', 'SALINCAK', 'KARINCA', 'ÖĞRETMEN', 'DEFTER'],
+};
+const ALFABE = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'];
+const harfSay = (dizi) => dizi.reduce((m, h) => m.set(h, (m.get(h) || 0) + 1), new Map());
+const hepsiVarMi = (kelime, grup) => { const g = harfSay(grup); return [...harfSay([...kelime])].every(([h, n]) => (g.get(h) || 0) >= n); };
+function harfIcerme(seviye) {
+  const kelime = sec(KELIMELER[seviye] || KELIMELER[2]);
+  const harfler = [...kelime];
+  const fazla = seviye === 1 ? 0 : 1;
+  const dogruGrup = karistir([...harfler, ...Array.from({ length: fazla }, () => sec(ALFABE))]);
+  const cel = [];
+  for (let d = 0; d < 40 && cel.length < 6; d++) {
+    const g = [...dogruGrup];
+    const i = g.findIndex((h) => h === sec(harfler));
+    g[i] = sec(ALFABE.filter((h) => !harfler.includes(h)));
+    if (!hepsiVarMi(kelime, g)) cel.push(karistir(g).join(' - '));
+  }
+  return {
+    soru: `“${kelime.charAt(0) + kelime.slice(1).toLocaleLowerCase('tr')}” kelimesinin bütün harflerini içeren hangisidir?`,
+    dogru: dogruGrup.join(' - '), cel,
+    aciklama: `${kelime} kelimesinin harfleri: ${harfler.join(', ')}. Her harfi tek tek arayıp bulduklarını işaretle; tekrar eden harfleri iki kez saymayı unutma.`,
+  };
+}
+
 export function sozelSoru(seviye) {
   const r = Math.random();
   let s;
-  if (r < 0.2) s = siralama(seviye);
-  else if (r < 0.32) s = gunler(seviye);
+  if (r < 0.15) s = siralama(seviye);
+  else if (r < 0.25) s = gunler(seviye);
+  else if (r < 0.37) s = hataliIliski();
+  else if (r < 0.49) s = harfIcerme(seviye);
   else {
     const uygun = BANKA.filter((b) => b[0] === seviye);
     const [, soru, dogru, cel, aciklama] = sec(uygun.length ? uygun : BANKA);

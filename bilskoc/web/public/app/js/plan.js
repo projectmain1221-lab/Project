@@ -8,7 +8,7 @@ const GORSEL = ['analoji', 'oruntu', 'matris', 'farkli', 'ayna', 'dondurme', 'ku
 // Her gün iki görsel tür odakta; 5 günde bütün görsel türler dönmüş olur
 const ODAK_CIFTLERI = [
   ['analoji', 'oruntu'], ['matris', 'ayna'], ['dondurme', 'kup'], ['katlama', 'parca'], ['sekilsay', 'farkli'],
-  ['matris', 'analoji'], ['oruntu', 'dondurme'], ['katlama', 'ayna'], ['parca', 'kup'],
+  ['matris', 'analoji'], ['oruntu', 'dondurme'], ['katlama', 'ayna'], ['parca', 'kup'], ['golge', 'matris'], ['iliski', 'analoji'],
 ];
 
 export { bugunAnahtari, tarihEkle, gunFarki, guzelTarih, GUN_ADLARI, AY_ADLARI, tarihNesnesi } from './tarih.js';
