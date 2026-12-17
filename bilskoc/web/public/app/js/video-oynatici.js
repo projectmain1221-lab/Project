@@ -1,5 +1,5 @@
 // Bilskoç videoları: baykuşun sahne sahne anlattığı tanıtım ve kullanım filmleri.
-// Hazır bir MP4 yoksa sahneler tarayıcıda oynatılır; anlatımı ElevenLabs "Perihan" sesi (yoksa cihaz sesi) okur.
+// Hazır bir MP4 yoksa sahneler tarayıcıda oynatılır; anlatımı ElevenLabs "Sarah" sesi (yoksa cihaz sesi) okur.
 // Her cümlenin sesi bir kez üretilir ve saklanır; sonraki izlemeler ücretsizdir.
 // Hem uygulamada (video ekranı) hem tanıtım sitesinde kullanılır: kendi stilini kendisi ekler.
 import { maskotSVG } from './maskot.js';
@@ -90,7 +90,7 @@ export async function oynaticiKur(kutu, ad) {
       ciz();
       const bas = Date.now();
       const metin = v.sahneler[i].metin;
-      await konus(metin, true, true); // videoda ses açıktır ve ElevenLabs (Perihan) sesiyle okunur
+      await konus(metin, true, true); // videoda ses açıktır ve ElevenLabs (Sarah) sesiyle okunur
       // Ses çalınamadıysa (ör. tarayıcıda Türkçe ses yok) altyazıyı okuyacak kadar bekle
       const kalan = tahminiSure(metin) * 0.6 - (Date.now() - bas);
       await new Promise((r) => setTimeout(r, Math.max(400, kalan)));

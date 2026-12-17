@@ -1,4 +1,4 @@
-// Bilskoç — sesli okuma. Baykuşun sesi ElevenLabs'in sakin, sıcak kadın sesidir ("Perihan"):
+// Bilskoç — sesli okuma. Baykuşun sesi ElevenLabs'in sakin, sıcak kadın sesidir ("Sarah", yalnızca video anlatımında):
 //   1) Sık kullanılan cümleler önceden üretilmiş hazır seslerdir (/medya/ses/*.mp3, liste: ses-hazir.js).
 //   2) Sunucuda ElevenLabs anahtarı varsa diğer cümleler /api/ses ile bir kez üretilir ve saklanır.
 //   3) İkisi de yoksa (ya da internet yoksa) cihazın Türkçe sesi kullanılır (Android TTS / Web Speech).

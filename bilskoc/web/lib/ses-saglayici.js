@@ -1,8 +1,11 @@
-// Bilskoç baykuşunun sesi: ElevenLabs (sakin, sıcak bir kadın sesi: "Perihan").
+// Bilskoç video anlatımının sesi: ElevenLabs hazır sesi "Sarah" (sıcak, güven veren kadın sesi).
+// Hazır (premade) ses seçildi: ücretsiz planda kütüphane sesleri API ile kullanılamıyor.
 // Sabit cümleler önceden üretilip /medya/ses/ altında durur (uygulama önce onlara bakar).
 // Diğer cümleler, ElevenLabs anahtarı varsa sunucuda bir kez üretilir ve D1 "sesler" tablosunda saklanır.
 // Anahtar: Cloudflare gizli değişkeni ELEVENLABS_API_KEY ya da yönetici ekranı (KV "ayar:api" → elevenlabs).
-export const SES_KIMLIGI = 'EVZ9Mv5NEajeG0B2GSD5';
+export const SES_KIMLIGI = 'EXAVITQu4vr4xnSDxMaL';
+// Sakin okuma: yüksek kararlılık, abartısız üslup, biraz yavaş.
+const SES_AYARLARI = { stability: 0.65, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 0.92 };
 export const SES_MODELI = 'eleven_multilingual_v2';
 const ELEVEN = 'https://api.elevenlabs.io/v1';
 
@@ -23,7 +26,7 @@ export async function sesUret(ayar, metin) {
     c = await fetch(`${ELEVEN}/text-to-speech/${ayar.ses}?output_format=mp3_44100_64`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'xi-api-key': ayar.anahtar, accept: 'audio/mpeg' },
-      body: JSON.stringify({ text: metin, model_id: ayar.model, language_code: 'tr' }),
+      body: JSON.stringify({ text: metin, model_id: ayar.model, language_code: 'tr', voice_settings: SES_AYARLARI }),
       signal: AbortSignal.timeout(30000),
     });
   } catch {
@@ -41,7 +44,7 @@ export async function sesUret(ayar, metin) {
 export async function elevenDene(anahtar, env = {}) {
   try {
     const b = await sesUret({ anahtar, ses: env.ELEVENLABS_VOICE_ID || SES_KIMLIGI, model: env.ELEVENLABS_MODEL || SES_MODELI }, 'Merhaba.');
-    return b.byteLength > 500 ? { tamam: true, model: 'Perihan sesi' } : { tamam: false, hata: 'boş ses' };
+    return b.byteLength > 500 ? { tamam: true, model: 'Sarah sesi' } : { tamam: false, hata: 'boş ses' };
   } catch (e) {
     return { tamam: false, hata: e.durum === 401 ? 'anahtar geçersiz' : e.message };
   }

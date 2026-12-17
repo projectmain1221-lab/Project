@@ -12,7 +12,8 @@ const GUNLUK_KARAKTER = 3000;  // aile başına günde yeni üretilecek en fazla
 const AYLIK_KARAKTER = 9000;   // bütün site için ayda (ElevenLabs ücretsiz planı 10.000 kredi); ayar:api.elevenlabsAylik ile değişir
 const ay = () => new Date().toISOString().slice(0, 7);
 // ElevenLabs kredisi bittiyse birkaç saat yeniden denemeyiz; uygulama o sürede cihaz sesini kullanır
-async function krediBitti(env) { return env.BILSKOC_KV ? !!(await env.BILSKOC_KV.get('ses:dolu')) : false; }
+// Bekleme işareti hatayı veren sese bağlıdır: ses değişince yeni ses hemen denenir.
+async function krediBitti(env, ses) { if (!env.BILSKOC_KV) return false; const d = await env.BILSKOC_KV.get('ses:dolu'); return !!d && d.startsWith(ses + '|'); }
 
 export const onRequestOptions = secenekler;
 
@@ -23,7 +24,7 @@ const sesYaniti = (govde) => new Response(govde, {
 export async function onRequestGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
   const ayar = await sesAyari(env);
-  if (url.searchParams.has('durum')) return json({ hazir: !!(ayar.anahtar && env.DB) && !(await krediBitti(env)) });
+  if (url.searchParams.has('durum')) return json({ hazir: !!(ayar.anahtar && env.DB) && !(await krediBitti(env, ayar.ses)) });
   const metin = String(url.searchParams.get('m') || '').replace(/\s+/g, ' ').trim();
   if (!metin || metin.length > EN_UZUN) return json({ hata: 'Geçersiz metin.' }, 400);
   if (!env.DB) return json({ hata: 'Ses bu sunucuda kapalı.' }, 503);
@@ -39,7 +40,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
   if (!VIDEO_CUMLELERI.has(metin)) return json({ hata: 'ElevenLabs yalnızca video anlatımı için kullanılır.' }, 403);
   if (!ayar.anahtar) return json({ hata: 'ElevenLabs anahtarı yok.' }, 503);
-  if (await krediBitti(env)) return json({ hata: 'Ses kredisi bitti.' }, 429);
+  if (await krediBitti(env, ayar.ses)) return json({ hata: 'Ses kredisi bitti.' }, 429);
   if (!env.BILSKOC_KV) return json({ hata: 'Ses bu sunucuda kapalı.' }, 503);
   // Video cümleleri sabit ve az (~1.900 karakter): videoyu ilk izleyen kişide (girişsiz de) bir kez üretilir
   const o = await oturum(request, env).catch(() => null);
@@ -52,7 +53,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   let ses;
   try { ses = await sesUret(ayar, metin); } catch (e) {
     // Kota/kredi bitti ya da anahtar geçersiz: 6 saat bekle (her istekte boşuna denemeyelim)
-    if ([401, 402, 429].includes(e.durum) || /quota|credit/i.test(e.message)) await env.BILSKOC_KV.put('ses:dolu', e.message.slice(0, 200), { expirationTtl: 6 * 3600 });
+    if ([401, 402, 429].includes(e.durum) || /quota|credit/i.test(e.message)) await env.BILSKOC_KV.put('ses:dolu', `${ayar.ses}|${e.message.slice(0, 200)}`, { expirationTtl: 6 * 3600 });
     return json({ hata: 'Ses üretilemedi: ' + e.message }, 502);
   }
   await env.BILSKOC_KV.put(ayAnahtari, String(ayKullanilan + metin.length), { expirationTtl: 40 * 86400 });

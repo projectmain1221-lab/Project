@@ -216,7 +216,7 @@ ekranKaydet('yonetici', async () => {
         <input type="password" id="aGroq" autocomplete="off" placeholder="Değiştirmek için yapıştırın">
         <label class="alan" for="aEleven">ElevenLabs API anahtarı — baykuşun sesi <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">(al)</a></label>
         <input type="password" id="aEleven" autocomplete="off" placeholder="Değiştirmek için yapıştırın">
-        <p class="kucuk soluk" style="margin:4px 0 0">ElevenLabs (sakin kadın sesi “Perihan”) <b>yalnızca iki videonun anlatımında</b> kullanılır: 30 cümle, toplam ~1.900 karakter, her cümle bir kez üretilip saklanır. Uygulamanın geri kalanını cihazın Türkçe sesi okur. Anahtar Cloudflare’de <code>ELEVENLABS_API_KEY</code> secret’ı olarak da girilebilir.</p>
+        <p class="kucuk soluk" style="margin:4px 0 0">ElevenLabs (sıcak, sakin kadın sesi “Sarah”) <b>yalnızca iki videonun anlatımında</b> kullanılır: 30 cümle, toplam ~1.900 karakter, her cümle bir kez üretilip saklanır. Uygulamanın geri kalanını cihazın Türkçe sesi okur. Anahtar Cloudflare’de <code>ELEVENLABS_API_KEY</code> secret’ı olarak da girilebilir.</p>
         <p class="hata" role="alert" hidden></p>
         <button class="btn tam" type="submit">💾 Anahtarları dene ve kaydet</button>
       </form>

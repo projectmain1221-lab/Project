@@ -18,7 +18,7 @@ bilskoc/
 │   ├── functions/api/_middleware.js  günde bir kez otomatik yedek (D1 → KV)
 │   ├── functions/medya/[[yol]].js video sahne görselleri, hazır sesler, (varsa) MP4'ler — KV "medya:<yol>"
 │   ├── lib/yedek.js               yedek al / listele / geri yükle
-│   ├── lib/ses-saglayici.js       ElevenLabs "Perihan" (sakin kadın sesi)
+│   ├── lib/ses-saglayici.js       ElevenLabs "Sarah" (sakin kadın sesi)
 │   ├── araclar/paketle.mjs        Cloudflare'e tek _worker.js olarak yükleme paketi
 │   ├── lib/hesap-ortak.js         şifre özeti (PBKDF2), oturum, D1 hesap tablosu, CORS
 │   ├── lib/yz-saglayici.js        Gemini + Groq çağrıları, model seçimi, harmanlama
@@ -80,7 +80,7 @@ Kullanım yalnızca giriş yapmış hesaplara açıktır ve hesap başına günd
 
 Uygulamada baykuşu cihazın Türkçe sesi okur (sakin ayar: hız 0,9, doğal perde, varsa kadın sesi).
 
-**ElevenLabs yalnızca iki videonun anlatımında kullanılır** (sakin kadın sesi **Perihan**, `eleven_multilingual_v2`):
+**ElevenLabs yalnızca iki videonun anlatımında kullanılır** (hazır sakin kadın sesi **Sarah**, `eleven_multilingual_v2`; ücretsiz planda kütüphane sesleri API ile kullanılamadığı için hazır ses seçildi):
 - Cümleler `app/js/video-metinleri.js` içinde (30 cümle, ~1.900 karakter). Sunucu (`/api/ses`) bu liste dışında
   hiçbir cümle için ses üretmez (403); uygulama o durumda cihaz sesini kullanır.
 - Her cümle bir kez üretilir, D1 `sesler` tablosunda saklanır; sonraki izlemeler ücretsizdir. Videoyu ilk izleyen
