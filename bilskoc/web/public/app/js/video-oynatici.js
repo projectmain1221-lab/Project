@@ -23,9 +23,10 @@ const STIL = `
 .vo-telefon { height: 100%; aspect-ratio: 1 / 2; border-radius: 7% / 3.5%; background: #111; padding: 1.4%; box-shadow: 0 14px 30px rgba(0,0,0,.35); overflow: hidden; animation: vo-gir .6s ease; }
 .vo-telefon img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 6% / 3%; display: block; background: #f7f4ff; animation: vo-kay 9s ease-in-out forwards; }
 @keyframes vo-kay { from { object-position: 50% 0; } to { object-position: 50% 30%; } }
-.vo-kart { background: #fff; color: #311b92; border-radius: 3cqw; padding: 3cqw 5cqw; text-align: center; max-width: 90%; box-shadow: 0 14px 30px rgba(0,0,0,.3); animation: vo-gir .6s ease; }
+.vo-kart { background: #fff; color: #311b92; border-radius: 3cqw; padding: 3cqw 5cqw; text-align: center; max-width: 100%; box-sizing: border-box; min-width: 0; box-shadow: 0 14px 30px rgba(0,0,0,.3); animation: vo-gir .6s ease; }
 .vo-kart .e { font-size: 8cqw; line-height: 1.1; }
-.vo-kart b { display: block; font-size: 4.4cqw; margin-top: .2em; }
+.vo-kart b { display: block; font-size: 4.4cqw; margin-top: .2em; overflow-wrap: anywhere; line-height: 1.2; }
+.vo-kart b.uzun { font-size: 3.2cqw; }
 .vo-kart small { display: block; color: #66617a; font-size: 2.4cqw; margin-top: .3em; }
 @keyframes vo-gir { from { opacity: 0; transform: scale(.92) translateY(4%); } to { opacity: 1; transform: none; } }
 .vo-altyazi { position: absolute; left: 3%; right: 3%; bottom: 4%; min-height: 14%; display: flex; align-items: center; justify-content: center; text-align: center;
@@ -38,6 +39,15 @@ const STIL = `
 .vo-noktalar { flex: 1; display: flex; gap: 4px; }
 .vo-noktalar i { flex: 1; height: 6px; border-radius: 3px; background: #e3ddf3; cursor: pointer; }
 .vo-noktalar i.tamam { background: #b39ddb; } .vo-noktalar i.simdi { background: var(--vm); }
+.vo-denetim [data-e="tam"] { margin-left: 4px; }
+/* Tam ekran: tarayıcının tam ekranı ya da (desteklenmiyorsa) sayfayı kaplayan katman */
+.vo.vo-tam { position: fixed; inset: 0; z-index: 10000; margin: 0; background: #120a2e; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; }
+.vo.vo-tam .vo-sahne, .vo.vo-tam .vo-denetim { width: min(100%, calc((100vh - 84px) * 16 / 9)); width: min(100%, calc((100dvh - 84px) * 16 / 9)); }
+.vo.vo-tam .vo-sahne { box-shadow: none; }
+.vo.vo-tam .vo-denetim button { background: rgba(255,255,255,.16); color: #fff; }
+.vo.vo-tam .vo-noktalar i { background: rgba(255,255,255,.22); }
+.vo.vo-tam .vo-noktalar i.tamam { background: #9575cd; } .vo.vo-tam .vo-noktalar i.simdi { background: #ffca28; }
 .vo video { width: 100%; border-radius: 18px; background: #000; display: block; }
 `;
 function stilEkle() {
@@ -48,11 +58,41 @@ function stilEkle() {
 const kacis = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function gorselHTML(g) {
   if (g.tip === 'ekran') return `<div class="vo-telefon"><img src="${medyaAdresi(`video/ekran/${g.resim}.jpg`)}" alt=""></div>`;
-  return `<div class="vo-kart"><div class="e">${g.emoji}</div><b>${kacis(g.baslik)}</b>${g.alt ? `<small>${kacis(g.alt)}</small>` : ''}</div>`;
+  // Uzun başlıklar (ör. site adresi) küçülür ve noktalardan alt satıra geçebilir
+  const uzun = g.baslik.length > 18 ? ' class="uzun"' : '';
+  return `<div class="vo-kart"><div class="e">${g.emoji}</div><b${uzun}>${kacis(g.baslik).replace(/\./g, '.<wbr>')}</b>${g.alt ? `<small>${kacis(g.alt)}</small>` : ''}</div>`;
 }
 
 let etkin = null; // aynı anda tek oynatıcı konuşsun
 export function oynaticilariDurdur() { if (etkin) etkin.durdur(); }
+
+// Tam ekran: önce tarayıcının tam ekranı (telefonda yatay döner), olmazsa sayfayı kaplayan katman.
+// Android uygulamasında ayrıca durum ve gezinme çubukları gizlenir.
+function androidKopru() { try { return window.BilskocAndroid || null; } catch { return null; } }
+function tamEkran(kutu, ac) {
+  kutu.classList.toggle('vo-tam', ac);
+  const dugme = kutu.querySelector('[data-e="tam"]');
+  if (dugme) { dugme.textContent = ac ? '✕' : '⛶'; dugme.setAttribute('aria-label', ac ? 'Tam ekrandan çık' : 'Tam ekran'); }
+  const a = androidKopru();
+  if (a && a.tamEkran) try { a.tamEkran(ac); } catch { /* eski sürüm */ }
+  try {
+    if (ac && kutu.requestFullscreen && !document.fullscreenElement) {
+      kutu.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      }).catch(() => {});
+    } else if (!ac && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  } catch { /* tam ekran desteklenmiyor: katman yeterli */ }
+  if (!ac && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch { /* yok */ }
+}
+// Tarayıcının tam ekranından (Esc, geri tuşu) çıkılınca katmanı da kapat
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) document.querySelectorAll('.vo.vo-tam').forEach((k) => tamEkran(k, false));
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.querySelectorAll('.vo.vo-tam').forEach((k) => tamEkran(k, false));
+});
 
 // Bir kutuya oynatıcı kurar. Hazır MP4 (medya/video/<ad>.mp4) varsa onu gösterir.
 export async function oynaticiKur(kutu, ad) {
@@ -69,7 +109,8 @@ export async function oynaticiKur(kutu, ad) {
   kutu.innerHTML = `<div class="vo-sahne"><div class="vo-baslik">${kacis(v.baslik)}</div><div class="vo-baykus"></div><div class="vo-gorsel"></div><div class="vo-altyazi"></div>
       <button class="vo-buyuk" aria-label="Oynat"><span>▶</span></button></div>
     <div class="vo-denetim"><button data-e="geri" aria-label="Önceki">⏮</button><button data-e="oynat" aria-label="Oynat">▶️</button><button data-e="ileri" aria-label="Sonraki">⏭</button>
-      <div class="vo-noktalar">${v.sahneler.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div></div>`;
+      <div class="vo-noktalar">${v.sahneler.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div>
+      <button data-e="tam" aria-label="Tam ekran" title="Tam ekran">⛶</button></div>`;
   const $ = (s) => kutu.querySelector(s);
   function ciz() {
     const s = v.sahneler[i];
@@ -106,6 +147,8 @@ export async function oynaticiKur(kutu, ad) {
   $('[data-e="geri"]').onclick = () => git(i - 1);
   $('[data-e="ileri"]').onclick = () => git(i + 1);
   kutu.querySelectorAll('.vo-noktalar i').forEach((n) => n.onclick = () => git(Number(n.dataset.k)));
+  $('[data-e="tam"]').onclick = () => tamEkran(kutu, !kutu.classList.contains('vo-tam'));
+  $('.vo-sahne').ondblclick = () => tamEkran(kutu, !kutu.classList.contains('vo-tam'));
   ciz();
   return denetim;
 }
