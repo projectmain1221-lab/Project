@@ -7,16 +7,20 @@ import { konus, sustur, efekt } from './ses.js';
 import * as koc from './koc.js';
 import { gunPlani, takvim, guzelTarih, gunFarki, tarihEkle, SINAV_GUNU_IPUCLARI } from './plan.js';
 import { maskotSVG } from './maskot.js';
-import { yzHazirMi, veliAnalizi, yzDurumunuSifirla } from './yz.js';
+import { yzHazirMi, veliAnalizi, yzDurumunuSifirla, soruyuAnlat } from './yz.js';
 import './resim.js';
 import './etkinlik.js';
-import { hesap, cikisYap, esitle, sonEsitleme } from './hesap.js';
+import {
+  hesap, cikisYap, esitle, sonEsitleme, veliCihaziMi, cocukCihaziMi, veliYetkisiVar, yoneticiMi, veliAyarKaydet,
+  uzaktanSifirla, cocugaVer, yoneticiyeDon, veliOturumunuKapat, yenilemeIste,
+} from './hesap.js';
 import { eslemeyiBaslat } from './hesap-ekran.js';
 
 const android = () => window.BilskocAndroid;
 
 // ---------------- Kurulum ----------------
 ekranKaydet('kurulum', () => {
+  if (veliCihaziMi()) return git('veli');
   const v = yukle();
   $ekran.innerHTML = `
     ${kocBalonu('Merhaba! Ben Bilskoç, senin BİLSEM koçunum. Birlikte her gün biraz çalışacağız. Önce seni tanıyayım!', 'mutlu')}
@@ -33,10 +37,9 @@ ekranKaydet('kurulum', () => {
       <p class="kucuk soluk">${hesap() ? `☁️ İlerleme <b>${kacis(hesap().kullanici)}</b> hesabına kaydediliyor.` : 'İlerleme bu cihazda saklanır. Veli hesap açarsa sunucuya da kaydedilir.'}</p>
       <button class="btn sari tam" id="basla">🚀 Başlayalım!</button>
     </div>
-    ${hesap() ? '' : `<div class="kart hesap-kart"><p style="margin:0 0 10px"><b>Veli:</b> İlerlemenin kaybolmaması için hesap açın ya da daha önce açtığınız hesapla giriş yapın.</p>
-      <div class="satir"><button class="btn" id="hKayit">✨ Kayıt ol</button><button class="btn acik" id="hGiris">🔑 Giriş yap</button></div></div>`}`;
-  const hk = document.getElementById('hKayit');
-  if (hk) { hk.onclick = () => git('hesap', { kayit: true }); document.getElementById('hGiris').onclick = () => git('hesap', { kayit: false }); }
+    ${hesap() ? '' : `<div class="kart hesap-kart"><p style="margin:0 0 10px"><b>Veli:</b> İlerlemenin kaybolmaması için veli hesabı açın ya da giriş yapın. Çocuk, velinin verdiği PIN ile girer.</p>
+      <div class="satir"><button class="btn" data-hesap="kayit">✨ Hesap aç</button><button class="btn acik" data-hesap="veli">👪 Veli girişi</button><button class="btn acik" data-hesap="cocuk">🧒 Çocuk girişi</button></div></div>`}`;
+  $ekran.querySelectorAll('[data-hesap]').forEach((b) => b.onclick = () => git('hesap', { sekme: b.dataset.hesap }));
   konus('Merhaba! Ben Bilskoç, senin BİLSEM koçunum. Önce seni tanıyayım!');
   document.getElementById('basla').onclick = () => {
     v.profil.ad = document.getElementById('ad').value.trim();
@@ -70,6 +73,8 @@ function ardArdaGun() {
 }
 
 ekranKaydet('ana', () => {
+  if (veliCihaziMi()) return git('veli');
+  veliOturumunuKapat(); // çocuk cihazında veli panelinden çıkınca veli yetkisi kapanır
   const v = yukle();
   if (!v.profil.kurulum) return git('kurulum');
   const plan = gunPlani();
@@ -108,9 +113,9 @@ ekranKaydet('ana', () => {
       <button data-git="veliKapi"><span>👪</span>Veli</button>
     </div>
     <div class="kart" style="margin-top:14px"><h3>Son 7 gün</h3><div class="seri">${seriHTML()}</div></div>
-    ${hesap() ? '' : '<button class="hesap-serit" id="hesapSerit">☁️ İlerleme yalnızca bu cihazda. <b>Veli: Giriş yap / Kayıt ol</b></button>'}`;
+    ${hesap() ? '' : '<button class="hesap-serit" id="hesapSerit">☁️ İlerleme yalnızca bu cihazda. <b>Veli girişi / Çocuk girişi / Hesap aç</b></button>'}`;
   const hs = document.getElementById('hesapSerit');
-  if (hs) hs.onclick = () => git('hesap', { kayit: false });
+  if (hs) hs.onclick = () => git('hesap', { sekme: 'veli' });
   if (v.ayarlar.otomatikOku && !sessionStorage.getItem('selamVerildi')) { konus(mesaj); sessionStorage.setItem('selamVerildi', '1'); }
   $ekran.querySelectorAll('[data-gorev]').forEach((b) => b.onclick = () => gorevBaslat(plan.gorevler.find((x) => x.id === b.dataset.gorev)));
   $ekran.querySelectorAll('[data-git]').forEach((b) => b.onclick = () => git(b.dataset.git));
@@ -133,7 +138,7 @@ function denemeListesi(adet) {
   liste = karistir(liste).slice(0, adet);
   while (liste.length < adet) liste.push(sec(Object.keys(DENEME_DAGILIM)));
   // Kolaydan zora: sınavlar genellikle karışıktır; hafif bir artış veriyoruz
-  return liste.map((t, i) => ({ tur: t, seviye: i < adet * 0.3 ? 1 : i < adet * 0.75 ? 2 : sec([2, 3, 3]) }));
+  return liste.map((t, i) => ({ tur: t, seviye: i < adet * 0.15 ? 2 : i < adet * 0.4 ? sec([2, 3]) : 3 }));
 }
 
 let oturum = null;
@@ -142,13 +147,13 @@ ekranKaydet('oturum', (p) => {
   oturum = {
     ...p, havuz, i: 0, sonuclar: [], seri: 0, baslangic: Date.now(),
     liste: p.mod === 'deneme' ? denemeListesi(p.adet) : null,
-    soruSuresi: p.mod === 'deneme' ? 60 : null,
+    soruSuresi: p.mod === 'deneme' ? 50 : null,
   };
   if (p.mod === 'deneme') denemeGiris(); else soruGoster();
 });
 
 function denemeGiris() {
-  const m = `Deneme sınavına hoş geldin! ${oturum.adet} soru var. Her soru için bir dakikan olacak. Sorular sesli okunacak, dikkatle dinle. Cevabını seçince otomatik olarak sonraki soruya geçeceğiz. Hazır olduğunda başla düğmesine bas.`;
+  const m = `Deneme sınavına hoş geldin! ${oturum.adet} soru var. Her soru için 50 saniyen olacak. Sorular sesli okunacak, dikkatle dinle. Cevabını seçince otomatik olarak sonraki soruya geçeceğiz. Hazır olduğunda başla düğmesine bas.`;
   $ekran.innerHTML = `${kocBalonu(m)}<div class="kart"><ul class="ipucu-liste">
     <li>Sessiz bir yerde otur, mümkünse kulaklık tak.</li><li>Her soruda süre sayacı var; süre biterse soru boş sayılır.</li>
     <li>Bilmediğin soruda takılma, en mantıklı olanı seç.</li><li>Sınav bitince yanlışlarına birlikte bakacağız.</li></ul>
@@ -164,7 +169,7 @@ function soruGoster() {
   if (o.mod === 'deneme') q = soruUret(o.liste[o.i].tur, o.liste[o.i].seviye);
   else {
     const tur = koc.turSec(o.havuz);
-    q = soruUret(tur, o.kolay ? 1 : koc.seviyeAl(tur));
+    q = soruUret(tur, o.kolay ? Math.max(1, koc.seviyeAl(tur) - 1) : koc.seviyeAl(tur));
   }
   o.soru = q;
   if (q.ezber) return ezberGoster(q);
@@ -252,9 +257,30 @@ function cevapla(i) {
   gb.innerHTML = `<div class="geri-bildirim ${dogru ? 'iyi' : 'kotu'}">
       ${kocBalonu(kacis(mesaj), dogru ? 'mutlu' : 'dusunceli')}
       ${dogru ? `<div class="kucuk">💡 ${kacis(q.aciklama)}</div>` : `<div class="kucuk">🧭 Genel ipucu: ${kacis(TURLER[q.tur].ipucu)}</div>`}
-      <div class="satir"><button class="btn ${dogru ? 'yesil' : ''}" id="devam">${o.i + 1 >= o.adet ? 'Bitir 🏁' : 'Devam ➡️'}</button></div></div>`;
+      <div id="yzAnlatim"></div>
+      <div class="satir"><button class="btn ${dogru ? 'yesil' : ''}" id="devam">${o.i + 1 >= o.adet ? 'Bitir 🏁' : 'Devam ➡️'}</button>
+        <button class="btn acik" id="anlatBtn" hidden>🦉 Başka türlü anlat</button></div></div>`;
   konus(mesaj);
   document.getElementById('devam').onclick = () => { o.i += 1; soruGoster(); };
+  if (!dogru) yzHazirMi().then((hazir) => {
+    const ab = document.getElementById('anlatBtn');
+    if (!hazir || !ab) return;
+    ab.hidden = false;
+    ab.onclick = async () => {
+      ab.disabled = true; ab.textContent = '🦉 Düşünüyorum…';
+      const alan = document.getElementById('yzAnlatim');
+      try {
+        const y = await soruyuAnlat(q, TURLER[q.tur].ad, TURLER[q.tur].ipucu);
+        if (!document.body.contains(alan)) return;
+        alan.innerHTML = `${kocBalonu(kacis(y.metin), 'mutlu')}${(y.anlatimlar || []).length > 1 ? `<details class="kucuk"><summary>İki ayrı anlatımı gör</summary>${y.anlatimlar.map((a) => `<p><b>${kacis(a.kaynak)}:</b> ${kacis(a.metin)}</p>`).join('')}</details>` : ''}`;
+        ab.remove();
+        konus(y.metin);
+      } catch (err) {
+        ab.disabled = false; ab.textContent = '🦉 Başka türlü anlat';
+        alan.innerHTML = `<p class="kucuk soluk">${kacis(err.message)}</p>`;
+      }
+    };
+  });
   gb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -387,13 +413,15 @@ ekranKaydet('bilgi', (p = {}) => {
 });
 
 // ---------------- Veli ----------------
-ekranKaydet('veliKapi', () => {
+ekranKaydet('veliKapi', (p = {}) => {
+  if (veliYetkisiVar()) return git('veli');
+  if (hesap() && !p.cevrimdisi) return git('veliSifre');
   const a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 6);
-  $ekran.innerHTML = `<div class="kart"><h2>👪 Veli bölümü</h2><p>Bu bölüm veliler içindir. Devam etmek için işlemi yapın:</p>
+  $ekran.innerHTML = `<div class="kart"><h2>👪 Veli bölümü</h2>${p.cevrimdisi ? '<p class="kucuk soluk">İnternet olmadığı için veli şifresi denetlenemedi.</p>' : ''}<p>Bu bölüm veliler içindir. Devam etmek için işlemi yapın:</p>
     <label class="alan" for="cvp">${a} × ${b} = ?</label><input type="text" inputmode="numeric" id="cvp"><br><br>
     <button class="btn" id="gir">Gir</button></div>`;
   document.getElementById('gir').onclick = () => {
-    if (Number(document.getElementById('cvp').value) === a * b) git('veli');
+    if (Number(document.getElementById('cvp').value) === a * b) git('veli', { cevrimdisi: !!p.cevrimdisi });
     else document.getElementById('cvp').value = '';
   };
 });
@@ -409,100 +437,147 @@ function veliOzeti() {
   };
 }
 
-ekranKaydet('veli', async () => {
+function hesapKarti() {
+  const h = hesap();
+  if (!h) {
+    return `<div class="kart hesap-kart"><h3>☁️ Veli hesabı</h3>
+      <p>Şu an ilerleme yalnızca bu cihazda. Veli hesabı açarsanız telefon değişse ya da uygulama silinse bile ilerleme kaybolmaz; kendi telefonunuzdan çocuğun ilerlemesini izleyip ayarlarını yönetirsiniz. E-posta gerekmez.</p>
+      <div class="satir"><button class="btn" data-hesap="kayit">✨ Hesap aç</button><button class="btn acik" data-hesap="veli">👪 Veli girişi</button><button class="btn acik" data-hesap="cocuk">🧒 Çocuk girişi</button></div></div>`;
+  }
+  const veliCihazi = veliCihaziMi();
+  return `<div class="kart hesap-kart"><h3>☁️ Veli hesabı: ${kacis(h.kullanici)}</h3>
+    ${h.donus ? `<p class="yonetici-serit">👑 Yönetici (${kacis(h.donus.kullanici)}) olarak bu hesaptasınız. <button class="btn kucuk-btn" id="yDon">Yönetici paneline dön</button></p>` : ''}
+    <p>${veliCihazi ? 'Bu bir <b>veli cihazı</b>: çocuğun ilerlemesini sunucudan görüyorsunuz; yaptığınız ayar değişiklikleri çocuğun cihazına da geçer.'
+      : 'Bu cihaz <b>çocuğun çalışma cihazı</b>: ilerleme her çalışmadan sonra sunucuya kaydedilir.'}</p>
+    <p class="kucuk soluk" id="sonEsit">${veliCihazi ? 'Son yenileme' : 'Son kayıt'}: ${sonEsitleme() ? new Date(sonEsitleme()).toLocaleString('tr-TR') : 'henüz yok'}</p>
+    <div class="satir">
+      <button class="btn" id="esitleBtn">🔄 ${veliCihazi ? 'Yenile' : 'Şimdi kaydet'}</button>
+      ${veliCihazi ? '<button class="btn acik" id="cocugaVerBtn">🧒 Bu cihazı çocuğa ver</button>' : ''}
+      <button class="btn acik" data-islem="pin">🔢 Çocuk PIN’i</button>
+      <button class="btn acik" data-islem="sifre">🔑 Veli şifresi</button>
+      ${yoneticiMi() ? '<button class="btn acik" id="yoneticiBtn">👑 Yönetici paneli</button>' : ''}
+      <button class="btn acik" id="cikisBtn">🚪 Çıkış yap</button>
+    </div></div>`;
+}
+
+ekranKaydet('veli', async (p = {}) => {
+  if (!veliYetkisiVar() && hesap() && !p.cevrimdisi) return git('veliSifre');
   const v = yukle();
+  const veliCihazi = veliCihaziMi();
   const gunler = Object.entries(v.gunler).sort().slice(-14);
   const enCok = Math.max(1, ...gunler.map(([, g]) => g.saniye));
   const surum = (android() && android().surum && android().surum()) || window.BILSKOC_SURUM;
   $ekran.innerHTML = `
-    <div class="kart"><h2>👪 Veli paneli</h2>
-      <p class="soluk kucuk">Bilskoç ${kacis(surum)} · ${hesap() ? 'İlerleme hesaba kaydediliyor.' : 'Veriler yalnızca bu cihazda tutulur.'}</p>
+    <div class="kart"><h2>👪 Veli paneli${v.profil.ad ? ` · ${kacis(v.profil.ad)}` : ''}</h2>
+      <p class="soluk kucuk">Bilskoç ${kacis(surum)} · ${hesap() ? (veliCihazi ? 'Çocuğun ilerlemesi sunucudan gösteriliyor.' : 'İlerleme hesaba kaydediliyor.') : 'Veriler yalnızca bu cihazda tutulur.'} · ⭐ ${v.yildiz || 0}</p>
       <h3>Son 14 gün (dakika)</h3>
       <div class="cubuk-liste">${gunler.map(([t, g]) => cubuk(guzelTarih(t).split(' ').slice(0, 2).join(' '), g.saniye / enCok, '#7e57c2', `${Math.round(g.saniye / 60)} dk`)).join('') || '<p class="soluk">Henüz çalışma yok.</p>'}</div>
     </div>
+    ${hesapKarti()}
     <div class="kart"><h3>Soru türlerine göre</h3><table class="tablo"><tr><th>Tür</th><th>Çözülen</th><th>Doğru</th><th>Seviye</th></tr>
       ${Object.entries(TURLER).map(([id, t]) => { const b = koc.beceri(id); return `<tr><td>${t.simge} ${kacis(t.ad)}</td><td>${b.n}</td><td>${b.n ? '%' + Math.round((b.d / b.n) * 100) : '–'}</td><td>${b.seviye}/3</td></tr>`; }).join('')}
     </table><p class="kucuk soluk">Koç, %80'in üzerinde başarı görünce seviyeyi yükseltir; zorlandığı türlere daha sık soru verir.</p></div>
     <div class="kart"><h3>Denemeler</h3>${v.denemeler.length ? `<table class="tablo"><tr><th>Tarih</th><th>Doğru</th><th>Boş</th><th>Süre</th></tr>${v.denemeler.slice(-8).reverse().map((d) => `<tr><td>${d.tarih}</td><td>${d.dogru}/${d.toplam}</td><td>${d.bos}</td><td>${Math.round(d.saniye / 60)} dk</td></tr>`).join('')}</table>` : '<p class="soluk">Henüz deneme yapılmadı.</p>'}</div>
-    <div class="kart hesap-kart"><h3>☁️ Hesap ve ilerleme kaydı</h3>${hesap()
-      ? `<p><b>${kacis(hesap().kullanici)}</b> olarak giriş yapıldı. İlerleme her çalışmadan sonra Bilskoç sunucusuna kaydedilir; başka bir cihazda aynı hesapla giriş yaparak devam edebilirsiniz.</p>
-        <p class="kucuk soluk" id="sonEsit">Son kayıt: ${sonEsitleme() ? new Date(sonEsitleme()).toLocaleString('tr-TR') : 'henüz yok'}</p>
-        <div class="satir"><button class="btn" id="esitleBtn">🔄 Şimdi kaydet</button><button class="btn acik" id="cikisBtn">🚪 Çıkış yap</button></div>`
-      : `<p>Şu an ilerleme yalnızca bu cihazda. Hesap açarsanız telefon değişse ya da uygulama silinse bile ilerleme kaybolmaz. E-posta gerekmez, yalnızca kullanıcı adı ve şifre.</p>
-        <div class="satir"><button class="btn" id="hKayit">✨ Kayıt ol</button><button class="btn acik" id="hGiris">🔑 Giriş yap</button></div>`}</div>
-    <div class="kart" id="yzAnaliz" hidden><h3>🤖 Yapay zekâ koçunun analizi</h3><p class="kucuk soluk">Çalışma özetini (ad ve resimler gönderilmeden) yapay zekâya gönderir ve önümüzdeki günler için öneri alır.</p>
+    <div class="kart" id="yzAnaliz" hidden><h3>🤖 Yapay zekâ koçunun analizi</h3><p class="kucuk soluk">Çalışma özetini (ad ve resimler gönderilmeden) Gemini ve Groq'a ayrı ayrı gönderir; Gemini iki görüşü harmanlayıp önümüzdeki günler için öneri verir.</p>
       <button class="btn" id="analizBtn">Analiz iste</button><div id="analizMetin" class="yz-yorum" style="margin-top:10px" hidden></div></div>
     <div class="kart"><h3>Ayarlar</h3>
-      <label class="alan" for="ad">Çocuğun adı</label><input type="text" id="ad" value="${kacis(v.profil.ad)}">
+      <label class="alan" for="ad">Çocuğun adı</label><input type="text" id="ad" maxlength="20" value="${kacis(v.profil.ad)}">
       <label class="alan" for="tarih">Sınav tarihi</label><input type="date" id="tarih" value="${v.profil.sinavTarihi}">
       <div class="secim" style="margin-top:12px">
         <label><input type="checkbox" id="resimAlan" ${v.profil.alanlar.includes('resim') ? 'checked' : ''}> Resim alanı</label>
         <label><input type="checkbox" id="ses" ${v.ayarlar.ses ? 'checked' : ''}> Ses</label>
         <label><input type="checkbox" id="oku" ${v.ayarlar.otomatikOku ? 'checked' : ''}> Soruları otomatik oku</label>
       </div>
-      <details style="margin-top:12px"><summary><b>Yapay zekâ koçu (isteğe bağlı)</b></summary>
-        <p class="kucuk soluk">Sunucuda ANTHROPIC_API_KEY tanımlıysa resimlere ve çalışma özetine yapay zekâ yorumu gelir. Sunucuda BILSKOC_KOD tanımladıysanız aynı kodu buraya yazın.</p>
+      <details style="margin-top:12px"><summary><b>Yapay zekâ koçu</b></summary>
+        <p class="kucuk soluk">Resim yorumu, “başka türlü anlat” ve veli analizi için veli hesabıyla giriş gerekir. API anahtarlarını (Gemini, Groq) yönetici, yönetici panelinden girer.</p>
         <label class="alan" for="yzAdres">Sunucu adresi (boş = varsayılan)</label><input type="url" id="yzAdres" placeholder="https://bilskoc.pages.dev" value="${kacis(v.ayarlar.yzAdres)}">
-        <label class="alan" for="yzKod">Aile kodu</label><input type="password" id="yzKod" value="${kacis(v.ayarlar.yzKod)}">
         <p id="yzDurum" class="kucuk"></p>
       </details>
+      <p class="hata" id="ayarHata" hidden></p>
       <div class="satir" style="margin-top:14px"><button class="btn" id="kaydetAyar">💾 Kaydet</button></div>
     </div>
     <div class="kart"><h3>Yedek ve güncelleme</h3><div class="satir">
       <button class="btn acik" id="yedekAl">⬇️ Yedek al</button>
-      <label class="btn acik" style="cursor:pointer">⬆️ Yedeği yükle<input type="file" id="yedekYukle" accept=".json,application/json" hidden></label>
+      ${veliCihazi ? '' : '<label class="btn acik" style="cursor:pointer">⬆️ Yedeği yükle<input type="file" id="yedekYukle" accept=".json,application/json" hidden></label>'}
       ${android() && android().guncellemeDenetle ? '<button class="btn acik" id="guncelle">🔄 Güncellemeleri denetle</button>' : ''}
-      <button class="btn acik" id="sifirla" style="color:#c62828">🗑️ Her şeyi sıfırla</button></div></div>`;
+      <button class="btn acik" id="sifirla" style="color:#c62828">🗑️ ${hesap() ? 'İlerlemeyi sıfırla' : 'Her şeyi sıfırla'}</button></div></div>`;
 
-  document.getElementById('kaydetAyar').onclick = () => {
-    v.profil.ad = document.getElementById('ad').value.trim();
-    v.profil.sinavTarihi = document.getElementById('tarih').value || v.profil.sinavTarihi;
-    v.profil.alanlar = ['genel', ...(document.getElementById('resimAlan').checked ? ['resim'] : [])];
-    v.ayarlar.ses = document.getElementById('ses').checked;
-    v.ayarlar.otomatikOku = document.getElementById('oku').checked;
-    v.ayarlar.yzAdres = document.getElementById('yzAdres').value.trim();
-    v.ayarlar.yzKod = document.getElementById('yzKod').value;
-    kaydet();
+  const bagla = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+  bagla('kaydetAyar', async (e) => {
+    const btn = e.currentTarget;
+    const ayar = {
+      ad: document.getElementById('ad').value.trim(),
+      sinavTarihi: document.getElementById('tarih').value || v.profil.sinavTarihi,
+      alanlar: ['genel', ...(document.getElementById('resimAlan').checked ? ['resim'] : [])],
+      ses: document.getElementById('ses').checked,
+      otomatikOku: document.getElementById('oku').checked,
+    };
+    const yv = yukle();
+    yv.ayarlar.yzAdres = document.getElementById('yzAdres').value.trim();
+    if (hesap() && veliYetkisiVar()) {
+      btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+      try { await veliAyarKaydet(ayar); } catch (err) {
+        btn.disabled = false; btn.textContent = '💾 Kaydet';
+        const h = document.getElementById('ayarHata'); h.textContent = err.message; h.hidden = false; return;
+      }
+    } else {
+      Object.assign(yv.profil, { ad: ayar.ad, sinavTarihi: ayar.sinavTarihi, alanlar: ayar.alanlar });
+      Object.assign(yv.ayarlar, { ses: ayar.ses, otomatikOku: ayar.otomatikOku });
+      kaydet();
+    }
     yzDurumunuSifirla();
-    git('veli');
-  };
-  document.getElementById('yedekAl').onclick = () => {
+    git('veli', p);
+  });
+  bagla('yedekAl', () => {
     const metin = disaAktar();
     if (android() && android().dosyaKaydet) { android().dosyaKaydet(`bilskoc-yedek-${bugunAnahtari()}.json`, metin); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([metin], { type: 'application/json' }));
     a.download = `bilskoc-yedek-${bugunAnahtari()}.json`;
     a.click();
-  };
-  document.getElementById('yedekYukle').onchange = async (e) => {
+  });
+  const yy = document.getElementById('yedekYukle');
+  if (yy) yy.onchange = async (e) => {
     try { iceAktar(await e.target.files[0].text()); alert('Yedek yüklendi.'); git('ana'); } catch (err) { alert('Yedek yüklenemedi: ' + err.message); }
   };
-  document.getElementById('sifirla').onclick = async () => {
-    const mesaj = hesap() ? 'Bu cihazdaki ilerleme silinecek ve hesaptan çıkış yapılacak (hesaptaki kayıt korunur). Emin misiniz?' : 'Bütün ilerleme, resimler ve ayarlar silinecek. Emin misiniz?';
-    if (confirm(mesaj)) { await cikisYap(); sifirla(); git('kurulum'); }
-  };
-  const hk = document.getElementById('hKayit');
-  if (hk) { hk.onclick = () => git('hesap', { kayit: true }); document.getElementById('hGiris').onclick = () => git('hesap', { kayit: false }); }
-  const eb = document.getElementById('esitleBtn');
-  if (eb) eb.onclick = async () => {
-    eb.disabled = true; eb.textContent = 'Kaydediliyor…';
+  bagla('sifirla', async () => {
+    if (hesap()) {
+      if (!confirm('Çocuğun bütün ilerlemesi (sorular, denemeler, resimler, yıldızlar) hesaptan ve bütün cihazlardan silinecek. Emin misiniz?')) return;
+      try { await uzaktanSifirla(); } catch (err) { alert(err.message); return; }
+      git('veli', p);
+      return;
+    }
+    if (confirm('Bütün ilerleme, resimler ve ayarlar silinecek. Emin misiniz?')) { sifirla(); git('kurulum'); }
+  });
+  $ekran.querySelectorAll('[data-hesap]').forEach((b) => b.onclick = () => git('hesap', { sekme: b.dataset.hesap }));
+  $ekran.querySelectorAll('[data-islem]').forEach((b) => b.onclick = () => git('hesapIslem', { tur: b.dataset.islem }));
+  bagla('yoneticiBtn', () => git('yonetici'));
+  bagla('yDon', async () => { await yoneticiyeDon(); git('yonetici'); });
+  bagla('esitleBtn', async (e) => {
+    const eb = e.currentTarget;
+    eb.disabled = true; eb.textContent = 'Bekleyin…';
     const sonuc = await esitle();
-    if (sonuc === 'indirildi') return git('veli');
-    eb.disabled = false; eb.textContent = '🔄 Şimdi kaydet';
-    document.getElementById('sonEsit').textContent = sonuc === 'hata' ? '⚠️ Sunucuya ulaşılamadı; internet gelince otomatik denenecek.'
-      : sonuc === 'giris-yok' ? 'Oturum süresi dolmuş; yeniden giriş yapın.' : 'Son kayıt: ' + new Date().toLocaleString('tr-TR');
-  };
-  const cb = document.getElementById('cikisBtn');
-  if (cb) cb.onclick = async () => {
-    if (!confirm('Hesaptan çıkılsın mı? Bu cihazdaki ilerleme kalır, ama artık hesaba kaydedilmez.')) return;
-    await cikisYap(); git('veli');
-  };
-  const gb = document.getElementById('guncelle');
-  if (gb) gb.onclick = () => android().guncellemeDenetle();
+    if (sonuc === 'indirildi') return git('veli', p);
+    if (sonuc === 'giris-yok') return git('veli', p);
+    eb.disabled = false; eb.textContent = veliCihazi ? '🔄 Yenile' : '🔄 Şimdi kaydet';
+    document.getElementById('sonEsit').textContent = sonuc === 'hata' ? '⚠️ Sunucuya ulaşılamadı; internet gelince otomatik denenecek.' : 'Son kayıt: ' + new Date().toLocaleString('tr-TR');
+  });
+  bagla('cocugaVerBtn', async () => {
+    if (!confirm('Bu cihaz çocuğun çalışma cihazı olacak. Veli paneline sonra veli şifresiyle girilir. Devam edilsin mi?')) return;
+    try { yenilemeIste(await cocugaVer()); } catch (err) { alert(err.message); return; }
+    git(yukle().profil.kurulum ? 'ana' : 'kurulum');
+  });
+  bagla('cikisBtn', async () => {
+    const m = veliCihazi ? 'Hesaptan çıkılsın mı?' : 'Hesaptan çıkılsın mı? Bu cihazdaki ilerleme kalır ama artık hesaba kaydedilmez.';
+    if (!confirm(m)) return;
+    await cikisYap();
+    if (veliCihazi) { sifirla(); git('kurulum'); } else git('veli', { cevrimdisi: true });
+  });
+  bagla('guncelle', () => android().guncellemeDenetle());
 
   const hazir = await yzHazirMi();
   const yd = document.getElementById('yzDurum');
-  if (yd) yd.textContent = hazir ? '✅ Yapay zekâ koçu çalışıyor.' : '⚪ Yapay zekâ koçu şu an kapalı; uygulama çevrimdışı koçla çalışıyor.';
+  if (yd) yd.textContent = hazir ? '✅ Yapay zekâ koçu çalışıyor.' : '⚪ Yapay zekâ koçu şu an kapalı (hesapla giriş ve sunucuda anahtar gerekir); uygulama çevrimdışı koçla çalışıyor.';
   if (hazir && document.getElementById('yzAnaliz')) {
     document.getElementById('yzAnaliz').hidden = false;
     document.getElementById('analizBtn').onclick = async (e) => {
@@ -542,5 +617,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !android()
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+if (!veliCihaziMi()) koc.zorlukGecisi();
 git(yukle().profil.kurulum ? 'ana' : 'kurulum');
 eslemeyiBaslat();

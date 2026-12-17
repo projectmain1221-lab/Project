@@ -10,9 +10,13 @@ bilskoc/
 │   │   ├── index.html     tanıtım + APK indirme sayfası
 │   │   └── app/           uygulamanın kendisi (derleme adımı yok, düz ES modülleri)
 │   ├── functions/api/koc.js   isteğe bağlı yapay zekâ koçu (Cloudflare Pages Function)
-│   ├── functions/api/hesap.js     giriş yap / kayıt ol (Cloudflare KV)
+│   ├── functions/api/hesap.js     veli/çocuk girişi, kayıt, PIN, şifre (Cloudflare D1)
 │   ├── functions/api/ilerleme.js  hesaba bağlı ilerleme kaydı (Cloudflare KV)
-│   ├── lib/hesap-ortak.js         şifre özeti (PBKDF2), oturum, CORS
+│   ├── functions/api/veli.js      veli: ilerlemeyi gör, ayarları uzaktan değiştir, sıfırla
+│   ├── functions/api/yonetim.js   yönetici paneli (hesaplar, şifreler, ilerleme, API anahtarları)
+│   ├── lib/hesap-ortak.js         şifre özeti (PBKDF2), oturum, D1 hesap tablosu, CORS
+│   ├── lib/yz-saglayici.js        Gemini + Groq çağrıları, model seçimi, harmanlama
+│   ├── sema.sql                   D1 hesap tablosu (yonetici sütunu)
 │   └── test/uretecler.mjs     soru üreteçlerinin testi
 ├── android/               WebView kabuğu + kendini güncelleme
 └── yayinla.sh             APK'yı derler, siteyle birlikte Cloudflare'e yükler
@@ -47,24 +51,34 @@ Sonraki her güncelleme için sadece `./yayinla.sh` yeterli. İsterseniz not ekl
 
 ## Yapay zekâ koçu (isteğe bağlı)
 
-Uygulama yapay zekâ olmadan tamamen çalışır. Resim yorumu ve veli analizi için Cloudflare Pages projesinin
-**Settings → Variables and Secrets** bölümüne ekleyin:
+Uygulama yapay zekâ olmadan tamamen çalışır. Anahtar varsa: Gemini ve Groq aynı isteğe ayrı ayrı yanıt yazar, Gemini
+ikisini harmanlayıp tek yanıt verir (yanlış sorunun "başka türlü anlat"ı, resim yorumu, veli analizi). Model adları
+sağlayıcının model listesinden kendiliğinden seçilir (`GEMINI_MODEL`, `GROQ_MODEL`, `GROQ_GORSEL_MODEL` ile sabitlenebilir).
 
-- `ANTHROPIC_API_KEY` — Claude API anahtarı
-- `BILSKOC_KOD` — (önerilir) aile kodu; uygulamada Veli → Yapay zekâ koçu bölümüne aynı kod yazılır, başkaları kullanamaz.
+Anahtarlar iki yoldan biriyle girilir:
+- Uygulamada **Veli → Yönetici paneli → Yapay zekâ anahtarları** (KV'de `ayar:api` kaydına yazılır), ya da
+- Cloudflare Pages projesinin **Settings → Variables and Secrets** bölümüne `GEMINI_API_KEY` ve `GROQ_API_KEY`.
 
-Çocuğun adı yapay zekâya gönderilmez.
+Kullanım yalnızca giriş yapmış hesaplara açıktır ve hesap başına günde 120 istekle sınırlıdır. Çocuğun adı gönderilmez.
+`ANTHROPIC_API_KEY` tanımlı ve Gemini/Groq yoksa Claude kullanılır.
 
-## Hesap ve ilerleme kaydı
+## Hesaplar: veli, çocuk ve yönetici
 
-Veli, uygulamada kullanıcı adı ve şifreyle hesap açar (e-posta istenmez). Hesap açıksa ilerleme her kayıttan
-birkaç saniye sonra `/api/ilerleme` ile Cloudflare KV'ye yazılır; başka cihazda aynı hesapla girince geri gelir.
-Hesap açmayanlar için her şey eskisi gibi yalnızca cihazda kalır.
+- **Veli hesabı**: kullanıcı adı + şifre (e-posta yok). Hesap açarken çocuk için 4-6 haneli bir PIN belirlenir.
+- **Çocuk girişi**: aynı kullanıcı adı + PIN. Çocuğun cihazında ilerleme her kayıttan birkaç saniye sonra sunucuya yazılır;
+  veli paneli bu cihazda veli şifresiyle açılır.
+- **Veli cihazı**: veli kendi telefonunda girip "Ben kullanacağım"ı seçerse çocuğun ilerlemesini görür, adını, sınav
+  tarihini, alanlarını ve ses ayarlarını uzaktan değiştirir, ilerlemeyi sıfırlayabilir; değişiklik çocuğun cihazına geçer.
+- **Yönetici**: D1 veritabanı `bilskoc`, tablo `kullanicilar`, sütun `yonetici` (1 = yönetici). Yönetici bütün hesapları
+  görür, şifre ve PIN değiştirir, herhangi bir hesaba girer, ilerlemeyi (JSON) düzenler, hesap siler ve yapay zekâ
+  anahtarlarını girer. Cloudflare panelinde: Storage & Databases → D1 → bilskoc → kullanicilar.
 
-- KV ad alanı `bilskoc-hesaplar`, Pages projesine `BILSKOC_KV` adıyla bağlıdır (`wrangler.toml`).
-- Şifreler düz metin saklanmaz: 16 baytlık tuz + PBKDF2-SHA256 (100 000 tur). Oturum jetonunun da yalnızca özeti tutulur.
-- 15 dakikada 10 hatalı girişten sonra o kullanıcı adı geçici olarak kilitlenir.
-- E-posta olmadığı için unutulan şifre sıfırlanamaz; yeni hesap açılır.
+Teknik:
+
+- Hesaplar D1'de (`sema.sql`), oturumlar ve ilerleme KV'de (`bilskoc-hesaplar`). Bağlamalar: `DB`, `BILSKOC_KV` (`wrangler.toml`).
+- Şifre ve PIN: 16 baytlık tuz + PBKDF2-SHA256 (100 000 tur). Oturum jetonunun yalnızca özeti tutulur.
+- 15 dakikada 10 hatalı şifre (PIN için 6) denemesinden sonra o kullanıcı adı geçici olarak kilitlenir.
+- Yerelde: `npx wrangler d1 execute bilskoc --local --file sema.sql` sonra `npx wrangler pages dev public`.
 
 ## İmza anahtarı
 

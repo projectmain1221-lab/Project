@@ -262,3 +262,20 @@ body { padding-bottom: 28px; }
 .hesap-kart .btn.acik.tam { margin-top: 10px; }
 .hata { background: #ffebee; color: #b71c1c; border-radius: 10px; padding: 8px 12px; font-weight: 700; margin: 10px 0 0; }
 .hesap-serit { display: block; width: 100%; margin-top: 14px; border: 2px dashed #b39ddb; background: #fff; color: var(--mor); border-radius: 14px; padding: 12px; font: inherit; font-size: 14px; cursor: pointer; text-align: center; }
+.sekmeler button { font-size: 14px; padding: 9px 4px; }
+.pin { letter-spacing: 6px; font-size: 22px !important; text-align: center; }
+.cihaz-secim { display: block; width: 100%; text-align: left; border: 2px solid #d1c4e9; background: #fff; border-radius: 16px; padding: 14px 16px 14px 64px; margin: 10px 0; position: relative; font: inherit; cursor: pointer; }
+.cihaz-secim:hover, .cihaz-secim:focus-visible { border-color: var(--mor); background: var(--mor-acik); }
+.cihaz-secim span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 34px; }
+.cihaz-secim b { display: block; color: var(--mor); font-size: 17px; }
+.cihaz-secim small { display: block; color: #666; margin-top: 3px; line-height: 1.35; }
+.btn.kucuk-btn { padding: 7px 11px; font-size: 13px; box-shadow: 0 3px 0 #311b92; }
+.btn.acik.kucuk-btn { box-shadow: 0 3px 0 #cfc3ef; }
+.hesap-satir { border-top: 1px solid #eee; padding: 12px 0; display: grid; gap: 8px; }
+.hesap-satir:first-child { border-top: 0; }
+.hesap-satir .satir { gap: 6px; flex-wrap: wrap; }
+.yonetici-serit { background: #fff8e1; border: 1px solid #ffe082; border-radius: 12px; padding: 8px 10px; }
+.json-alan { width: 100%; min-height: 50vh; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; border: 2px solid #d1c4e9; border-radius: 12px; padding: 10px; box-sizing: border-box; }
+.anahtar-durum { padding-left: 4px; list-style: none; margin: 8px 0; }
+.anahtar-durum li { margin: 4px 0; }
+#yzAnlatim .koc { margin-top: 10px; }

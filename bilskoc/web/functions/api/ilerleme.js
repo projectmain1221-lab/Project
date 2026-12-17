@@ -1,30 +1,43 @@
 // Bilskoç ilerleme kaydı — Cloudflare Pages Function (/api/ilerleme)
-// GET → { veri, guncelleme }   PUT { veri, guncelleme } → { tamam }
-// Yalnızca giriş yapmış kullanıcı (Authorization: Bearer <jeton>) kendi kaydına erişir.
-import { json, secenekler, oturumKullanicisi } from '../../lib/hesap-ortak.js';
+// GET → { veri, guncelleme, veliAyar }   PUT { veri, guncelleme } → { tamam }
+// Yalnızca giriş yapmış aile (Authorization: Bearer <jeton>) kendi kaydına erişir. Kayıtlar D1'de.
+// veliAyar: velinin uzaktan değiştirdiği ayarlar ({ ayar, zaman, sifirlama }); çocuğun cihazı eşitlemede uygular.
+import { json, secenekler, oturum, ilerlemeOku, ilerlemeYaz, veliAyarOku } from '../../lib/hesap-ortak.js';
 
 const EN_BUYUK = 5 * 1024 * 1024;
 
 export const onRequestOptions = secenekler;
 
 export async function onRequestGet({ request, env }) {
-  if (!env.BILSKOC_KV) return json({ hata: 'Hesap sistemi bu sunucuda kurulu değil.' }, 503);
-  const kullanici = await oturumKullanicisi(request, env);
-  if (!kullanici) return json({ hata: 'Oturum süresi doldu, yeniden giriş yapın.' }, 401);
-  const kayit = await env.BILSKOC_KV.get('ilerleme:' + kullanici);
-  return json(kayit ? { kullanici, ...JSON.parse(kayit) } : { kullanici, veri: null, guncelleme: 0 });
+  if (!env.BILSKOC_KV || !env.DB) return json({ hata: 'Hesap sistemi bu sunucuda kurulu değil.' }, 503);
+  const o = await oturum(request, env);
+  if (!o) return json({ hata: 'Oturum süresi doldu, yeniden giriş yapın.' }, 401);
+  const [kayit, veliAyar] = await Promise.all([ilerlemeOku(env, o.kullanici), veliAyarOku(env, o.kullanici)]);
+  return json({ kullanici: o.kullanici, rol: o.rol, ...(kayit || { veri: null, guncelleme: 0 }), veliAyar });
 }
 
 export async function onRequestPut({ request, env }) {
-  if (!env.BILSKOC_KV) return json({ hata: 'Hesap sistemi bu sunucuda kurulu değil.' }, 503);
-  const kullanici = await oturumKullanicisi(request, env);
-  if (!kullanici) return json({ hata: 'Oturum süresi doldu, yeniden giriş yapın.' }, 401);
+  if (!env.BILSKOC_KV || !env.DB) return json({ hata: 'Hesap sistemi bu sunucuda kurulu değil.' }, 503);
+  const o = await oturum(request, env);
+  if (!o) return json({ hata: 'Oturum süresi doldu, yeniden giriş yapın.' }, 401);
   const ham = await request.text();
   if (ham.length > EN_BUYUK) return json({ hata: 'Kayıt çok büyük.' }, 413);
   let g;
   try { g = JSON.parse(ham); } catch { return json({ hata: 'Geçersiz kayıt.' }, 400); }
   if (!g || typeof g.veri !== 'object' || !g.veri || !g.veri.profil) return json({ hata: 'Geçersiz kayıt.' }, 400);
+  // Veli uzaktan sıfırladıysa, sıfırlamayı henüz görmemiş cihazın eski kaydı geri yazılmasın
+  const veliAyar = await veliAyarOku(env, o.kullanici);
+  if (veliAyar && veliAyar.sifirlama && (Number(g.veri.veliAyarZamani) || 0) < veliAyar.sifirlama) {
+    return json({ hata: 'Veli ilerlemeyi sıfırladı; önce eşitleme gerekli.', yenidenEsitle: true }, 409);
+  }
   const guncelleme = Number(g.guncelleme) || Date.now();
-  await env.BILSKOC_KV.put('ilerleme:' + kullanici, JSON.stringify({ veri: g.veri, guncelleme }));
+  // temel: cihazın en son gördüğü sunucu kaydının sürümü. Arada başka biri (yönetici, başka cihaz) yazdıysa
+  // üzerine yazılmaz; cihaz önce yeni kaydı alır.
+  const mevcut = await ilerlemeOku(env, o.kullanici);
+  const temel = g.temel === undefined || g.temel === null ? null : Number(g.temel) || 0;
+  if (mevcut && (temel === null ? mevcut.guncelleme > guncelleme : mevcut.guncelleme !== temel)) {
+    return json({ hata: 'Sunucudaki kayıt değişmiş; önce eşitleme gerekli.', yenidenEsitle: true, sunucuOncelikli: true }, 409);
+  }
+  if (!(await ilerlemeYaz(env, o.kullanici, g.veri, guncelleme))) return json({ hata: 'Kayıt çok büyük.' }, 413);
   return json({ tamam: true, guncelleme });
 }

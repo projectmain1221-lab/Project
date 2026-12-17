@@ -1,16 +1,20 @@
 // Bilskoç yapay zekâ koçu — Cloudflare Pages Function (/api/koc)
-// Gizli değişkenler (Cloudflare → Pages → Ayarlar → Değişkenler):
-//   ANTHROPIC_API_KEY  (zorunlu; yoksa koç kapalı, uygulama çevrimdışı koçla çalışır)
-//   BILSKOC_KOD        (isteğe bağlı aile kodu; tanımlıysa uygulamadan aynı kod girilmeli)
+// Sağlayıcılar: Gemini ve Groq ayrı ayrı yanıt yazar, Gemini ikisini harmanlayıp tek yanıt verir.
+// Anahtarlar: Cloudflare gizli değişkenleri (GEMINI_API_KEY, GROQ_API_KEY) ya da yönetici ekranı (KV "ayar:api").
+// İsteğe bağlı: ANTHROPIC_API_KEY (Gemini/Groq yoksa Claude kullanılır).
+// Kullanım yalnızca Bilskoç hesabıyla giriş yapmış ailelere açıktır (anahtar sahibinin kotasını korumak için).
 import Anthropic from '@anthropic-ai/sdk';
+import { oturum } from '../../lib/hesap-ortak.js';
+import { anahtarlar, ikiliAnlatim } from '../../lib/yz-saglayici.js';
 
 const MODEL = 'claude-opus-5-5';
 const EN_BUYUK_GOVDE = 6 * 1024 * 1024;
+const GUNLUK_KOTA = 120;
 
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type, x-bilskoc-kod',
+  'access-control-allow-headers': 'content-type, authorization, x-bilskoc-kod',
   'access-control-max-age': '86400',
 };
 const json = (veri, durum = 200) => new Response(JSON.stringify(veri), {
@@ -39,43 +43,83 @@ Veliye hitaben Türkçe, sıcak ve somut bir değerlendirme yaz:
 3) Sınava kalan güne göre önümüzdeki günler için önerilen çalışma düzeni.
 Kurallar: En fazla 220 kelime. Veri azsa bunu açıkça söyle ve tahmin yürütme. Tıbbi ya da psikolojik yorum yapma. Çocuğu zorlamamayı, kısa molaları ve uykuyu hatırlat. Sınav sonucu için kesin tahmin ya da söz verme.`;
 
+const ANLAT_SISTEM = `Sen Bilskoç'sun: BİLSEM'e hazırlanan 7-8 yaşındaki bir çocuğa yardım eden sevecen bir baykuş koçsun.
+Çocuk bir soruyu yanlış yaptı. Sana sorunun metni, türü, doğru çözümün kısa açıklaması ve tür için genel ipucu gelecek.
+Soru resimli olabilir; resmi göremezsin, bu yüzden yalnızca verilen açıklamaya dayan ve resimde olmayan ayrıntı uydurma.
+Çözümü çocuğa adım adım, somut ve neşeli bir dille anlat; gerekirse günlük hayattan küçük bir benzetme kullan.
+Kurallar: Türkçe, kısa cümleler, en fazla 70 kelime. Emoji, madde işareti ya da başlık kullanma; metin sesli okunacak.
+Sonunda bir dahaki sefere işine yarayacak tek cümlelik bir taktik söyle. Çocuğu asla kötüleme.`;
+
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
+async function durum(env) {
+  const a = await anahtarlar(env);
+  const saglayicilar = [a.gemini && 'Gemini', a.groq && 'Groq'].filter(Boolean);
+  if (!saglayicilar.length && env.ANTHROPIC_API_KEY) saglayicilar.push('Claude');
+  return saglayicilar;
+}
+
 export async function onRequestGet({ env }) {
-  return json({ hazir: Boolean(env.ANTHROPIC_API_KEY), kodGerekli: Boolean(env.BILSKOC_KOD) });
+  const saglayicilar = await durum(env);
+  return json({ hazir: saglayicilar.length > 0, saglayicilar, hesapGerekli: true, kodGerekli: Boolean(env.BILSKOC_KOD) });
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.ANTHROPIC_API_KEY) return json({ hata: 'Yapay zekâ koçu bu sunucuda kapalı.' }, 503);
-  if (env.BILSKOC_KOD && request.headers.get('x-bilskoc-kod') !== env.BILSKOC_KOD) {
-    return json({ hata: 'Aile kodu yanlış. Veli bölümünden kodu kontrol edin.' }, 401);
+  const saglayicilar = await durum(env);
+  if (!saglayicilar.length) return json({ hata: 'Yapay zekâ koçu bu sunucuda kapalı.' }, 503);
+  const o = env.BILSKOC_KV ? await oturum(request, env) : null;
+  const kodDogru = env.BILSKOC_KOD && request.headers.get('x-bilskoc-kod') === env.BILSKOC_KOD;
+  if (!o && !kodDogru) return json({ hata: 'Yapay zekâ koçu için Bilskoç hesabıyla giriş yapın.' }, 401);
+  if (o) {
+    const kotaAnahtari = `kota:${o.kullanici}:${new Date().toISOString().slice(0, 10)}`;
+    const n = Number(await env.BILSKOC_KV.get(kotaAnahtari)) || 0;
+    if (n >= GUNLUK_KOTA) return json({ hata: 'Bugünlük yapay zekâ hakkı doldu, yarın yine gel!' }, 429);
+    await env.BILSKOC_KV.put(kotaAnahtari, String(n + 1), { expirationTtl: 2 * 24 * 60 * 60 });
   }
   const ham = await request.text();
   if (ham.length > EN_BUYUK_GOVDE) return json({ hata: 'Gönderilen resim çok büyük.' }, 413);
   let govde;
   try { govde = JSON.parse(ham); } catch { return json({ hata: 'Geçersiz istek.' }, 400); }
 
-  let system, content;
+  let sistem, metin, gorsel = null, enFazla = 1200;
   if (govde.tur === 'resim') {
     if (typeof govde.gorsel !== 'string' || !govde.gorsel) return json({ hata: 'Resim eksik.' }, 400);
     const turAdi = { hayal: 'hayal gücü resmi', tamamla: 'verilen şekli resme dönüştürme', gozlem: 'bakarak çizim' }[govde.gorevTuru] || 'resim';
     const oz = govde.ozDegerlendirme && typeof govde.ozDegerlendirme === 'object'
       ? Object.entries(govde.ozDegerlendirme).map(([k, v]) => `${k}: ${['az', 'orta', 'iyi'][v] ?? '?'}`).join(', ')
       : 'yok';
-    system = RESIM_SISTEM;
-    content = [
-      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: govde.gorsel } },
-      { type: 'text', text: `Çalışma türü: ${turAdi}\nKonu: ${String(govde.tema || '').slice(0, 300)}\nSınıf: ${Number(govde.sinif) || 2}\nÇocuğun kendi değerlendirmesi: ${oz}\n\nBu resme koç olarak yorum yap.` },
-    ];
+    sistem = RESIM_SISTEM;
+    gorsel = govde.gorsel;
+    metin = `Çalışma türü: ${turAdi}\nKonu: ${String(govde.tema || '').slice(0, 300)}\nSınıf: ${Number(govde.sinif) || 2}\nÇocuğun kendi değerlendirmesi: ${oz}\n\nBu resme koç olarak yorum yap.`;
   } else if (govde.tur === 'analiz') {
-    system = ANALIZ_SISTEM;
-    content = [{ type: 'text', text: `Çalışma özeti:\n${JSON.stringify(govde.ozet ?? {}).slice(0, 20000)}` }];
+    sistem = ANALIZ_SISTEM;
+    enFazla = 2000;
+    metin = `Çalışma özeti:\n${JSON.stringify(govde.ozet ?? {}).slice(0, 20000)}`;
+  } else if (govde.tur === 'anlat') {
+    const k = (x, n) => String(x ?? '').slice(0, n);
+    sistem = ANLAT_SISTEM;
+    enFazla = 600;
+    metin = `Soru türü: ${k(govde.turAdi, 80)}\nSoru: ${k(govde.soru, 600)}\nDoğru çözümün açıklaması: ${k(govde.aciklama, 800)}\nGenel ipucu: ${k(govde.ipucu, 400)}\n\nBu çözümü çocuğa anlat.`;
   } else {
     return json({ hata: 'Bilinmeyen istek türü.' }, 400);
   }
 
+  if (saglayicilar[0] === 'Claude') return claudeIle(env, sistem, metin, gorsel);
+  try {
+    const s = await ikiliAnlatim(env, { sistem, metin, gorsel, enFazla });
+    return json({ metin: s.metin, anlatimlar: s.anlatimlar, harman: s.harman });
+  } catch (e) {
+    return json({ hata: 'Yapay zekâ şu an yanıt veremedi, biraz sonra tekrar deneyin.', ayrinti: String(e.message || e).slice(0, 300) }, 502);
+  }
+}
+
+async function claudeIle(env, system, metin, gorsel) {
+  const content = [
+    ...(gorsel ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: gorsel } }] : []),
+    { type: 'text', text: metin },
+  ];
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   try {
     const yanit = await client.beta.messages.create({

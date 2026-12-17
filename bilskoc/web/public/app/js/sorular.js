@@ -52,7 +52,7 @@ const DONUSUMLER = {
 
 function analoji(seviye) {
   const havuz = seviye === 1 ? ['renk', 'dolgu', 'boyut'] : seviye === 2 ? ['donus', 'adet', 'renk', 'dolgu'] : ['donus', 'adet', 'renk', 'dolgu', 'boyut'];
-  const secilen = seviye === 3 ? farkliSec(havuz, 2) : [sec(havuz)];
+  const secilen = seviye === 3 ? farkliSec(havuz, Math.random() < 0.35 ? 3 : 2) : seviye === 2 && Math.random() < 0.4 ? farkliSec(havuz, 2) : [sec(havuz)];
   const yonlu = secilen.some((d) => DONUSUMLER[d].yonlu);
   const sekiller = yonlu ? YONLU_SEKILLER : DUZ_SEKILLER;
   const A = { ...yeniFigur(sekiller), a: yonlu ? sec([0, 90]) : 0 };
@@ -227,7 +227,7 @@ function kiralMi(iz) {
 // ---------------- 5. Ayna görüntüsü ----------------
 function ayna(seviye) {
   const boyut = seviye === 1 ? 3 : 4;
-  const iz = rastgeleIzgara(boyut, seviye === 1 ? 3 : seviye === 2 ? 5 : 6, seviye === 1 ? 1 : 2);
+  const iz = rastgeleIzgara(boyut, seviye === 1 ? 4 : seviye === 2 ? 6 : 8, seviye === 1 ? 1 : 2);
   const altAyna = seviye === 3 && Math.random() < 0.5;
   const dogru = altAyna ? dikeyAyna(iz) : yatayAyna(iz);
   const cel = karistir([iz, altAyna ? yatayAyna(iz) : dikeyAyna(iz), dondur(iz, 2), dondur(iz, 1), dondur(iz, 3)]);
@@ -248,7 +248,7 @@ function ayna(seviye) {
 // ---------------- 6. Döndürme ----------------
 function dondurme(seviye) {
   const boyut = seviye === 1 ? 3 : 4;
-  const iz = rastgeleIzgara(boyut, seviye === 1 ? 3 : seviye === 2 ? 4 : 6, seviye === 3 ? 3 : 2);
+  const iz = rastgeleIzgara(boyut, seviye === 1 ? 4 : seviye === 2 ? 5 : 7, seviye === 3 ? 3 : 2);
   if (!kiralMi(iz)) return null;
   const k = seviye === 1 ? 2 : sec([1, 2, 3]);
   const dogru = dondur(iz, k);
@@ -357,7 +357,7 @@ function katlama(seviye) {
   const tur = seviye === 3 ? 'ceyrek' : seviye === 2 ? sec(['dikey', 'yatay']) : 'dikey';
   // Katlanmış kâğıt sol üst kısım olarak düşünülür (katlanan taraf üstüne kapanır)
   const genK = tur === 'yatay' ? 4 : 2, yukK = tur === 'dikey' ? 4 : 2;
-  const deliks = farkliSec(Array.from({ length: genK * yukK }, (_, i) => `${Math.floor(i / genK)},${i % genK}`), seviye === 1 ? 1 : 2);
+  const deliks = farkliSec(Array.from({ length: genK * yukK }, (_, i) => `${Math.floor(i / genK)},${i % genK}`), seviye === 1 ? 1 : seviye === 2 ? 2 : 3);
   const ac = (liste, eksen) => {
     const s = new Set(liste);
     for (const d of liste) {
@@ -433,7 +433,7 @@ function parca(seviye) {
 
 // ---------------- 11. Aynısını bul ----------------
 function aynisi(seviye) {
-  const k = seviye + 1;
+  const k = seviye === 3 ? 5 : seviye + 1;
   const sekiller = farkliSec([...DUZ_SEKILLER, ...YONLU_SEKILLER], k);
   const hedef = sekiller.map((s) => ({ s, r: sec(ANA_RENKLER), d: 'dolu', a: YONLU_SEKILLER.includes(s) ? sec([0, 90, 180, 270]) : 0, b: 1, n: 1 }));
   const degistir = () => {
@@ -463,7 +463,7 @@ function sayisal(seviye) {
   const tip = seviye === 1 ? sec(['dizi', 'dizi', 'karsilastir']) : seviye === 2 ? sec(['dizi', 'denklem', 'eksikOrta']) : sec(['dizi3', 'denklem3', 'terazi']);
   let soru, cevap, aciklama, gorsel = '';
   if (tip === 'dizi' || tip === 'eksikOrta') {
-    const adim = seviye === 1 ? sec([1, 2, 5, 10]) : sec([2, 3, 4, 5, -2, -3]);
+    const adim = seviye === 1 ? sec([2, 3, 5, 10]) : sec([3, 4, 6, 7, -3, -4]);
     const bas = adim > 0 ? rastgele(1, 12) : rastgele(25, 40);
     const d = Array.from({ length: 5 }, (_, i) => bas + i * adim);
     const eksik = tip === 'eksikOrta' ? rastgele(1, 3) : 4;
@@ -520,8 +520,8 @@ function sayisal(seviye) {
 // ---------------- 13. Hafıza ----------------
 const RESIMLER = ['🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐸', '🐵', '🦁', '🐮', '🐷', '🐔', '🐧', '🐢', '🐟', '🦋', '🌻', '🍎', '⚽', '🚗', '✈️', '🎈', '⭐', '🌙', '☂️', '🎸', '📚', '🔑', '⏰', '🏠'];
 function hafiza(seviye) {
-  const k = seviye === 1 ? 3 : seviye === 2 ? 5 : 6;
-  const sure = seviye === 1 ? 6 : seviye === 2 ? 8 : 9;
+  const k = seviye === 1 ? 4 : seviye === 2 ? 5 : 7;
+  const sure = seviye === 1 ? 6 : seviye === 2 ? 7 : 8;
   const gosterilen = farkliSec(RESIMLER, k);
   const diger = RESIMLER.filter((r) => !gosterilen.includes(r));
   const tip = seviye === 3 ? sec(['yer', 'yok', 'var']) : sec(['yok', 'var']);
@@ -573,8 +573,8 @@ function dikkat(seviye) {
   }
   // Belirli şekli say
   const hedef = { s: sec(DUZ_SEKILLER), r: sec(ANA_RENKLER) };
-  const adet = rastgele(seviye + 2, seviye + 5);
-  const toplam = seviye === 1 ? 10 : seviye === 2 ? 14 : 18;
+  const adet = rastgele(seviye + 3, seviye + 6);
+  const toplam = seviye === 1 ? 12 : seviye === 2 ? 16 : 22;
   const parcalar = [];
   for (let i = 0; i < adet; i++) parcalar.push({ ...hedef, d: 'dolu', b: 1, n: 1, a: 0 });
   while (parcalar.length < toplam) {

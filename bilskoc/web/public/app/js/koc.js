@@ -13,8 +13,20 @@ const ONCELIK = {
 
 export function beceri(tur) {
   const v = yukle();
-  if (!v.beceri[tur]) v.beceri[tur] = { n: 0, d: 0, ema: 0.6, seviye: 1, sonDegisim: 0, sure: 0 };
+  if (!v.beceri[tur]) v.beceri[tur] = { n: 0, d: 0, ema: 0.6, seviye: BASLANGIC_SEVIYESI, sonDegisim: 0, sure: 0 };
   return v.beceri[tur];
+}
+
+// Zorluk: her tür 2. seviyeden başlar; iyi giden tür 3 sorudan sonra bir üst seviyeye çıkar.
+const BASLANGIC_SEVIYESI = 2;
+const ZORLUK_SURUMU = 2;
+// Eski kayıtlardaki 1. seviyedeki türleri 2. seviyeye taşır (bir kez)
+export function zorlukGecisi() {
+  const v = yukle();
+  if ((v.zorlukSurumu || 1) >= ZORLUK_SURUMU) return;
+  for (const b of Object.values(v.beceri)) if (b.seviye < BASLANGIC_SEVIYESI) { b.seviye = BASLANGIC_SEVIYESI; b.sonDegisim = 0; b.ema = 0.6; }
+  v.zorlukSurumu = ZORLUK_SURUMU;
+  kaydet();
 }
 
 export function seviyeAl(tur) { return beceri(tur).seviye; }
@@ -28,9 +40,9 @@ export function yanitKaydet(tur, dogruMu, saniye, uyarlansin = true) {
   b.sure = b.sure ? b.sure * 0.8 + saniye * 0.2 : saniye;
   b.sonDegisim += 1;
   let seviyeDegisti = null;
-  if (uyarlansin && b.sonDegisim >= 4) {
-    if (b.ema >= 0.8 && b.seviye < 3) { b.seviye += 1; b.sonDegisim = 0; b.ema = 0.6; seviyeDegisti = 'yukari'; }
-    else if (b.ema <= 0.4 && b.seviye > 1) { b.seviye -= 1; b.sonDegisim = 0; b.ema = 0.6; seviyeDegisti = 'asagi'; }
+  if (uyarlansin && b.sonDegisim >= 3) {
+    if (b.ema >= 0.72 && b.seviye < 3) { b.seviye += 1; b.sonDegisim = 0; b.ema = 0.6; seviyeDegisti = 'yukari'; }
+    else if (b.ema <= 0.3 && b.sonDegisim >= 5 && b.seviye > 1) { b.seviye -= 1; b.sonDegisim = 0; b.ema = 0.6; seviyeDegisti = 'asagi'; }
   }
   const g = gunKaydi();
   g.soru += 1;

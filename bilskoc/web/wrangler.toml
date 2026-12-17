@@ -8,3 +8,9 @@ compatibility_flags = ["nodejs_compat"]
 [[kv_namespaces]]
 binding = "BILSKOC_KV"
 id = "83f2c21d811846cdb6d3a8de9b82976a"
+
+# Hesaplar tablosu (yonetici sütunu 1 olan hesap yöneticidir). Şema: sema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "bilskoc"
+database_id = "35a53281-23a8-4649-ae5a-5a44a7e2dd84"

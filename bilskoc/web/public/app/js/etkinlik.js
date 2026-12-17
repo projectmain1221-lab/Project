@@ -8,7 +8,7 @@ import { karistir, rastgele } from './yardimci.js';
 function kayit(id) {
   const v = yukle();
   v.etkinlikler = v.etkinlikler || {};
-  v.etkinlikler[id] = v.etkinlikler[id] || { seviye: 1, tamam: 0 };
+  v.etkinlikler[id] = v.etkinlikler[id] || { seviye: 2, tamam: 0 };
   return v.etkinlikler[id];
 }
 const oku = (m) => { if (yukle().ayarlar.otomatikOku) konus(m); };
@@ -48,7 +48,7 @@ function bitti(mesaj) {
   const v = yukle();
   const k = kayit(aktif.id);
   k.tamam++;
-  if (aktif.seviye >= k.seviye && k.seviye < 3 && k.tamam % 2 === 0) {
+  if (aktif.seviye >= k.seviye && k.seviye < 3) {
     k.seviye++;
     mesaj += ` Artık ${SEVIYE_ADI[k.seviye].toLocaleLowerCase('tr')} seviyeye hazırsın!`;
   }
