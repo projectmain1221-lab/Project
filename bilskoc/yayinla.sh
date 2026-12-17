@@ -9,16 +9,16 @@
 #
 # Ayarlar (isteğe bağlı ortam değişkenleri):
 #   BILSKOC_SITE      Sitenin tam adresi. Uygulama güncellemeleri YALNIZCA buradan alır.
-#                     Varsayılan https://bilskoc.pages.dev — Cloudflare size başka bir adres
-#                     verdiyse (ör. bilskoc-abc.pages.dev) ya da kendi alan adınızı bağladıysanız
-#                     onu yazın, yoksa uygulama güncellemeyi bulamaz.
+#                     Varsayılan https://bilskoc.bozkurtnecim.workers.dev (Cloudflare Workers).
+#                     pages.dev Türkiye'de erişime kapalı olduğu için asıl adres workers.dev'dir;
+#                     site ayrıca Pages'e de yüklenir. Kendi alan adınızı bağlarsanız onu yazın.
 #   BILSKOC_PROJE     Cloudflare Pages proje adı (varsayılan: bilskoc)
 #   BILSKOC_NOTLAR    Bu sürümün kısa notu (uygulamadaki güncelleme kartında görünür)
 set -euo pipefail
 
 KOK="$(cd "$(dirname "$0")" && pwd)"
 PROJE="${BILSKOC_PROJE:-bilskoc}"
-export BILSKOC_SITE="${BILSKOC_SITE:-https://bilskoc.pages.dev}"
+export BILSKOC_SITE="${BILSKOC_SITE:-https://bilskoc.bozkurtnecim.workers.dev}"
 BILSKOC_SITE="${BILSKOC_SITE%/}"
 
 # Sürüm: 2026-01-01'den beri geçen dakika → her yayında artar
@@ -57,5 +57,11 @@ cd "$KOK/web"
 [ -d node_modules ] || npm install --no-audit --no-fund
 # Proje yoksa oluştur (varsa hata verir, sorun değil)
 npx wrangler pages project create "$PROJE" --production-branch main >/dev/null 2>&1 || true
-npx wrangler pages deploy public --project-name "$PROJE" --branch main --commit-dirty=true
+npx wrangler pages deploy public --project-name "$PROJE" --branch main --commit-dirty=true || echo "⚠ Pages yüklemesi başarısız (workers.dev ile devam)"
+# Asıl adres: Cloudflare Workers (workers.dev). CLOUDFLARE_API_TOKEN ve CLOUDFLARE_ACCOUNT_ID gerekir.
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  node araclar/yayinla-worker.mjs "$BILSKOC_SURUM_ADI"
+else
+  echo "⚠ CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID yok: workers.dev güncellenmedi"
+fi
 echo "✓ Yayınlandı: ${BILSKOC_SITE}  — açık uygulamalar birkaç saat içinde (ya da Veli Paneli → 'Güncellemeyi denetle' ile hemen) yeni sürümü alır."

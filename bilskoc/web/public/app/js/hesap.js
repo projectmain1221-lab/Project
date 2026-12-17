@@ -38,7 +38,7 @@ export function apiAdresi(yol) {
   const android = window.BilskocAndroid;
   if (android && android.siteAdresi) return android.siteAdresi().replace(/\/$/, '') + '/api/' + yol;
   if (location.protocol.startsWith('http') && !/^(localhost|127\.)/.test(location.hostname)) return new URL('../api/' + yol, location.href).href;
-  return 'https://bilskoc.pages.dev/api/' + yol;
+  return 'https://bilskoc.bozkurtnecim.workers.dev/api/' + yol;
 }
 export function oturumJetonu() { const h = hesap(); return (h && h.jeton) || geciciVeli || null; }
 

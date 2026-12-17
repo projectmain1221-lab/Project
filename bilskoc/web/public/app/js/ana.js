@@ -578,7 +578,7 @@ ekranKaydet('veli', async (p = {}) => {
       ${liste.length > 1 && seciliCocuk() !== liste[0].kimlik ? `<p style="margin-top:12px"><button class="btn acik kucuk-btn" id="cocukSilBtn" style="color:#c62828">🗑️ ${kacis(v.profil.ad || 'Bu çocuğu')} hesaptan sil</button></p>` : ''}
       <details style="margin-top:12px"><summary><b>Yapay zekâ koçu</b></summary>
         <p class="kucuk soluk">Resim yorumu, “başka türlü anlat” ve veli analizi için veli hesabıyla giriş gerekir. API anahtarlarını (Gemini, Groq) yönetici, yönetici panelinden girer.</p>
-        <label class="alan" for="yzAdres">Sunucu adresi (boş = varsayılan)</label><input type="url" id="yzAdres" placeholder="https://bilskoc.pages.dev" value="${kacis(v.ayarlar.yzAdres)}">
+        <label class="alan" for="yzAdres">Sunucu adresi (boş = varsayılan)</label><input type="url" id="yzAdres" placeholder="https://bilskoc.bozkurtnecim.workers.dev" value="${kacis(v.ayarlar.yzAdres)}">
         <p id="yzDurum" class="kucuk"></p>
       </details>
       <p class="hata" id="ayarHata" hidden></p>

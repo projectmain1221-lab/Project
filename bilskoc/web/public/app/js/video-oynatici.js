@@ -32,7 +32,7 @@ export const VIDEOLAR = {
     acik: 'Kurulumdan günlük görevlere, adım adım.',
     sahneler: [
       { metin: 'Şimdi sana Bilskoç’u nasıl kullanacağını anlatayım.', gorsel: kart('📖🦉', 'Nasıl kullanılır?', 'Adım adım'), duygu: 'mutlu' },
-      { metin: 'Önce web sitemizden uygulamayı telefona indir ya da tarayıcıdan aç.', gorsel: kart('📲🌐', 'bilskoc.pages.dev', 'Android için indir ya da tarayıcıda aç') },
+      { metin: 'Önce web sitemizden uygulamayı telefona indir ya da tarayıcıdan aç.', gorsel: kart('📲🌐', 'bilskoc.bozkurtnecim.workers.dev', 'Android için indir ya da tarayıcıda aç') },
       { metin: 'İlk açılışta adını, sınav tarihini ve alanlarını seç, sonra Başlayalım düğmesine bas.', gorsel: ekran('kurulum') },
       { metin: 'Veli, Hesap aç bölümünden bir hesap açar. Böylece ilerleme internete kaydedilir ve hiç kaybolmaz.', gorsel: ekran('hesap') },
       { metin: 'Ana sayfada bugünün görevlerini görürsün. Sırayla dokun ve tamamla; her görev bitince yıldız kazanırsın.', gorsel: ekran('ana') },

@@ -7,7 +7,7 @@ plugins {
 def surumKodu = (System.getenv('BILSKOC_SURUM_KODU') ?: String.valueOf((int) ((System.currentTimeMillis() / 1000L - 1767225600L) / 60L))) as int
 def surumAdi = System.getenv('BILSKOC_SURUM_ADI') ?: new Date().format('yyyy.MM.dd.HHmm', TimeZone.getTimeZone('Europe/Istanbul'))
 // Güncellemeler YALNIZCA bu siteden denetlenir ve indirilir (Cloudflare Pages)
-def siteAdresi = System.getenv('BILSKOC_SITE') ?: 'https://bilskoc.pages.dev'
+def siteAdresi = System.getenv('BILSKOC_SITE') ?: 'https://bilskoc.bozkurtnecim.workers.dev'
 
 android {
     namespace 'com.bilskoc.app'

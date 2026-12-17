@@ -28,6 +28,14 @@ bilskoc/
 └── yayinla.sh             APK'yı derler, siteyle birlikte Cloudflare'e yükler
 ```
 
+## Adres: workers.dev (pages.dev Türkiye'de kapalı)
+
+`*.pages.dev` alanının tamamı 25 Kasım 2025'ten beri Türkiye'den erişime kapalı. Bu yüzden site asıl olarak
+**https://bilskoc.bozkurtnecim.workers.dev** adresinde (Cloudflare Workers) yayınlanır: `web/araclar/yayinla-worker.mjs`.
+Aynı kod, aynı D1 veritabanı ve KV kullanılır; Pages kopyası (bilskoc.pages.dev) yurt dışından açılmaya devam eder.
+Uygulamanın ve APK'nın varsayılan sunucusu workers.dev adresidir. Eski (pages.dev'e bakan) APK kendini
+güncelleyemez: yeni APK bir kez workers.dev adresinden indirilip üstüne kurulmalıdır (veriler silinmez).
+
 ## Güncelleme nasıl çalışır (GitHub kullanılmaz)
 
 1. `yayinla.sh` APK'yı derler, `web/public/indir/Bilskoc.apk` ve `web/public/surum.json` dosyalarını üretir,
