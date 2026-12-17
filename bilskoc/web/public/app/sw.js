@@ -2,7 +2,8 @@
 const ONBELLEK = 'bilskoc-app';
 const DOSYALAR = ['./', 'index.html', 'stil.css', 'surum.js', 'manifest.webmanifest', 'ikon.svg', 'ikon-192.png',
   'js/ana.js', 'js/arayuz.js', 'js/depo.js', 'js/koc.js', 'js/maskot.js', 'js/plan.js', 'js/resim.js', 'js/resim-veri.js',
-  'js/ses.js', 'js/sorular.js', 'js/sozel.js', 'js/tarih.js', 'js/yardimci.js', 'js/yz.js'];
+  'js/ses.js', 'js/sorular.js', 'js/sozel.js', 'js/tarih.js', 'js/yardimci.js', 'js/yz.js',
+  'js/kitap-turleri.js', 'js/etkinlik.js', 'js/etkinlik-liste.js', 'js/hesap.js', 'js/hesap-ekran.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));

@@ -1,4 +1,5 @@
-// Bilskoç — cihazda saklanan veriler (localStorage). Hiçbir veri dışarı gönderilmez.
+// Bilskoç — cihazda saklanan veriler (localStorage). Veli hesap açarsa ilerleme ayrıca
+// Bilskoç sunucusuna (Cloudflare) yedeklenir; bkz. hesap.js.
 import { bugunAnahtari } from './tarih.js';
 export { bugunAnahtari };
 
@@ -29,7 +30,24 @@ export function yukle() {
   return veri;
 }
 
-export function kaydet() {
+const dinleyiciler = [];
+// Her kayıttan sonra çağrılır (hesap.js eşitleme için kullanır)
+export function kayitDinle(fn) { dinleyiciler.push(fn); }
+
+export function kaydet(sessiz = false) {
+  if (!sessiz) veri.guncelleme = Date.now();
+  yaz();
+  if (!sessiz) dinleyiciler.forEach((fn) => { try { fn(); } catch { /* dinleyici hatası kaydı engellemesin */ } });
+}
+
+// Sunucudan gelen kaydı cihazdakinin yerine koyar
+export function disaridanYukle(yeni) {
+  veri = null;
+  localStorage.setItem(ANAHTAR, JSON.stringify(yeni));
+  return yukle();
+}
+
+function yaz() {
   try {
     localStorage.setItem(ANAHTAR, JSON.stringify(veri));
   } catch {

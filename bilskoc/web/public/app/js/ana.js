@@ -9,6 +9,9 @@ import { gunPlani, takvim, guzelTarih, gunFarki, tarihEkle, SINAV_GUNU_IPUCLARI 
 import { maskotSVG } from './maskot.js';
 import { yzHazirMi, veliAnalizi, yzDurumunuSifirla } from './yz.js';
 import './resim.js';
+import './etkinlik.js';
+import { hesap, cikisYap, esitle, sonEsitleme } from './hesap.js';
+import { eslemeyiBaslat } from './hesap-ekran.js';
 
 const android = () => window.BilskocAndroid;
 
@@ -27,9 +30,13 @@ ekranKaydet('kurulum', () => {
         <label><input type="checkbox" value="genel" checked disabled> 🧩 Genel Yetenek</label>
         <label><input type="checkbox" value="resim" id="alanResim" ${v.profil.alanlar.includes('resim') ? 'checked' : ''}> 🎨 Resim</label>
       </div>
-      <p class="kucuk soluk">Bütün bilgiler yalnızca bu cihazda saklanır.</p>
+      <p class="kucuk soluk">${hesap() ? `☁️ İlerleme <b>${kacis(hesap().kullanici)}</b> hesabına kaydediliyor.` : 'İlerleme bu cihazda saklanır. Veli hesap açarsa sunucuya da kaydedilir.'}</p>
       <button class="btn sari tam" id="basla">🚀 Başlayalım!</button>
-    </div>`;
+    </div>
+    ${hesap() ? '' : `<div class="kart hesap-kart"><p style="margin:0 0 10px"><b>Veli:</b> İlerlemenin kaybolmaması için hesap açın ya da daha önce açtığınız hesapla giriş yapın.</p>
+      <div class="satir"><button class="btn" id="hKayit">✨ Kayıt ol</button><button class="btn acik" id="hGiris">🔑 Giriş yap</button></div></div>`}`;
+  const hk = document.getElementById('hKayit');
+  if (hk) { hk.onclick = () => git('hesap', { kayit: true }); document.getElementById('hGiris').onclick = () => git('hesap', { kayit: false }); }
   konus('Merhaba! Ben Bilskoç, senin BİLSEM koçunum. Önce seni tanıyayım!');
   document.getElementById('basla').onclick = () => {
     v.profil.ad = document.getElementById('ad').value.trim();
@@ -94,12 +101,16 @@ ekranKaydet('ana', () => {
     <div class="menu">
       <button data-git="serbest"><span>🧩</span>Serbest Çalışma</button>
       <button data-git="resim"><span>🎨</span>Resim Atölyesi</button>
+      <button data-git="etkinlikler"><span>🎲</span>Zekâ Oyunları</button>
       <button data-git="denemeSec"><span>📝</span>Deneme Sınavı</button>
       <button data-git="plan"><span>📅</span>Çalışma Planı</button>
       <button data-git="ilerleme"><span>🏆</span>İlerlemem</button>
       <button data-git="veliKapi"><span>👪</span>Veli</button>
     </div>
-    <div class="kart" style="margin-top:14px"><h3>Son 7 gün</h3><div class="seri">${seriHTML()}</div></div>`;
+    <div class="kart" style="margin-top:14px"><h3>Son 7 gün</h3><div class="seri">${seriHTML()}</div></div>
+    ${hesap() ? '' : '<button class="hesap-serit" id="hesapSerit">☁️ İlerleme yalnızca bu cihazda. <b>Veli: Giriş yap / Kayıt ol</b></button>'}`;
+  const hs = document.getElementById('hesapSerit');
+  if (hs) hs.onclick = () => git('hesap', { kayit: false });
   if (v.ayarlar.otomatikOku && !sessionStorage.getItem('selamVerildi')) { konus(mesaj); sessionStorage.setItem('selamVerildi', '1'); }
   $ekran.querySelectorAll('[data-gorev]').forEach((b) => b.onclick = () => gorevBaslat(plan.gorevler.find((x) => x.id === b.dataset.gorev)));
   $ekran.querySelectorAll('[data-git]').forEach((b) => b.onclick = () => git(b.dataset.git));
@@ -110,6 +121,7 @@ function gorevBaslat(x) {
   else if (x.tip === 'deneme') git('oturum', { mod: 'deneme', adet: x.ayar.adet, gorevId: x.id, baslik: x.ad });
   else if (x.tip === 'resim') git('resim', { gorev: x.ayar, dakika: x.ayar.dakika, gorevId: x.id });
   else if (x.tip === 'bilgi') git('bilgi', { gorevId: x.id });
+  else if (x.tip === 'oyun') git('etkinlik', { id: x.ayar.id, gorevId: x.id });
 }
 
 // ---------------- Soru oturumu ----------------
@@ -404,7 +416,7 @@ ekranKaydet('veli', async () => {
   const surum = (android() && android().surum && android().surum()) || window.BILSKOC_SURUM;
   $ekran.innerHTML = `
     <div class="kart"><h2>👪 Veli paneli</h2>
-      <p class="soluk kucuk">Bilskoç ${kacis(surum)} · Veriler yalnızca bu cihazda tutulur.</p>
+      <p class="soluk kucuk">Bilskoç ${kacis(surum)} · ${hesap() ? 'İlerleme hesaba kaydediliyor.' : 'Veriler yalnızca bu cihazda tutulur.'}</p>
       <h3>Son 14 gün (dakika)</h3>
       <div class="cubuk-liste">${gunler.map(([t, g]) => cubuk(guzelTarih(t).split(' ').slice(0, 2).join(' '), g.saniye / enCok, '#7e57c2', `${Math.round(g.saniye / 60)} dk`)).join('') || '<p class="soluk">Henüz çalışma yok.</p>'}</div>
     </div>
@@ -412,6 +424,12 @@ ekranKaydet('veli', async () => {
       ${Object.entries(TURLER).map(([id, t]) => { const b = koc.beceri(id); return `<tr><td>${t.simge} ${kacis(t.ad)}</td><td>${b.n}</td><td>${b.n ? '%' + Math.round((b.d / b.n) * 100) : '–'}</td><td>${b.seviye}/3</td></tr>`; }).join('')}
     </table><p class="kucuk soluk">Koç, %80'in üzerinde başarı görünce seviyeyi yükseltir; zorlandığı türlere daha sık soru verir.</p></div>
     <div class="kart"><h3>Denemeler</h3>${v.denemeler.length ? `<table class="tablo"><tr><th>Tarih</th><th>Doğru</th><th>Boş</th><th>Süre</th></tr>${v.denemeler.slice(-8).reverse().map((d) => `<tr><td>${d.tarih}</td><td>${d.dogru}/${d.toplam}</td><td>${d.bos}</td><td>${Math.round(d.saniye / 60)} dk</td></tr>`).join('')}</table>` : '<p class="soluk">Henüz deneme yapılmadı.</p>'}</div>
+    <div class="kart hesap-kart"><h3>☁️ Hesap ve ilerleme kaydı</h3>${hesap()
+      ? `<p><b>${kacis(hesap().kullanici)}</b> olarak giriş yapıldı. İlerleme her çalışmadan sonra Bilskoç sunucusuna kaydedilir; başka bir cihazda aynı hesapla giriş yaparak devam edebilirsiniz.</p>
+        <p class="kucuk soluk" id="sonEsit">Son kayıt: ${sonEsitleme() ? new Date(sonEsitleme()).toLocaleString('tr-TR') : 'henüz yok'}</p>
+        <div class="satir"><button class="btn" id="esitleBtn">🔄 Şimdi kaydet</button><button class="btn acik" id="cikisBtn">🚪 Çıkış yap</button></div>`
+      : `<p>Şu an ilerleme yalnızca bu cihazda. Hesap açarsanız telefon değişse ya da uygulama silinse bile ilerleme kaybolmaz. E-posta gerekmez, yalnızca kullanıcı adı ve şifre.</p>
+        <div class="satir"><button class="btn" id="hKayit">✨ Kayıt ol</button><button class="btn acik" id="hGiris">🔑 Giriş yap</button></div>`}</div>
     <div class="kart" id="yzAnaliz" hidden><h3>🤖 Yapay zekâ koçunun analizi</h3><p class="kucuk soluk">Çalışma özetini (ad ve resimler gönderilmeden) yapay zekâya gönderir ve önümüzdeki günler için öneri alır.</p>
       <button class="btn" id="analizBtn">Analiz iste</button><div id="analizMetin" class="yz-yorum" style="margin-top:10px" hidden></div></div>
     <div class="kart"><h3>Ayarlar</h3>
@@ -459,8 +477,25 @@ ekranKaydet('veli', async () => {
   document.getElementById('yedekYukle').onchange = async (e) => {
     try { iceAktar(await e.target.files[0].text()); alert('Yedek yüklendi.'); git('ana'); } catch (err) { alert('Yedek yüklenemedi: ' + err.message); }
   };
-  document.getElementById('sifirla').onclick = () => {
-    if (confirm('Bütün ilerleme, resimler ve ayarlar silinecek. Emin misiniz?')) { sifirla(); git('kurulum'); }
+  document.getElementById('sifirla').onclick = async () => {
+    const mesaj = hesap() ? 'Bu cihazdaki ilerleme silinecek ve hesaptan çıkış yapılacak (hesaptaki kayıt korunur). Emin misiniz?' : 'Bütün ilerleme, resimler ve ayarlar silinecek. Emin misiniz?';
+    if (confirm(mesaj)) { await cikisYap(); sifirla(); git('kurulum'); }
+  };
+  const hk = document.getElementById('hKayit');
+  if (hk) { hk.onclick = () => git('hesap', { kayit: true }); document.getElementById('hGiris').onclick = () => git('hesap', { kayit: false }); }
+  const eb = document.getElementById('esitleBtn');
+  if (eb) eb.onclick = async () => {
+    eb.disabled = true; eb.textContent = 'Kaydediliyor…';
+    const sonuc = await esitle();
+    if (sonuc === 'indirildi') return git('veli');
+    eb.disabled = false; eb.textContent = '🔄 Şimdi kaydet';
+    document.getElementById('sonEsit').textContent = sonuc === 'hata' ? '⚠️ Sunucuya ulaşılamadı; internet gelince otomatik denenecek.'
+      : sonuc === 'giris-yok' ? 'Oturum süresi dolmuş; yeniden giriş yapın.' : 'Son kayıt: ' + new Date().toLocaleString('tr-TR');
+  };
+  const cb = document.getElementById('cikisBtn');
+  if (cb) cb.onclick = async () => {
+    if (!confirm('Hesaptan çıkılsın mı? Bu cihazdaki ilerleme kalır, ama artık hesaba kaydedilmez.')) return;
+    await cikisYap(); git('veli');
   };
   const gb = document.getElementById('guncelle');
   if (gb) gb.onclick = () => android().guncellemeDenetle();
@@ -508,3 +543,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !android()
 }
 
 git(yukle().profil.kurulum ? 'ana' : 'kurulum');
+eslemeyiBaslat();

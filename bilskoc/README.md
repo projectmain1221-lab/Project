@@ -10,6 +10,9 @@ bilskoc/
 │   │   ├── index.html     tanıtım + APK indirme sayfası
 │   │   └── app/           uygulamanın kendisi (derleme adımı yok, düz ES modülleri)
 │   ├── functions/api/koc.js   isteğe bağlı yapay zekâ koçu (Cloudflare Pages Function)
+│   ├── functions/api/hesap.js     giriş yap / kayıt ol (Cloudflare KV)
+│   ├── functions/api/ilerleme.js  hesaba bağlı ilerleme kaydı (Cloudflare KV)
+│   ├── lib/hesap-ortak.js         şifre özeti (PBKDF2), oturum, CORS
 │   └── test/uretecler.mjs     soru üreteçlerinin testi
 ├── android/               WebView kabuğu + kendini güncelleme
 └── yayinla.sh             APK'yı derler, siteyle birlikte Cloudflare'e yükler
@@ -52,6 +55,17 @@ Uygulama yapay zekâ olmadan tamamen çalışır. Resim yorumu ve veli analizi i
 
 Çocuğun adı yapay zekâya gönderilmez.
 
+## Hesap ve ilerleme kaydı
+
+Veli, uygulamada kullanıcı adı ve şifreyle hesap açar (e-posta istenmez). Hesap açıksa ilerleme her kayıttan
+birkaç saniye sonra `/api/ilerleme` ile Cloudflare KV'ye yazılır; başka cihazda aynı hesapla girince geri gelir.
+Hesap açmayanlar için her şey eskisi gibi yalnızca cihazda kalır.
+
+- KV ad alanı `bilskoc-hesaplar`, Pages projesine `BILSKOC_KV` adıyla bağlıdır (`wrangler.toml`).
+- Şifreler düz metin saklanmaz: 16 baytlık tuz + PBKDF2-SHA256 (100 000 tur). Oturum jetonunun da yalnızca özeti tutulur.
+- 15 dakikada 10 hatalı girişten sonra o kullanıcı adı geçici olarak kilitlenir.
+- E-posta olmadığı için unutulan şifre sıfırlanamaz; yeni hesap açılır.
+
 ## İmza anahtarı
 
 `android/bilskoc.keystore` aile içi kullanım için depoda durur (parola: `bilskoc-aile`). Android, güncellemenin
@@ -64,6 +78,6 @@ ortam değişkenleriyle verin (uygulamayı bir kez kaldırıp yeniden kurmanız 
 
 ```
 cd bilskoc/web
-npx wrangler pages dev public      # site + /api/koc yerelde
+npx wrangler pages dev public --kv BILSKOC_KV   # site + /api yerelde
 node test/uretecler.mjs            # soru üreteçleri testi
 ```

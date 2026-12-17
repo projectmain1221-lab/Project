@@ -3,3 +3,8 @@ name = "bilskoc"
 pages_build_output_dir = "public"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+
+# Hesaplar ve ilerleme kayıtları (giriş yap / kayıt ol)
+[[kv_namespaces]]
+binding = "BILSKOC_KV"
+id = "83f2c21d811846cdb6d3a8de9b82976a"
