@@ -29,12 +29,13 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (!metin || metin.length > EN_UZUN) return json({ hata: 'Geçersiz metin.' }, 400);
   if (!env.DB) return json({ hata: 'Ses bu sunucuda kapalı.' }, 503);
   const ozet = await sha256(`${ayar.ses}|${ayar.model}|${metin}`);
-  const onbellekAnahtari = new Request(`https://ses.bilskoc.onbellek/${ozet}`);
+  const onbellekAnahtari = new Request(`https://ses.bilskoc.onbellek/v2/${ozet}`);
   const onbellek = typeof caches !== 'undefined' ? caches.default : null;
   if (onbellek) { const c = await onbellek.match(onbellekAnahtari); if (c) return c; }
   const kayit = await env.DB.prepare('SELECT ses FROM sesler WHERE ozet = ?').bind(ozet).first();
   if (kayit) {
-    const yanit = sesYaniti(kayit.ses);
+    // D1 BLOB'u dizi ya da ArrayBuffer olarak döner; ikisini de bayt dizisine çevir
+    const yanit = sesYaniti(new Uint8Array(kayit.ses));
     if (onbellek && waitUntil) waitUntil(onbellek.put(onbellekAnahtari, yanit.clone()));
     return yanit;
   }
@@ -53,7 +54,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
   let ses;
   try { ses = await sesUret(ayar, metin); } catch (e) {
     // Kota/kredi bitti ya da anahtar geçersiz: 6 saat bekle (her istekte boşuna denemeyelim)
-    if ([401, 402, 429].includes(e.durum) || /quota|credit/i.test(e.message)) await env.BILSKOC_KV.put('ses:dolu', `${ayar.ses}|${e.message.slice(0, 200)}`, { expirationTtl: 6 * 3600 });
+    // "Aynı anda en fazla N istek" hatası geçicidir: bekleme işareti koyma, istemci bu cümleyi cihaz sesiyle okur
+    const esZamanli = /concurrent|too many/i.test(e.message);
+    if (!esZamanli && ([401, 402, 429].includes(e.durum) || /quota|credit|library voices|subscription/i.test(e.message))) await env.BILSKOC_KV.put('ses:dolu', `${ayar.ses}|${e.message.slice(0, 200)}`, { expirationTtl: 6 * 3600 });
     return json({ hata: 'Ses üretilemedi: ' + e.message }, 502);
   }
   await env.BILSKOC_KV.put(ayAnahtari, String(ayKullanilan + metin.length), { expirationTtl: 40 * 86400 });
