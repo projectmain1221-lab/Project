@@ -76,17 +76,18 @@ Anahtarlar iki yoldan biriyle girilir:
 Kullanım yalnızca giriş yapmış hesaplara açıktır ve hesap başına günde 120 istekle sınırlıdır. Çocuğun adı gönderilmez.
 `ANTHROPIC_API_KEY` tanımlı ve Gemini/Groq yoksa Claude kullanılır.
 
-## Baykuşun sesi (ElevenLabs)
+## Baykuşun sesi
 
-Baykuş sakin, sıcak bir kadın sesiyle konuşur: ElevenLabs **Perihan** sesi (`eleven_multilingual_v2`).
-Anahtar **Yönetici paneli → Yapay zekâ anahtarları → ElevenLabs** alanına girilir (ya da `ELEVENLABS_API_KEY`).
+Uygulamada baykuşu cihazın Türkçe sesi okur (sakin ayar: hız 0,9, doğal perde, varsa kadın sesi).
 
-- Her cümle bir kez üretilir, D1 `sesler` tablosunda saklanır; sonra herkes için ücretsiz çalar (girişsiz de).
-- Rakam içeren (her seferinde değişen) soru cümleleri kredi harcamamak için cihazın Türkçe sesiyle okunur.
-- Sınırlar: aile başına günde 3.000, site genelinde ayda 9.000 karakter (`ayar:api.elevenlabsAylik` ile değişir).
-  Kredi biterse sunucu 6 saat beklemeye geçer, uygulama kendiliğinden cihaz sesine döner; yeni anahtar kaydedilince sıfırlanır.
-- Cihaz sesi de sakin ayarlıdır (hız 0,9, doğal perde, varsa kadın sesi).
-- **Yönetici paneli → 🎬 Video anlatımlarının seslerini hazırla** düğmesi iki videonun bütün cümlelerini (~1.900 karakter) bir kez üretir.
+**ElevenLabs yalnızca iki videonun anlatımında kullanılır** (sakin kadın sesi **Perihan**, `eleven_multilingual_v2`):
+- Cümleler `app/js/video-metinleri.js` içinde (30 cümle, ~1.900 karakter). Sunucu (`/api/ses`) bu liste dışında
+  hiçbir cümle için ses üretmez (403); uygulama o durumda cihaz sesini kullanır.
+- Her cümle bir kez üretilir, D1 `sesler` tablosunda saklanır; sonraki izlemeler ücretsizdir. Videoyu ilk izleyen
+  kişide (girişsiz de) üretilir; istenirse **Yönetici paneli → 🎬 Video anlatımlarının seslerini şimdi hazırla** ile önceden.
+- Anahtar: Cloudflare'de Worker `bilskoc` → Settings → Variables and Secrets → `ELEVENLABS_API_KEY` (Secret),
+  ya da Yönetici paneli → ElevenLabs alanı. Kredi biterse sunucu 6 saat bekler, videolar cihaz sesiyle oynar.
+- Video metni değişirse yalnızca değişen cümleler yeniden üretilir.
 
 ## Videolar
 

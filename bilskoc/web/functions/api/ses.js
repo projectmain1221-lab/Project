@@ -1,9 +1,11 @@
 // Bilskoç sesli okuma — Cloudflare Pages Function (/api/ses)
 //   GET ?durum=1   → { hazir }  (ElevenLabs anahtarı var mı)
-//   GET ?m=<cümle> → audio/mpeg. Daha önce üretildiyse D1'den gelir; yoksa (giriş yapılmışsa) ElevenLabs ile
-//                    üretilir ve saklanır. Aynı cümle bir daha ücretlendirilmez.
+//   GET ?m=<cümle> → audio/mpeg. Daha önce üretildiyse D1'den gelir; yoksa ElevenLabs ile üretilir ve saklanır.
+//                    ElevenLabs YALNIZCA video anlatımlarının cümleleri için kullanılır (video-metinleri.js);
+//                    başka cümle istenirse 403 döner ve uygulama cihazın sesini kullanır. Aynı cümle bir daha ücretlendirilmez.
 import { json, secenekler, oturum, sha256, CORS } from '../../lib/hesap-ortak.js';
 import { sesAyari, sesUret } from '../../lib/ses-saglayici.js';
+import { VIDEO_CUMLELERI } from '../../public/app/js/video-metinleri.js';
 
 const EN_UZUN = 400;
 const GUNLUK_KARAKTER = 3000;  // aile başına günde yeni üretilecek en fazla karakter
@@ -35,11 +37,13 @@ export async function onRequestGet({ request, env, waitUntil }) {
     if (onbellek && waitUntil) waitUntil(onbellek.put(onbellekAnahtari, yanit.clone()));
     return yanit;
   }
+  if (!VIDEO_CUMLELERI.has(metin)) return json({ hata: 'ElevenLabs yalnızca video anlatımı için kullanılır.' }, 403);
   if (!ayar.anahtar) return json({ hata: 'ElevenLabs anahtarı yok.' }, 503);
   if (await krediBitti(env)) return json({ hata: 'Ses kredisi bitti.' }, 429);
-  const o = env.BILSKOC_KV ? await oturum(request, env) : null;
-  if (!o) return json({ hata: 'Giriş gerekli.' }, 401);
-  const kotaAnahtari = `seskota:${o.kullanici}:${new Date().toISOString().slice(0, 10)}`;
+  if (!env.BILSKOC_KV) return json({ hata: 'Ses bu sunucuda kapalı.' }, 503);
+  // Video cümleleri sabit ve az (~1.900 karakter): videoyu ilk izleyen kişide (girişsiz de) bir kez üretilir
+  const o = await oturum(request, env).catch(() => null);
+  const kotaAnahtari = `seskota:${o ? o.kullanici : 'misafir'}:${new Date().toISOString().slice(0, 10)}`;
   const kullanilan = Number(await env.BILSKOC_KV.get(kotaAnahtari)) || 0;
   if (kullanilan + metin.length > GUNLUK_KARAKTER) return json({ hata: 'Bugünlük ses hakkı doldu.' }, 429);
   const ayAnahtari = `seskota:ay:${ay()}`;

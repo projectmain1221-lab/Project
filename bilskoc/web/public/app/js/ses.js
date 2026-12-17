@@ -6,6 +6,9 @@
 import { yukle } from './depo.js';
 import { HAZIR_SESLER } from './ses-hazir.js';
 import { apiAdresi, oturumJetonu } from './hesap.js';
+import { temizle, cumleler, VIDEO_CUMLELERI } from './video-metinleri.js';
+
+export { temizle, cumleler };
 
 const android = () => window.BilskocAndroid;
 let turkceSes = null;
@@ -20,17 +23,6 @@ if ('speechSynthesis' in window) {
   sesSec();
   speechSynthesis.onvoiceschanged = sesSec;
 }
-
-// Emojileri ve işaretleri okumadan temizle
-export function temizle(metin) {
-  return String(metin)
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ')
-    .replace(/→/g, ', ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-export const cumleler = (t) => temizle(t).split(/(?<=[.!?…])\s+/).map((c) => c.trim()).filter(Boolean);
 
 // ---------------- ElevenLabs sesleri ----------------
 const medyaAdresi = (yol) => apiAdresi('x').replace(/\/api\/x$/, '/medya/') + yol;
@@ -48,18 +40,17 @@ sesDurumunuYenile();
 
 const ONBELLEK = 'bilskoc-ses-v1';
 const bellek = new Map(); // cümle → Promise<blob URL>
-function kaynak(c) {
+// ElevenLabs yalnızca video anlatımında kullanılır (video = true ve cümle video metinlerinde)
+function kaynak(c, video) {
   if (HAZIR_SESLER[c]) return { url: medyaAdresi(`ses/${HAZIR_SESLER[c]}.mp3`), yetki: false };
-  // Rakam içeren cümleler (soru metinleri) her seferinde değişir; kredi harcamasın diye onları cihaz sesi okur.
-  // Daha önce üretilmiş sesler girişsiz de gelir; yeni ses üretmek için giriş gerekir.
-  if (sunucuSesi && !/\d/.test(c) && c.length <= 400) return { url: apiAdresi('ses') + '?m=' + encodeURIComponent(c), yetki: true };
+  if (video && sunucuSesi && VIDEO_CUMLELERI.has(c)) return { url: apiAdresi('ses') + '?m=' + encodeURIComponent(c), yetki: true };
   return null;
 }
-const elevenOkuyabilirMi = (parcalar) => parcalar.length > 0 && parcalar.every((c) => kaynak(c));
+const elevenOkuyabilirMi = (parcalar, video) => parcalar.length > 0 && parcalar.every((c) => kaynak(c, video));
 
-function sesIndir(c) {
+function sesIndir(c, video = true) {
   if (bellek.has(c)) return bellek.get(c);
-  const k = kaynak(c);
+  const k = kaynak(c, video);
   const s = (async () => {
     let yanit = null;
     const kutu = 'caches' in window ? await caches.open(ONBELLEK).catch(() => null) : null;
@@ -81,10 +72,10 @@ function sesIndir(c) {
 }
 
 // Bir metnin seslerini önceden indirir (ör. soru gösterilirken açıklamanın sesi)
-export function sesiHazirla(metin, zorla = false) {
+export function sesiHazirla(metin, zorla = false, video = false) {
   if ((!zorla && !yukle().ayarlar.ses) || !metin) return;
   const p = cumleler(metin);
-  if (elevenOkuyabilirMi(p)) p.forEach((c) => sesIndir(c).catch(() => {}));
+  if (elevenOkuyabilirMi(p, video)) p.forEach((c) => sesIndir(c, video).catch(() => {}));
 }
 
 let calan = null;  // şu an çalan Audio
@@ -135,14 +126,15 @@ function cihazSesi(t) {
 }
 
 // Metni baykuşun sesiyle okur; okuma bitince (ya da susturulunca) çözülen bir söz döner
-export function konus(metin, zorla = false) {
+// video = true: video anlatımı (ElevenLabs sesi); aksi hâlde her zaman cihazın Türkçe sesi
+export function konus(metin, zorla = false, video = false) {
   if (!zorla && !yukle().ayarlar.ses) return Promise.resolve();
   const t = temizle(metin);
   if (!t) return Promise.resolve();
   sustur();
   const no = ++okumaNo;
   const parcalar = cumleler(t);
-  if (elevenOkuyabilirMi(parcalar)) return elevenOku(parcalar, no).catch(() => {});
+  if (elevenOkuyabilirMi(parcalar, video)) return elevenOku(parcalar, no).catch(() => {});
   return cihazSesi(t);
 }
 

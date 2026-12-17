@@ -216,11 +216,11 @@ ekranKaydet('yonetici', async () => {
         <input type="password" id="aGroq" autocomplete="off" placeholder="Değiştirmek için yapıştırın">
         <label class="alan" for="aEleven">ElevenLabs API anahtarı — baykuşun sesi <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">(al)</a></label>
         <input type="password" id="aEleven" autocomplete="off" placeholder="Değiştirmek için yapıştırın">
-        <p class="kucuk soluk" style="margin:4px 0 0">Anahtar girilirse baykuş sakin bir kadın sesiyle (ElevenLabs “Perihan”) konuşur. Her cümle bir kez üretilip saklanır; rakam içeren soru cümlelerini kredi harcamamak için cihaz sesi okur. Kredi biterse uygulama kendiliğinden cihaz sesine geçer. Ücretsiz planda ayda 10.000 karakter vardır; site ayda en fazla 9.000 karakter harcar.</p>
+        <p class="kucuk soluk" style="margin:4px 0 0">ElevenLabs (sakin kadın sesi “Perihan”) <b>yalnızca iki videonun anlatımında</b> kullanılır: 30 cümle, toplam ~1.900 karakter, her cümle bir kez üretilip saklanır. Uygulamanın geri kalanını cihazın Türkçe sesi okur. Anahtar Cloudflare’de <code>ELEVENLABS_API_KEY</code> secret’ı olarak da girilebilir.</p>
         <p class="hata" role="alert" hidden></p>
         <button class="btn tam" type="submit">💾 Anahtarları dene ve kaydet</button>
       </form>
-      <button class="btn acik tam" id="aVideoSes" style="margin-top:8px">🎬 Video anlatımlarının seslerini hazırla (~1.900 karakter, bir kez)</button>
+      <button class="btn acik tam" id="aVideoSes" style="margin-top:8px">🎬 Video anlatımlarının seslerini şimdi hazırla (~1.900 karakter, bir kez)</button>
       <p class="kucuk soluk" id="aVideoDurum"></p></div>
     <div class="kart hesap-kart"><h3>💾 Otomatik yedekler</h3>
       <p class="kucuk soluk">Her gün bütün hesaplar ve ilerlemeler otomatik yedeklenir; son 30 günün yedeği saklanır. Ayrıca Cloudflare D1 “Time Travel” ile son 30 günün herhangi bir anına dönülebilir.</p>
@@ -232,7 +232,7 @@ ekranKaydet('yonetici', async () => {
     const b = e.currentTarget, d = document.getElementById('aVideoDurum');
     b.disabled = true;
     try {
-      const [{ VIDEOLAR }, { sesleriOnceUret }] = await Promise.all([import('./video-oynatici.js'), import('./ses.js')]);
+      const [{ VIDEOLAR }, { sesleriOnceUret }] = await Promise.all([import('./video-metinleri.js'), import('./ses.js')]);
       const metinler = Object.values(VIDEOLAR).flatMap((v) => v.sahneler.map((s) => s.metin));
       const r = await sesleriOnceUret(metinler, (t, n) => { d.textContent = `Hazırlanıyor: ${t}/${n}`; });
       d.textContent = r.tamam === r.toplam ? `✅ ${r.toplam} cümlenin sesi hazır.` : `⚠️ ${r.tamam}/${r.toplam} hazır. ${r.hata || ''}`;
