@@ -38,7 +38,8 @@ export function sesDurumunuYenile() {
 }
 sesDurumunuYenile();
 
-const ONBELLEK = 'bilskoc-ses-v1';
+let eskiSilindi = false;
+const ONBELLEK = 'bilskoc-ses-v2'; // v1'de boş kaydedilmiş sesler kalmış olabilir
 const bellek = new Map(); // cümle → Promise<blob URL>
 // ElevenLabs yalnızca video anlatımında kullanılır (video = true ve cümle video metinlerinde)
 function kaynak(c, video) {
@@ -53,6 +54,7 @@ function sesIndir(c, video = true) {
   const k = kaynak(c, video);
   const s = (async () => {
     let yanit = null;
+    if ('caches' in window && !eskiSilindi) { eskiSilindi = true; caches.delete('bilskoc-ses-v1').catch(() => {}); }
     const kutu = 'caches' in window ? await caches.open(ONBELLEK).catch(() => null) : null;
     const anahtar = k.yetki ? apiAdresi('ses') + '?m=' + encodeURIComponent(c) : k.url;
     if (kutu) yanit = await kutu.match(anahtar).catch(() => null);
@@ -64,7 +66,9 @@ function sesIndir(c, video = true) {
       if (kutu) await kutu.put(anahtar, c2.clone()).catch(() => {});
       yanit = c2;
     }
-    return URL.createObjectURL(await yanit.blob());
+    const blob = await yanit.blob();
+    if (blob.size < 500) { if (kutu) kutu.delete(anahtar).catch(() => {}); throw new Error('boş ses'); } // boş ses: cihaz sesiyle oku
+    return URL.createObjectURL(blob);
   })();
   s.catch(() => bellek.delete(c));
   bellek.set(c, s);
