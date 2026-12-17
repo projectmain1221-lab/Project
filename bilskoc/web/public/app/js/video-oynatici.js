@@ -31,6 +31,7 @@ const STIL = `
 .vo-altyazi { position: absolute; left: 3%; right: 3%; bottom: 4%; min-height: 14%; display: flex; align-items: center; justify-content: center; text-align: center;
   background: rgba(20, 12, 60, .72); border-radius: 2cqw; padding: .5em 1em; font-weight: 700; font-size: 3.1cqw; line-height: 1.3; }
 .vo-buyuk { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20,12,60,.35); border: 0; color: #fff; cursor: pointer; }
+.vo-buyuk[hidden] { display: none; }
 .vo-buyuk span { width: 18%; aspect-ratio: 1; border-radius: 50%; background: #ffca28; color: #3e2723; display: grid; place-items: center; font-size: 6cqw; box-shadow: 0 .8cqw 0 #c79a00; }
 .vo-denetim { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .vo-denetim button { border: 0; border-radius: 12px; background: #ede7f6; color: var(--vm); font-weight: 800; padding: 8px 12px; cursor: pointer; font-size: 16px; }
