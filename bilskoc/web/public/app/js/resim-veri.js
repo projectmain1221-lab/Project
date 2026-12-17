@@ -94,3 +94,23 @@ export function rastgeleGorev(tur) {
   const t = sec(HAYAL_TEMALARI);
   return { tur: 'hayal', baslik: t, tema: t, ipucu: sec(IPUCLARI) };
 }
+
+// Resim provası: bireysel değerlendirmedeki gibi, hikâye anlatan ve hayal gücü isteyen konular (35 dakika)
+export const PROVA_TEMALARI = [
+  { tema: 'Kocaman bir kuşun sırtında şehrin üstünde uçuyorsun. Aşağıda neler görüyorsun?', ipucu: 'Kuş ve sen önde büyük; şehir aşağıda küçük. Gökyüzünü de boya.' },
+  { tema: 'Bir gün okulun bahçesinde dev bir yumurta buldunuz. İçinden ne çıktı ve herkes ne yaptı?', ipucu: 'Çocukların şaşkın yüzlerini ve hareketlerini çiz.' },
+  { tema: 'Denizin dibinde kayıp bir hazine arayan dalgıçlar', ipucu: 'Balıklar, yosunlar, taşlar… Ön tarafa büyük, arkaya küçük şeyler koy.' },
+  { tema: 'Yağmur yerine şeker yağan bir gün', ipucu: 'İnsanlar ne yapıyor? Şemsiyeler, sepetler, kovalar…' },
+  { tema: 'Oyuncakların gece canlandığı bir oda', ipucu: 'Oyuncaklar ne yapıyor? Odada ışık nereden geliyor?' },
+  { tema: 'Mahallende düzenlenen büyük bir şenlik', ipucu: 'Bayraklar, tezgâhlar, müzik yapanlar, koşan çocuklar…' },
+  { tema: 'Bir orman yangınını söndürmeye yardım eden hayvanlar', ipucu: 'Hayvanlar birlikte çalışıyor: hareketlerini göster.' },
+  { tema: 'Gelecekte bir tatil: uzayda bir otelde ailece bir gün', ipucu: 'Pencerede gezegenler, odada garip makineler…' },
+  { tema: 'Dev bir karpuzun içinde yaşayan küçük insanlar', ipucu: 'Karpuzun içini ev gibi düşün: odalar, merdivenler, kapılar.' },
+  { tema: 'Bir kutup ayısı yolunu kaybedip senin şehrine geldi', ipucu: 'Şehirdeki insanlar ne yapıyor? Ayı nasıl hissediyor?' },
+  { tema: 'Hayalindeki icat: herkesin hayatını kolaylaştıran bir makine', ipucu: 'Makinenin parçalarını ve onu kullanan insanları çiz.' },
+  { tema: 'Rüzgârlı bir günde uçurtma yarışması', ipucu: 'Uçurtmalar farklı yükseklikte; rüzgârı ağaçların eğilmesiyle göster.' },
+];
+export function provaGorevi() {
+  const t = PROVA_TEMALARI[Math.floor(Math.random() * PROVA_TEMALARI.length)];
+  return { tur: 'hayal', tema: t.tema, ipucu: t.ipucu, prova: true };
+}

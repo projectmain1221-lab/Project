@@ -279,3 +279,54 @@ body { padding-bottom: 28px; }
 .anahtar-durum { padding-left: 4px; list-style: none; margin: 8px 0; }
 .anahtar-durum li { margin: 4px 0; }
 #yzAnlatim .koc { margin-top: 10px; }
+
+/* ---- Mola / süre sınırı perdesi ---- */
+.perde { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px;
+  background: rgba(31, 22, 70, .82); backdrop-filter: blur(4px); animation: belir .25s ease; }
+.perde-kutu { background: var(--kart); border-radius: 26px; padding: 24px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.perde-kutu .maskot { width: 120px; margin: 0 auto 8px; }
+.perde-kutu .maskot svg { width: 100%; height: auto; display: block; }
+.perde-kutu h2 { margin: 4px 0 8px; color: var(--mor); }
+.perde-kutu .btn { margin-top: 10px; }
+@keyframes belir { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- Sınav provası (tam ekran, sade) ---- */
+body.prova-modu #ust, body.prova-modu #geriBtn, body.prova-modu .imza { display: none !important; }
+body.prova-modu #ekran { max-width: 900px; }
+.sure-cubugu { height: 8px; border-radius: 8px; background: var(--mor-acik); overflow: hidden; margin: 6px 0 12px; }
+.sure-cubugu > div { height: 100%; width: 100%; background: linear-gradient(90deg, #43a047, #7cb342); transition: width .2s linear; }
+.sure-cubugu > div.az { background: linear-gradient(90deg, var(--kirmizi), #ef6c00); }
+.prova-cik { border: none; background: var(--kirmizi-acik); color: var(--kirmizi); border-radius: 50%; width: 38px; height: 38px; font-weight: 900; margin-left: 6px; }
+
+/* ---- Hata defteri rozeti ---- */
+.rozet-sayi { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; margin-left: 4px;
+  border-radius: 12px; background: var(--kirmizi); color: #fff; font-size: 14px; font-weight: 900; }
+
+/* ---- Birden fazla çocuk ---- */
+.cocuk-secici { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.cocuk-secici button { border: 2px solid var(--cizgi); background: var(--kart); border-radius: 999px; padding: 8px 14px; font-weight: 800; }
+.cocuk-secici button.secili { border-color: var(--mor); background: var(--mor); color: #fff; }
+.cocuk-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+
+/* ---- Günlük rapor ---- */
+.rapor-kart { border-left: 6px solid var(--sari); }
+ul.rapor { list-style: none; padding: 0; margin: 10px 0; }
+ul.rapor li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--cizgi); }
+ul.rapor li:last-child { border-bottom: none; }
+ul.rapor li span { flex: none; width: 28px; text-align: center; }
+
+/* ---- Veli ayarları ızgarası ---- */
+.ayar-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
+.ayar-izgara label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 15px; }
+.ayar-izgara select, .ayar-izgara input { font: inherit; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--cizgi); background: #fff; }
+
+/* ---- Sözlü prova mikrofonu ---- */
+.mikrofon { font-size: 22px; }
+.mikrofon.kayitta { background: var(--kirmizi); color: #fff; box-shadow: 0 4px 0 #8e0000; animation: nabiz 1.2s infinite; }
+@keyframes nabiz { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+/* ---- Resim galerisi ---- */
+details.galeri summary { cursor: pointer; font-weight: 800; padding: 6px 0; }
+.galeri-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.galeri-izgara figure { margin: 0; background: var(--zemin); border-radius: 12px; padding: 6px; font-size: 13px; text-align: center; }
+.galeri-izgara img { width: 100%; border-radius: 8px; display: block; background: #fff; }

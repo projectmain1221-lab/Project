@@ -1,9 +1,15 @@
 // Bilskoç — ana modül: ekranlar (kurulum, ana sayfa, soru oturumu, sonuç, serbest çalışma, plan, veli)
-import { $ekran, ekranKaydet, git, kocBalonu, kocGuncelle, zamanlayici, kacis, konfeti, yildizGuncelle } from './arayuz.js';
+import { $ekran, ekranKaydet, ekranDinle, git, kocBalonu, kocGuncelle, zamanlayici, kacis, konfeti, yildizGuncelle } from './arayuz.js';
 import { yukle, kaydet, gunKaydi, bugunAnahtari, sifirla, disaAktar, iceAktar } from './depo.js';
-import { TURLER, KATEGORILER, soruUret } from './sorular.js';
+import { TURLER, KATEGORILER } from './sorular.js';
+import * as tekrar from './tekrar.js';
+import { mesgulAyarla, ekranDenetle, hatirlatmaUygula, sureDolduMu, bugunkuKullanim, gunlukSinir } from './sure.js';
+import { gunlukRapor, raporuPaylas, ardArdaGun } from './rapor.js';
+import { resimGalerisiHTML } from './resim.js';
+import './sozlu.js';
+import './video.js';
 import { HARFLER, sec, karistir } from './yardimci.js';
-import { konus, sustur, efekt } from './ses.js';
+import { konus, sustur, efekt, sesiHazirla } from './ses.js';
 import * as koc from './koc.js';
 import { gunPlani, takvim, guzelTarih, gunFarki, tarihEkle, SINAV_GUNU_IPUCLARI } from './plan.js';
 import { maskotSVG } from './maskot.js';
@@ -12,7 +18,7 @@ import './resim.js';
 import './etkinlik.js';
 import {
   hesap, cikisYap, esitle, sonEsitleme, veliCihaziMi, cocukCihaziMi, veliYetkisiVar, yoneticiMi, veliAyarKaydet,
-  uzaktanSifirla, cocugaVer, yoneticiyeDon, veliOturumunuKapat, yenilemeIste,
+  uzaktanSifirla, cocugaVer, yoneticiyeDon, veliOturumunuKapat, yenilemeIste, cocuklar, seciliCocuk, cocukSec, cocukEkle, cocukSil,
 } from './hesap.js';
 import { eslemeyiBaslat } from './hesap-ekran.js';
 
@@ -59,17 +65,10 @@ function seriHTML() {
   for (let i = 6; i >= 0; i--) {
     const t = tarihEkle(bugun, -i);
     const g = v.gunler[t];
-    const var_ = g && (g.soru > 0 || g.resim);
+    const var_ = g && (g.soru > 0 || g.resim || g.etkinlik || g.sozlu);
     h += `<span class="${var_ ? 'var' : ''} ${i === 0 ? 'bugun' : ''}" title="${t}">${Number(t.slice(8))}</span>`;
   }
   return h;
-}
-function ardArdaGun() {
-  const v = yukle();
-  let n = 0, t = bugunAnahtari();
-  if (!(v.gunler[t] && (v.gunler[t].soru || v.gunler[t].resim))) t = tarihEkle(t, -1);
-  while (v.gunler[t] && (v.gunler[t].soru || v.gunler[t].resim)) { n++; t = tarihEkle(t, -1); }
-  return n;
 }
 
 ekranKaydet('ana', () => {
@@ -93,7 +92,7 @@ ekranKaydet('ana', () => {
         : '<div class="gun">🏅</div><div><b>Grup taraması bitti</b><br><span class="kucuk">Bireysel değerlendirmeye hazırlanıyoruz.</span></div>';
   $ekran.innerHTML = `
     ${kocBalonu(mesaj, yapilan === hepsi && hepsi ? 'mutlu' : 'normal')}
-    <div class="kart geri-sayim">${kalanMetni}<div style="margin-left:auto;text-align:right"><b>🔥 ${ardArda} gün</b><br><span class="kucuk">ara vermeden</span></div></div>
+    <div class="kart geri-sayim">${kalanMetni}<div style="margin-left:auto;text-align:right"><b>🔥 ${ardArda} gün</b><br><span class="kucuk">${ardArda >= 3 ? 'serin devam ediyor!' : 'ara vermeden'}</span></div></div>
     <div class="kart">
       <div class="satir" style="justify-content:space-between"><h2>Bugünün görevleri</h2><span class="rozet" style="background:var(--mor-acik);color:var(--mor)">${yapilan}/${hepsi}</span></div>
       <div class="gorevler">${plan.gorevler.map((x) => `
@@ -108,9 +107,12 @@ ekranKaydet('ana', () => {
       <button data-git="resim"><span>🎨</span>Resim Atölyesi</button>
       <button data-git="etkinlikler"><span>🎲</span>Zekâ Oyunları</button>
       <button data-git="denemeSec"><span>📝</span>Deneme Sınavı</button>
+      <button data-git="hataDefteri"><span>🔁</span>Hata Defterim${tekrar.bekleyenler().length ? ` <b class="rozet-sayi">${tekrar.bekleyenler().length}</b>` : ''}</button>
+      <button data-git="sozlu"><span>🗣️</span>Sözlü Prova</button>
       <button data-git="plan"><span>📅</span>Çalışma Planı</button>
       <button data-git="ilerleme"><span>🏆</span>İlerlemem</button>
       <button data-git="veliKapi"><span>👪</span>Veli</button>
+      <button data-git="video"><span>🎬</span>Nasıl kullanılır?</button>
     </div>
     <div class="kart" style="margin-top:14px"><h3>Son 7 gün</h3><div class="seri">${seriHTML()}</div></div>
     ${hesap() ? '' : '<button class="hesap-serit" id="hesapSerit">☁️ İlerleme yalnızca bu cihazda. <b>Veli girişi / Çocuk girişi / Hesap aç</b></button>'}`;
@@ -127,7 +129,43 @@ function gorevBaslat(x) {
   else if (x.tip === 'resim') git('resim', { gorev: x.ayar, dakika: x.ayar.dakika, gorevId: x.id });
   else if (x.tip === 'bilgi') git('bilgi', { gorevId: x.id });
   else if (x.tip === 'oyun') git('etkinlik', { id: x.ayar.id, gorevId: x.id });
+  else if (x.tip === 'tekrar') git('oturum', { mod: 'tekrar', adet: x.ayar.adet, gorevId: x.id, baslik: x.ad });
+  else if (x.tip === 'sozlu') git('sozlu', { gorevId: x.id });
+  else if (x.tip === 'resimProva') git('resimProva', { gorevId: x.id });
 }
+
+// ---------------- Sınav provası modu (tam ekran, üst çubuk gizli) ----------------
+function provaModu(acik) {
+  document.body.classList.toggle('prova-modu', acik);
+  try {
+    if (acik && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    if (!acik && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } catch { /* tam ekran desteklenmiyor */ }
+  const a = android();
+  if (a && a.tamEkran) try { a.tamEkran(acik); } catch { /* eski sürüm */ }
+}
+ekranDinle((ad) => { if (ad !== 'oturum' && document.body.classList.contains('prova-modu')) provaModu(false); });
+
+// ---------------- Hata defteri ----------------
+ekranKaydet('hataDefteri', () => {
+  const d = tekrar.defter();
+  const bekleyen = tekrar.bekleyenler();
+  const v = yukle();
+  const m = !d.length ? 'Hata defterin boş! Yanlış yaptığın sorular buraya yazılır ve birkaç gün sonra yeniden sorulur.'
+    : bekleyen.length ? `Hata defterinde ${d.length} soru var. Bugün ${bekleyen.length} tanesini tekrar etme zamanı!`
+      : `Hata defterinde ${d.length} soru var. Bugün tekrar edilecek soru yok; sıradakiler birkaç gün sonra.`;
+  const gruplar = {};
+  d.forEach((k) => { gruplar[k.tur] = (gruplar[k.tur] || 0) + 1; });
+  $ekran.innerHTML = `
+    ${kocBalonu(m, bekleyen.length ? 'normal' : 'mutlu')}
+    ${bekleyen.length ? `<button class="btn sari tam" id="tekrarBasla" style="margin-bottom:14px">🔁 ${Math.min(bekleyen.length, 12)} soruyu tekrar et</button>` : ''}
+    <div class="kart"><h3>Nasıl çalışır?</h3><p class="kucuk">Yanlış yaptığın her soru deftere yazılır ve <b>1, 3 ve 7 gün sonra</b> yeniden sorulur. Üçünde de doğru yaparsan öğrenilmiş sayılır ve defterden çıkar. 🌟 Şimdiye kadar öğrenilen: <b>${v.ogrenilen || 0}</b></p></div>
+    ${d.length ? `<div class="kart"><h3>Defterdeki sorular</h3><div class="cubuk-liste">${Object.entries(gruplar).sort((a, b) => b[1] - a[1]).map(([t, n]) => cubuk(TURLER[t].ad, n / d.length, '#ef6c00', String(n))).join('')}</div>
+      <table class="tablo" style="margin-top:10px"><tr><th>Tür</th><th>Aşama</th><th>Sıradaki</th></tr>${d.slice().sort((a, b) => (a.sonraki < b.sonraki ? -1 : 1)).slice(0, 30).map((k) => `<tr><td>${TURLER[k.tur].simge} ${kacis(TURLER[k.tur].ad)}</td><td>${'●'.repeat(k.asama)}${'○'.repeat(3 - k.asama)}</td><td>${k.sonraki <= bugunAnahtari() ? '<b>bugün</b>' : guzelTarih(k.sonraki).split(' ').slice(0, 2).join(' ')}</td></tr>`).join('')}</table></div>` : ''}`;
+  konus(m);
+  const b = document.getElementById('tekrarBasla');
+  if (b) b.onclick = () => git('oturum', { mod: 'tekrar', adet: 12, baslik: 'Hata Defteri', gorevId: gunPlani().gorevler.some((g) => g.id === 'tekrar') ? 'tekrar' : null });
+});
 
 // ---------------- Soru oturumu ----------------
 const DENEME_DAGILIM = { analoji: 3, oruntu: 3, matris: 3, farkli: 2, ayna: 2, dondurme: 2, kup: 2, sekilsay: 1, katlama: 2, parca: 2, sayisal: 3, sozel: 2, hafiza: 1, dikkat: 1, aynisi: 1, golge: 2, iliski: 2, renkKelime: 1 };
@@ -144,32 +182,38 @@ function denemeListesi(adet) {
 let oturum = null;
 ekranKaydet('oturum', (p) => {
   const havuz = p.havuz === 'hepsi' || !p.havuz ? Object.keys(TURLER) : p.havuz;
+  const tekrarListesi = p.mod === 'tekrar' ? tekrar.bekleyenler().slice(0, p.adet || 12) : null;
   oturum = {
     ...p, havuz, i: 0, sonuclar: [], seri: 0, baslangic: Date.now(),
     liste: p.mod === 'deneme' ? denemeListesi(p.adet) : null,
+    tekrarListesi,
+    adet: tekrarListesi ? tekrarListesi.length : p.adet,
     soruSuresi: p.mod === 'deneme' ? 50 : null,
   };
+  if (p.mod === 'tekrar' && !oturum.adet) return git('hataDefteri');
   if (p.mod === 'deneme') denemeGiris(); else soruGoster();
 });
 
 function denemeGiris() {
-  const m = `Deneme sınavına hoş geldin! ${oturum.adet} soru var. Her soru için 50 saniyen olacak. Sorular sesli okunacak, dikkatle dinle. Cevabını seçince otomatik olarak sonraki soruya geçeceğiz. Hazır olduğunda başla düğmesine bas.`;
-  $ekran.innerHTML = `${kocBalonu(m)}<div class="kart"><ul class="ipucu-liste">
-    <li>Sessiz bir yerde otur, mümkünse kulaklık tak.</li><li>Her soruda süre sayacı var; süre biterse soru boş sayılır.</li>
-    <li>Bilmediğin soruda takılma, en mantıklı olanı seç.</li><li>Sınav bitince yanlışlarına birlikte bakacağız.</li></ul>
+  const m = `Sınav provasına hoş geldin! Gerçek sınavdaki gibi tablette, tam ekranda çalışacağız. ${oturum.adet} soru var ve her soru için 50 saniyen olacak. Sorular sesli okunacak, dikkatle dinle. Cevabını seçince sonraki soruya geçilir ve geri dönülmez. Hazır olduğunda başla düğmesine bas.`;
+  $ekran.innerHTML = `${kocBalonu(m)}<div class="kart"><h3>📝 Sınav provası kuralları</h3><ul class="ipucu-liste">
+    <li>Sessiz bir yerde otur, mümkünse kulaklık tak.</li><li>Ekran tam ekran olur; üstteki süre çubuğu azalır. Süre biterse soru boş sayılır.</li>
+    <li>Bir soruyu geçince geri dönemezsin; bu yüzden acele etme ama takılıp da kalma.</li>
+    <li>Bilmediğin soruda en mantıklı olanı seç.</li><li>Sınav bitince yanlışlarına birlikte bakacağız.</li></ul>
     <button class="btn sari tam" id="basla">▶️ Başla</button></div>`;
   konus(m);
-  document.getElementById('basla').onclick = () => { oturum.baslangic = Date.now(); soruGoster(); };
+  document.getElementById('basla').onclick = () => { provaModu(true); oturum.baslangic = Date.now(); soruGoster(); };
 }
 
 function soruGoster() {
   const o = oturum;
   if (o.i >= o.adet) return oturumBitir();
   let q;
-  if (o.mod === 'deneme') q = soruUret(o.liste[o.i].tur, o.liste[o.i].seviye);
+  if (o.mod === 'deneme') q = tekrar.tohumluUret(o.liste[o.i].tur, o.liste[o.i].seviye);
+  else if (o.mod === 'tekrar') q = tekrar.tekrarSorusu(o.tekrarListesi[o.i]);
   else {
     const tur = koc.turSec(o.havuz);
-    q = soruUret(tur, o.kolay ? Math.max(1, koc.seviyeAl(tur) - 1) : koc.seviyeAl(tur));
+    q = tekrar.tohumluUret(tur, o.kolay ? Math.max(1, koc.seviyeAl(tur) - 1) : koc.seviyeAl(tur));
   }
   o.soru = q;
   if (q.ezber) return ezberGoster(q);
@@ -179,7 +223,9 @@ function soruGoster() {
 function ustBilgi(q) {
   const o = oturum;
   return `<div class="soru-ust"><span>${TURLER[q.tur].simge} ${kacis(TURLER[q.tur].ad)}</span><span>· Soru ${o.i + 1}/${o.adet}</span>
-    ${o.mod === 'deneme' ? `<span class="sure" id="sure">⏱️ ${o.soruSuresi}</span>` : `<span class="sure">Seviye ${q.seviye}</span>`}</div>
+    ${o.mod === 'deneme' ? `<span class="sure" id="sure">⏱️ ${o.soruSuresi}</span><button class="prova-cik" id="provaCik" aria-label="Sınavdan çık">✖</button>`
+      : o.mod === 'tekrar' ? `<span class="sure">🔁 Tekrar ${q.tekrarAsama + 1}/3</span>` : `<span class="sure">Seviye ${q.seviye}</span>`}</div>
+    ${o.mod === 'deneme' ? '<div class="sure-cubugu"><div id="sureCubugu"></div></div>' : ''}
     <div class="ilerleme"><div style="width:${(o.i / o.adet) * 100}%"></div></div>`;
 }
 
@@ -208,16 +254,28 @@ function soruCiz(q) {
   o.soruBaslangic = Date.now();
   o.cevaplandi = false;
   if (yukle().ayarlar.otomatikOku) konus(q.soru);
+  sesiHazirla(q.aciklama);
   $ekran.querySelectorAll('.secenek').forEach((b) => b.onclick = () => cevapla(Number(b.dataset.i)));
   if (o.mod === 'deneme') {
+    mesgulAyarla(true);
+    const pc = document.getElementById('provaCik');
+    if (pc) pc.onclick = () => { if (confirm('Sınav provasından çıkılsın mı? Bu deneme kaydedilmez.')) { provaModu(false); git('ana'); } };
+    const bas = Date.now(), toplam = o.soruSuresi * 1000;
     let kalan = o.soruSuresi;
+    const cubuk = document.getElementById('sureCubugu');
     const id = zamanlayici(() => {
       if (o.cevaplandi || o.soru !== q) return clearInterval(id);
-      kalan -= 1;
-      const el = document.getElementById('sure');
-      if (el) { el.textContent = `⏱️ ${kalan}`; el.classList.toggle('az', kalan <= 10); }
+      const gecen = Date.now() - bas;
+      if (cubuk) { const oran = Math.max(0, 1 - gecen / toplam); cubuk.style.width = `${oran * 100}%`; cubuk.classList.toggle('az', oran < 0.2); }
+      const yeni = Math.max(0, Math.ceil((toplam - gecen) / 1000));
+      if (yeni !== kalan) {
+        kalan = yeni;
+        const el = document.getElementById('sure');
+        if (el) { el.textContent = `⏱️ ${kalan}`; el.classList.toggle('az', kalan <= 10); }
+        if (kalan === 10) efekt('tik');
+      }
       if (kalan <= 0) { clearInterval(id); cevapla(-1); }
-    }, 1000, true);
+    }, 200, true);
   }
 }
 
@@ -228,7 +286,8 @@ function cevapla(i) {
   sustur();
   const saniye = Math.round((Date.now() - o.soruBaslangic) / 1000);
   const dogru = i === q.dogru;
-  const { seviyeDegisti } = koc.yanitKaydet(q.tur, dogru, saniye, o.mod !== 'deneme');
+  const tekrarSonucu = tekrar.cevapIsle(q, dogru);
+  const { seviyeDegisti } = koc.yanitKaydet(q.tur, dogru, saniye, o.mod === 'alistirma');
   o.sonuclar.push({ tur: q.tur, seviye: q.seviye, dogru, bos: i < 0, saniye, soru: q, secilen: i });
   yildizGuncelle();
   if (o.mod === 'deneme') {
@@ -249,9 +308,13 @@ function cevapla(i) {
     const s = koc.seriMesaji(o.seri);
     if (s) { mesaj += ' ' + s; konfeti(); }
     if (seviyeDegisti === 'yukari') mesaj += ` ${TURLER[q.tur].ad} sorularında bir üst seviyeye geçtin! 🎉`;
+    if (tekrarSonucu === 'ogrenildi') mesaj += ' Bu soruyu artık öğrendin, hata defterinden çıktı! 🌟';
+    else if (tekrarSonucu === 'ilerledi') mesaj += ' Bu soruyu birkaç gün sonra bir kez daha soracağım.';
   } else {
     mesaj = `${koc.teselli()} ${q.aciklama}`;
     if (seviyeDegisti === 'asagi') mesaj += ' Bu türde biraz daha kolay sorularla pekiştirelim.';
+    if (tekrarSonucu === 'eklendi') mesaj += ' Bu soruyu hata defterine yazdım, yarın yeniden soracağım.';
+    else if (tekrarSonucu === 'basa') mesaj += ' Bu soruya yarın yeniden bakacağız.';
   }
   const gb = document.getElementById('geriBildirim');
   gb.innerHTML = `<div class="geri-bildirim ${dogru ? 'iyi' : 'kotu'}">
@@ -286,6 +349,8 @@ function cevapla(i) {
 
 function oturumBitir() {
   const o = oturum, v = yukle();
+  provaModu(false);
+  mesgulAyarla(false);
   const dogru = o.sonuclar.filter((s) => s.dogru).length;
   const toplam = o.sonuclar.length;
   const g = gunKaydi();
@@ -316,7 +381,7 @@ function oturumBitir() {
   if (oran >= 0.6) konfeti();
   konus(yorum);
   document.getElementById('anaya').onclick = () => git('ana');
-  document.getElementById('tekrar').onclick = () => git('oturum', { mod: o.mod, adet: o.adet, havuz: o.havuz, baslik: o.baslik });
+  document.getElementById('tekrar').onclick = () => (o.mod === 'tekrar' ? git('hataDefteri') : git('oturum', { mod: o.mod, adet: o.adet, havuz: o.havuz, baslik: o.baslik }));
   const yb = document.getElementById('yanlisGoster');
   if (yb) yb.onclick = () => {
     yb.remove();
@@ -467,7 +532,15 @@ ekranKaydet('veli', async (p = {}) => {
   const gunler = Object.entries(v.gunler).sort().slice(-14);
   const enCok = Math.max(1, ...gunler.map(([, g]) => g.saniye));
   const surum = (android() && android().surum && android().surum()) || window.BILSKOC_SURUM;
+  const liste = veliCihazi ? cocuklar() : [];
+  const rapor = gunlukRapor();
+  const kullanim = Math.round(bugunkuKullanim() / 60);
   $ekran.innerHTML = `
+    ${veliCihazi || veliYetkisiVar() ? `<div class="cocuk-secici">${liste.length > 1 ? liste.map((c, i) => `<button class="${c.kimlik === seciliCocuk() ? 'secili' : ''}" data-cocuk="${kacis(c.kimlik)}">${['🦊', '🐼', '🦁', '🐸', '🐵', '🐧'][i % 6]} ${kacis(c.ad || 'Çocuk ' + (i + 1))}</button>`).join('') : ''}
+      ${veliCihazi ? '<button class="acik" id="cocukEkleBtn">➕ Çocuk ekle</button>' : ''}</div>` : ''}
+    <div class="kart rapor-kart"><div class="satir" style="justify-content:space-between"><h2 style="margin:0">📋 Bugünün raporu</h2><button class="btn kucuk-btn" id="raporPaylas">📤 Paylaş</button></div>
+      <ul class="rapor">${rapor.satirlar.map(([sm, m]) => `<li><span>${sm}</span>${kacis(m)}</li>`).join('')}</ul>
+      <details><summary class="kucuk">Önceki günlerin raporu</summary><div class="satir" style="margin-top:6px">${[1, 2, 3, 4, 5, 6].map((n) => { const t = tarihEkle(bugunAnahtari(), -n); return `<button class="btn acik kucuk-btn" data-rapor="${t}">${guzelTarih(t).split(' ').slice(0, 2).join(' ')}</button>`; }).join('')}</div><div id="eskiRapor"></div></details></div>
     <div class="kart"><h2>👪 Veli paneli${v.profil.ad ? ` · ${kacis(v.profil.ad)}` : ''}</h2>
       <p class="soluk kucuk">Bilskoç ${kacis(surum)} · ${hesap() ? (veliCihazi ? 'Çocuğun ilerlemesi sunucudan gösteriliyor.' : 'İlerleme hesaba kaydediliyor.') : 'Veriler yalnızca bu cihazda tutulur.'} · ⭐ ${v.yildiz || 0}</p>
       <h3>Son 14 gün (dakika)</h3>
@@ -477,6 +550,9 @@ ekranKaydet('veli', async (p = {}) => {
     <div class="kart"><h3>Soru türlerine göre</h3><table class="tablo"><tr><th>Tür</th><th>Çözülen</th><th>Doğru</th><th>Seviye</th></tr>
       ${Object.entries(TURLER).map(([id, t]) => { const b = koc.beceri(id); return `<tr><td>${t.simge} ${kacis(t.ad)}</td><td>${b.n}</td><td>${b.n ? '%' + Math.round((b.d / b.n) * 100) : '–'}</td><td>${b.seviye}/3</td></tr>`; }).join('')}
     </table><p class="kucuk soluk">Koç, %80'in üzerinde başarı görünce seviyeyi yükseltir; zorlandığı türlere daha sık soru verir.</p></div>
+    <div class="kart"><h3>🎨 Resim galerisi</h3>${resimGalerisiHTML(v.resimler, 12)}</div>
+    ${(v.sozlu || []).length ? `<div class="kart"><h3>🗣️ Sözlü cevaplar</h3><ul class="ipucu-liste">${v.sozlu.slice(-6).reverse().map((x) => `<li><b>${kacis(x.soru)}</b>${x.dokum ? `<br><span class="kucuk">“${kacis(x.dokum)}”</span>` : ''}${x.yz ? `<br><span class="kucuk soluk">🦉 ${kacis(x.yz)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+    <div class="kart"><h3>🔁 Hata defteri</h3><p class="kucuk">Defterde <b>${tekrar.defter().length}</b> soru var, bugün tekrar edilecek: <b>${tekrar.bekleyenler().length}</b>. Tekrarla öğrenilen: <b>${v.ogrenilen || 0}</b>. Yanlış yapılan sorular 1, 3 ve 7 gün sonra yeniden sorulur.</p></div>
     <div class="kart"><h3>Denemeler</h3>${v.denemeler.length ? `<table class="tablo"><tr><th>Tarih</th><th>Doğru</th><th>Boş</th><th>Süre</th></tr>${v.denemeler.slice(-8).reverse().map((d) => `<tr><td>${d.tarih}</td><td>${d.dogru}/${d.toplam}</td><td>${d.bos}</td><td>${Math.round(d.saniye / 60)} dk</td></tr>`).join('')}</table>` : '<p class="soluk">Henüz deneme yapılmadı.</p>'}</div>
     <div class="kart" id="yzAnaliz" hidden><h3>🤖 Yapay zekâ koçunun analizi</h3><p class="kucuk soluk">Çalışma özetini (ad ve resimler gönderilmeden) Gemini ve Groq'a ayrı ayrı gönderir; Gemini iki görüşü harmanlayıp önümüzdeki günler için öneri verir.</p>
       <button class="btn" id="analizBtn">Analiz iste</button><div id="analizMetin" class="yz-yorum" style="margin-top:10px" hidden></div></div>
@@ -488,6 +564,18 @@ ekranKaydet('veli', async (p = {}) => {
         <label><input type="checkbox" id="ses" ${v.ayarlar.ses ? 'checked' : ''}> Ses</label>
         <label><input type="checkbox" id="oku" ${v.ayarlar.otomatikOku ? 'checked' : ''}> Soruları otomatik oku</label>
       </div>
+      <h3 style="margin-top:16px">⏱️ Ekran süresi ve hatırlatma</h3>
+      <p class="kucuk soluk">Bugün kullanım: <b>${kullanim} dk</b>${gunlukSinir() ? ` / ${Math.round(gunlukSinir() / 60)} dk` : ''}.${sureDolduMu() ? ' <b>Bugünkü süre doldu.</b>' : ''}</p>
+      <div class="ayar-izgara">
+        <label class="alan" for="gunlukSure">Günlük en fazla süre</label>
+        <select id="gunlukSure">${[0, 30, 45, 60, 90, 120].map((d) => `<option value="${d}" ${(v.ayarlar.gunlukSure || 0) === d ? 'selected' : ''}>${d ? d + ' dakika' : 'Sınırsız'}</option>`).join('')}</select>
+        <label class="alan" for="molaAraligi">Mola hatırlatması</label>
+        <select id="molaAraligi">${[0, 15, 20, 30, 45].map((d) => `<option value="${d}" ${(v.ayarlar.molaAraligi ?? 20) === d ? 'selected' : ''}>${d ? `Her ${d} dakikada 2 dk mola` : 'Kapalı'}</option>`).join('')}</select>
+        <label class="alan" for="hatirlatma">Günlük çalışma hatırlatması (Android bildirimi)</label>
+        <input type="time" id="hatirlatma" value="${kacis(v.ayarlar.hatirlatma || '')}">
+      </div>
+      ${sureDolduMu() || (v.ayarlar.gunlukSure && kullanim >= v.ayarlar.gunlukSure - 5) ? '<button class="btn acik kucuk-btn" id="ekSure" style="margin-top:8px">➕ Bugün için 15 dakika ek süre ver</button>' : ''}
+      ${liste.length > 1 && seciliCocuk() !== liste[0].kimlik ? `<p style="margin-top:12px"><button class="btn acik kucuk-btn" id="cocukSilBtn" style="color:#c62828">🗑️ ${kacis(v.profil.ad || 'Bu çocuğu')} hesaptan sil</button></p>` : ''}
       <details style="margin-top:12px"><summary><b>Yapay zekâ koçu</b></summary>
         <p class="kucuk soluk">Resim yorumu, “başka türlü anlat” ve veli analizi için veli hesabıyla giriş gerekir. API anahtarlarını (Gemini, Groq) yönetici, yönetici panelinden girer.</p>
         <label class="alan" for="yzAdres">Sunucu adresi (boş = varsayılan)</label><input type="url" id="yzAdres" placeholder="https://bilskoc.pages.dev" value="${kacis(v.ayarlar.yzAdres)}">
@@ -511,6 +599,9 @@ ekranKaydet('veli', async (p = {}) => {
       alanlar: ['genel', ...(document.getElementById('resimAlan').checked ? ['resim'] : [])],
       ses: document.getElementById('ses').checked,
       otomatikOku: document.getElementById('oku').checked,
+      gunlukSure: Number(document.getElementById('gunlukSure').value),
+      molaAraligi: Number(document.getElementById('molaAraligi').value),
+      hatirlatma: document.getElementById('hatirlatma').value || '',
     };
     const yv = yukle();
     yv.ayarlar.yzAdres = document.getElementById('yzAdres').value.trim();
@@ -522,9 +613,10 @@ ekranKaydet('veli', async (p = {}) => {
       }
     } else {
       Object.assign(yv.profil, { ad: ayar.ad, sinavTarihi: ayar.sinavTarihi, alanlar: ayar.alanlar });
-      Object.assign(yv.ayarlar, { ses: ayar.ses, otomatikOku: ayar.otomatikOku });
+      Object.assign(yv.ayarlar, { ses: ayar.ses, otomatikOku: ayar.otomatikOku, gunlukSure: ayar.gunlukSure, molaAraligi: ayar.molaAraligi, hatirlatma: ayar.hatirlatma });
       kaydet();
     }
+    hatirlatmaUygula();
     yzDurumunuSifirla();
     git('veli', p);
   });
@@ -574,6 +666,37 @@ ekranKaydet('veli', async (p = {}) => {
     if (veliCihazi) { sifirla(); git('kurulum'); } else git('veli', { cevrimdisi: true });
   });
   bagla('guncelle', () => android().guncellemeDenetle());
+  bagla('raporPaylas', () => raporuPaylas(rapor.metin));
+  $ekran.querySelectorAll('[data-rapor]').forEach((b) => b.onclick = () => {
+    const r = gunlukRapor(b.dataset.rapor);
+    document.getElementById('eskiRapor').innerHTML = `<ul class="rapor">${r.satirlar.map(([sm, m]) => `<li><span>${sm}</span>${kacis(m)}</li>`).join('')}</ul><button class="btn acik kucuk-btn" id="eskiPaylas">📤 Paylaş</button>`;
+    document.getElementById('eskiPaylas').onclick = () => raporuPaylas(r.metin);
+  });
+  $ekran.querySelectorAll('[data-cocuk]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    await cocukSec(b.dataset.cocuk);
+    git('veli', p);
+  });
+  bagla('cocukEkleBtn', async () => {
+    const ad = (prompt('Eklenecek çocuğun adı:') || '').trim();
+    if (!ad) return;
+    try { const c = await cocukEkle(ad); await cocukSec(c.kimlik); alert(`${ad} eklendi. Çocuk kendi cihazında ailenin kullanıcı adı ve aynı PIN ile girip adını seçer.`); } catch (err) { alert(err.message); }
+    git('veli', p);
+  });
+  bagla('cocukSilBtn', async () => {
+    if (prompt(`${v.profil.ad || 'Bu çocuk'} ve bütün ilerlemesi silinecek. Onaylamak için SİL yazın:`) !== 'SİL') return;
+    try { await cocukSil(seciliCocuk()); } catch (err) { alert(err.message); return; }
+    git('veli', p);
+  });
+  bagla('ekSure', async () => {
+    const g = gunKaydi();
+    const dakika = (g.ekSure || 0) + 15;
+    if (hesap() && veliCihazi) {
+      try { await veliAyarKaydet({ ekSure: { tarih: bugunAnahtari(), dakika } }); } catch (err) { alert(err.message); return; }
+    } else { g.ekSure = dakika; kaydet(); }
+    alert('Bugün için 15 dakika ek süre verildi.' + (veliCihazi ? ' Çocuğun cihazı bir sonraki eşitlemede alır.' : ''));
+    git('veli', p);
+  });
 
   const hazir = await yzHazirMi();
   const yd = document.getElementById('yzDurum');
@@ -617,6 +740,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !android()
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+ekranDinle(ekranDenetle);
 if (!veliCihaziMi()) koc.zorlukGecisi();
+hatirlatmaUygula();
 git(yukle().profil.kurulum ? 'ana' : 'kurulum');
 eslemeyiBaslat();

@@ -4,6 +4,8 @@
 //   rol 'veli' : velinin cihazı. Çocuğun ilerlemesinin bir kopyası görüntülenir, ayarlar uzaktan değiştirilir.
 // Veli ayarları (ad, sınav tarihi, alanlar, ses) sunucuda ayrı durur; çocuğun cihazı eşitlemede uygular.
 // Yönetici (D1 tablosunda yonetici = 1) bütün hesapları görür, şifre değiştirir, hesaplara girer.
+// Bir veli hesabında birden fazla çocuk olabilir: çocuk cihazının jetonu tek bir çocuğa bağlıdır;
+// veli cihazı "secilenCocuk" ile hangi çocuğu görüntülediğini seçer.
 import { yukle, kaydet, kayitDinle, disaridanYukle, sifirla } from './depo.js';
 
 const HESAP_ANAHTARI = 'bilskoc-hesap';
@@ -62,23 +64,27 @@ const post = (yol, govde, jeton) => istek(yol, { method: 'POST', body: JSON.stri
 export const veliGirisi = (kullanici, sifre) => post('hesap', { islem: 'giris', kullanici, sifre }, null);
 export const kayitOl = (kullanici, sifre, pin, cocukAdi) => post('hesap', { islem: 'kayit', kullanici, sifre, pin, cocukAdi }, null);
 
-export async function cihazAyarla(giris, kim, pin) {
+// cocuk: birden fazla çocuk varsa bu cihazı kullanacak çocuğun kimliği
+export async function cihazAyarla(giris, kim, pin, cocuk) {
   geciciVeli = null;
+  const cocuklar = giris.cocuklar || [];
   if (kim === 'veli') {
-    hesapYaz({ kullanici: giris.kullanici, jeton: giris.jeton, rol: 'veli', yonetici: !!giris.yonetici });
+    hesapYaz({ kullanici: giris.kullanici, jeton: giris.jeton, rol: 'veli', yonetici: !!giris.yonetici, cocuklar, secilenCocuk: (cocuklar[0] || {}).kimlik || giris.kullanici });
     return esitle(true);
   }
   if (pin) await post('hesap', { islem: 'pinAyarla', pin }, giris.jeton);
-  const c = await post('hesap', { islem: 'cocukJetonu' }, giris.jeton);
+  const c = await post('hesap', { islem: 'cocukJetonu', cocuk }, giris.jeton);
   post('hesap', { islem: 'cikis' }, giris.jeton).catch(() => {});
-  hesapYaz({ kullanici: c.kullanici, jeton: c.jeton, rol: 'cocuk', sonEsitleme: 0 });
+  hesapYaz({ kullanici: c.kullanici, jeton: c.jeton, rol: 'cocuk', cocuk: c.cocuk, cocukAdi: ((cocuklar.find((x) => x.kimlik === c.cocuk) || {}).ad) || '', sonEsitleme: 0 });
   return esitle(true);
 }
 
-export async function cocukGirisi(kullanici, pin) {
-  const c = await post('hesap', { islem: 'cocukGiris', kullanici, pin }, null);
+// Birden fazla çocuk varsa önce { secim: true, cocuklar } döner; seçilen çocukla yeniden çağrılır.
+export async function cocukGirisi(kullanici, pin, cocuk) {
+  const c = await post('hesap', { islem: 'cocukGiris', kullanici, pin, cocuk }, null);
+  if (c.secim) return c;
   geciciVeli = null;
-  hesapYaz({ kullanici: c.kullanici, jeton: c.jeton, rol: 'cocuk', sonEsitleme: 0 });
+  hesapYaz({ kullanici: c.kullanici, jeton: c.jeton, rol: 'cocuk', cocuk: c.cocuk, cocukAdi: ((c.cocuklar || []).find((x) => x.kimlik === c.cocuk) || {}).ad || '', sonEsitleme: 0 });
   return esitle(true);
 }
 
@@ -108,13 +114,33 @@ export async function cikisYap() {
 const veliJetonu = () => (veliCihaziMi() ? hesap().jeton : geciciVeli);
 function veliGerekli() { const j = veliJetonu(); if (!j) throw new Error('Veli şifresiyle yeniden girin.'); return j; }
 
+// Veli işlemlerinin hangi çocuk için yapıldığı: veli cihazında seçilen, çocuk cihazında cihazın çocuğu
+export const seciliCocuk = () => { const h = hesap(); return h ? (h.rol === 'veli' ? h.secilenCocuk : h.cocuk) || h.kullanici : null; };
+export const cocuklar = () => { const h = hesap(); return (h && h.cocuklar) || []; };
+
 export async function veliAyarKaydet(ayar) {
-  const j = await istek('veli', { method: 'PUT', body: JSON.stringify({ ayar }) }, veliGerekli());
+  const j = await istek('veli', { method: 'PUT', body: JSON.stringify({ ayar, cocuk: seciliCocuk() }) }, veliGerekli());
   if (veliAyarUygula(yukle(), j.veliAyar)) kaydet();
 }
 export async function uzaktanSifirla() {
-  await post('veli', { islem: 'sifirla' }, veliGerekli());
+  await post('veli', { islem: 'sifirla', cocuk: seciliCocuk() }, veliGerekli());
   return esitle();
+}
+// Veli cihazında görüntülenen çocuğu değiştirir
+export async function cocukSec(kimlik) {
+  hesapGuncelle({ secilenCocuk: kimlik });
+  return esitle(true);
+}
+export async function cocukEkle(ad) {
+  const j = await post('hesap', { islem: 'cocukEkle', ad }, veliGerekli());
+  hesapGuncelle({ cocuklar: j.cocuklar });
+  return j.cocuk;
+}
+export async function cocukSil(kimlik) {
+  const j = await post('hesap', { islem: 'cocukSil', cocuk: kimlik }, veliGerekli());
+  const h = hesap();
+  hesapGuncelle({ cocuklar: j.cocuklar, ...(h.secilenCocuk === kimlik ? { secilenCocuk: j.cocuklar[0].kimlik } : {}) });
+  return esitle(true);
 }
 export const pinDegistir = (pin) => post('hesap', { islem: 'pinAyarla', pin }, veliGerekli());
 export const sifreDegistir = (eski, yeni) => post('hesap', { islem: 'sifreDegistir', eski, yeni }, veliGerekli());
@@ -122,9 +148,9 @@ export const sifreDegistir = (eski, yeni) => post('hesap', { islem: 'sifreDegist
 // Veli cihazını çocuğun çalışma cihazına çevirir
 export async function cocugaVer() {
   const h = hesap();
-  const c = await post('hesap', { islem: 'cocukJetonu' }, h.jeton);
+  const c = await post('hesap', { islem: 'cocukJetonu', cocuk: h.secilenCocuk }, h.jeton);
   if (!h.donus) post('hesap', { islem: 'cikis' }, h.jeton).catch(() => {});
-  hesapYaz({ kullanici: c.kullanici, jeton: c.jeton, rol: 'cocuk', sonEsitleme: 0 });
+  hesapYaz({ kullanici: c.kullanici, jeton: c.jeton, rol: 'cocuk', cocuk: c.cocuk, sonEsitleme: 0 });
   return esitle(true);
 }
 
@@ -160,6 +186,12 @@ export function veliAyarUygula(v, va) {
   if (a.alanlar) v.profil.alanlar = a.alanlar;
   if (a.ses !== undefined) v.ayarlar.ses = a.ses;
   if (a.otomatikOku !== undefined) v.ayarlar.otomatikOku = a.otomatikOku;
+  for (const k of ['gunlukSure', 'molaAraligi', 'hatirlatma']) if (a[k] !== undefined) v.ayarlar[k] = a[k];
+  if (a.ekSure && a.ekSure.tarih) {
+    if (!v.gunler[a.ekSure.tarih]) v.gunler[a.ekSure.tarih] = { soru: 0, dogru: 0, saniye: 0, gorevler: {}, turler: {} };
+    const g = v.gunler[a.ekSure.tarih];
+    g.ekSure = Math.max(g.ekSure || 0, a.ekSure.dakika);
+  }
   if (a.ad) v.profil.kurulum = true;
   v.veliAyarZamani = va.zaman;
   return true;
@@ -215,8 +247,8 @@ export async function esitle(ilkGiris = false, sunucuOncelikli = false) {
 }
 // Veli cihazı: çocuğun sunucudaki ilerlemesini görüntülemek için cihaza kopyalar (geri gönderilmez)
 async function veliAynasi() {
-  const s = await istek('veli');
-  hesapGuncelle({ yonetici: !!s.yonetici || !!(hesap().donus), pinVar: !!s.pinVar, sonEsitleme: Date.now() });
+  const s = await istek('veli?cocuk=' + encodeURIComponent(seciliCocuk() || ''));
+  hesapGuncelle({ yonetici: !!s.yonetici || !!(hesap().donus), pinVar: !!s.pinVar, sonEsitleme: Date.now(), cocuklar: s.cocuklar || [], secilenCocuk: s.cocuk });
   const onceki = JSON.stringify(yukle());
   const veri = s.ilerleme && s.ilerleme.veri;
   cihazAyariniKoru(() => (veri && veri.profil ? disaridanYukle({ ...veri, guncelleme: s.ilerleme.guncelleme }) : sifirla()));

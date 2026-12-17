@@ -71,3 +71,8 @@ export async function resimYorumu(dataUrl, gorev, ozDegerlendirme) {
 export async function veliAnalizi(ozet) {
   return iste({ tur: 'analiz', ozet });
 }
+
+// Sözlü soru provası: ses (base64) ya da yazılı cevap → { metin, dokum, anlatimlar }
+export function sozluGeriBildirim(soru, ses, yazi) {
+  return isteTam({ tur: 'sozlu', soru, ...(ses ? { ses } : {}), ...(yazi ? { yazi } : {}) });
+}

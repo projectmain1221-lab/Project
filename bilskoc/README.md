@@ -13,7 +13,13 @@ bilskoc/
 │   ├── functions/api/hesap.js     veli/çocuk girişi, kayıt, PIN, şifre (Cloudflare D1)
 │   ├── functions/api/ilerleme.js  hesaba bağlı ilerleme kaydı (Cloudflare KV)
 │   ├── functions/api/veli.js      veli: ilerlemeyi gör, ayarları uzaktan değiştir, sıfırla
-│   ├── functions/api/yonetim.js   yönetici paneli (hesaplar, şifreler, ilerleme, API anahtarları)
+│   ├── functions/api/yonetim.js   yönetici paneli (hesaplar, şifreler, ilerleme, API anahtarları, yedekler)
+│   ├── functions/api/ses.js       baykuşun sesi (ElevenLabs; her cümle bir kez üretilip D1'de saklanır)
+│   ├── functions/api/_middleware.js  günde bir kez otomatik yedek (D1 → KV)
+│   ├── functions/medya/[[yol]].js video sahne görselleri, hazır sesler, (varsa) MP4'ler — KV "medya:<yol>"
+│   ├── lib/yedek.js               yedek al / listele / geri yükle
+│   ├── lib/ses-saglayici.js       ElevenLabs "Perihan" (sakin kadın sesi)
+│   ├── araclar/paketle.mjs        Cloudflare'e tek _worker.js olarak yükleme paketi
 │   ├── lib/hesap-ortak.js         şifre özeti (PBKDF2), oturum, D1 hesap tablosu, CORS
 │   ├── lib/yz-saglayici.js        Gemini + Groq çağrıları, model seçimi, harmanlama
 │   ├── sema.sql                   D1 hesap tablosu (yonetici sütunu)
@@ -61,6 +67,37 @@ Anahtarlar iki yoldan biriyle girilir:
 
 Kullanım yalnızca giriş yapmış hesaplara açıktır ve hesap başına günde 120 istekle sınırlıdır. Çocuğun adı gönderilmez.
 `ANTHROPIC_API_KEY` tanımlı ve Gemini/Groq yoksa Claude kullanılır.
+
+## Baykuşun sesi (ElevenLabs)
+
+Baykuş sakin, sıcak bir kadın sesiyle konuşur: ElevenLabs **Perihan** sesi (`eleven_multilingual_v2`).
+Anahtar **Yönetici paneli → Yapay zekâ anahtarları → ElevenLabs** alanına girilir (ya da `ELEVENLABS_API_KEY`).
+
+- Her cümle bir kez üretilir, D1 `sesler` tablosunda saklanır; sonra herkes için ücretsiz çalar (girişsiz de).
+- Rakam içeren (her seferinde değişen) soru cümleleri kredi harcamamak için cihazın Türkçe sesiyle okunur.
+- Sınırlar: aile başına günde 3.000, site genelinde ayda 9.000 karakter (`ayar:api.elevenlabsAylik` ile değişir).
+  Kredi biterse sunucu 6 saat beklemeye geçer, uygulama kendiliğinden cihaz sesine döner; yeni anahtar kaydedilince sıfırlanır.
+- Cihaz sesi de sakin ayarlıdır (hız 0,9, doğal perde, varsa kadın sesi).
+- **Yönetici paneli → 🎬 Video anlatımlarının seslerini hazırla** düğmesi iki videonun bütün cümlelerini (~1.900 karakter) bir kez üretir.
+
+## Videolar
+
+"Bilskoç'u tanıyın" ve "Nasıl kullanılır?" videoları tanıtım sitesinde ve uygulamada (**🎬 Nasıl kullanılır?**) bulunur.
+Sahneler (`app/js/video-oynatici.js`) baykuşu, uygulama ekranlarını ve altyazıyı gösterir; anlatımı baykuşun sesi okur.
+Ekran görüntüleri `web/medya/video/ekran/` altında; `araclar/medya-yukle.sh` ile KV'ye (`medya:video/ekran/*.jpg`) yüklenir. KV'ye `medya:video/tanitim.mp4` (ya da `kullanim.mp4`) konursa
+oynatıcı onun yerine o MP4'ü gösterir.
+
+## Diğer özellikler
+
+- **Hata defteri**: yanlış sorular (tür, seviye, tohum olarak) deftere yazılır; 1, 3 ve 7 gün sonra aynı soru yeniden sorulur.
+- **Sınav provası**: tam ekran (Android'de sistem çubukları gizlenir), soru başına 50 sn, süre çubuğu, geri dönüş yok.
+- **Resim provası** (35 dk) ve **sözlü prova** (mikrofonla cevap; Groq Whisper ile yazıya döküm + yapay zekâ geri bildirimi).
+- **Ekran süresi ve mola**: veli günlük süre sınırı koyar, her N dakikada 2 dk mola; veli uzaktan "+15 dk" verebilir.
+- **Günlük hatırlatma**: veli saat seçer, çocuğun Android telefonunda her gün bildirim çıkar.
+- **Günlük rapor**: veli panelinde; WhatsApp ya da başka uygulamayla paylaşılır.
+- **Birden fazla çocuk**: veli hesabına 6 çocuğa kadar; çocuk girişte adını seçer. Kimlikler: `veli`, `veli#2`, `veli#3`…
+- **Otomatik yedek**: her gün ilk istekte bütün tablolar KV'ye (`yedek:YYYY-MM-DD`, 30 gün). Yönetici panelinde
+  indir / geri yükle (geri yüklemeden önce şimdiki hâl ayrıca yedeklenir). D1 Time Travel de 30 gün geriye döner.
 
 ## Hesaplar: veli, çocuk ve yönetici
 

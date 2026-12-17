@@ -1,0 +1,58 @@
+// Bilskoç sesli okuma — Cloudflare Pages Function (/api/ses)
+//   GET ?durum=1   → { hazir }  (ElevenLabs anahtarı var mı)
+//   GET ?m=<cümle> → audio/mpeg. Daha önce üretildiyse D1'den gelir; yoksa (giriş yapılmışsa) ElevenLabs ile
+//                    üretilir ve saklanır. Aynı cümle bir daha ücretlendirilmez.
+import { json, secenekler, oturum, sha256, CORS } from '../../lib/hesap-ortak.js';
+import { sesAyari, sesUret } from '../../lib/ses-saglayici.js';
+
+const EN_UZUN = 400;
+const GUNLUK_KARAKTER = 3000;  // aile başına günde yeni üretilecek en fazla karakter
+const AYLIK_KARAKTER = 9000;   // bütün site için ayda (ElevenLabs ücretsiz planı 10.000 kredi); ayar:api.elevenlabsAylik ile değişir
+const ay = () => new Date().toISOString().slice(0, 7);
+// ElevenLabs kredisi bittiyse birkaç saat yeniden denemeyiz; uygulama o sürede cihaz sesini kullanır
+async function krediBitti(env) { return env.BILSKOC_KV ? !!(await env.BILSKOC_KV.get('ses:dolu')) : false; }
+
+export const onRequestOptions = secenekler;
+
+const sesYaniti = (govde) => new Response(govde, {
+  headers: { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=31536000, immutable', ...CORS },
+});
+
+export async function onRequestGet({ request, env, waitUntil }) {
+  const url = new URL(request.url);
+  const ayar = await sesAyari(env);
+  if (url.searchParams.has('durum')) return json({ hazir: !!(ayar.anahtar && env.DB) && !(await krediBitti(env)) });
+  const metin = String(url.searchParams.get('m') || '').replace(/\s+/g, ' ').trim();
+  if (!metin || metin.length > EN_UZUN) return json({ hata: 'Geçersiz metin.' }, 400);
+  if (!env.DB) return json({ hata: 'Ses bu sunucuda kapalı.' }, 503);
+  const ozet = await sha256(`${ayar.ses}|${ayar.model}|${metin}`);
+  const onbellekAnahtari = new Request(`https://ses.bilskoc.onbellek/${ozet}`);
+  const onbellek = typeof caches !== 'undefined' ? caches.default : null;
+  if (onbellek) { const c = await onbellek.match(onbellekAnahtari); if (c) return c; }
+  const kayit = await env.DB.prepare('SELECT ses FROM sesler WHERE ozet = ?').bind(ozet).first();
+  if (kayit) {
+    const yanit = sesYaniti(kayit.ses);
+    if (onbellek && waitUntil) waitUntil(onbellek.put(onbellekAnahtari, yanit.clone()));
+    return yanit;
+  }
+  if (!ayar.anahtar) return json({ hata: 'ElevenLabs anahtarı yok.' }, 503);
+  if (await krediBitti(env)) return json({ hata: 'Ses kredisi bitti.' }, 429);
+  const o = env.BILSKOC_KV ? await oturum(request, env) : null;
+  if (!o) return json({ hata: 'Giriş gerekli.' }, 401);
+  const kotaAnahtari = `seskota:${o.kullanici}:${new Date().toISOString().slice(0, 10)}`;
+  const kullanilan = Number(await env.BILSKOC_KV.get(kotaAnahtari)) || 0;
+  if (kullanilan + metin.length > GUNLUK_KARAKTER) return json({ hata: 'Bugünlük ses hakkı doldu.' }, 429);
+  const ayAnahtari = `seskota:ay:${ay()}`;
+  const ayKullanilan = Number(await env.BILSKOC_KV.get(ayAnahtari)) || 0;
+  if (ayKullanilan + metin.length > (ayar.aylik || AYLIK_KARAKTER)) return json({ hata: 'Bu ayın ses hakkı doldu.' }, 429);
+  let ses;
+  try { ses = await sesUret(ayar, metin); } catch (e) {
+    // Kota/kredi bitti ya da anahtar geçersiz: 6 saat bekle (her istekte boşuna denemeyelim)
+    if ([401, 402, 429].includes(e.durum) || /quota|credit/i.test(e.message)) await env.BILSKOC_KV.put('ses:dolu', e.message.slice(0, 200), { expirationTtl: 6 * 3600 });
+    return json({ hata: 'Ses üretilemedi: ' + e.message }, 502);
+  }
+  await env.BILSKOC_KV.put(ayAnahtari, String(ayKullanilan + metin.length), { expirationTtl: 40 * 86400 });
+  await env.DB.prepare('INSERT OR REPLACE INTO sesler (ozet, ses, metin, olusturma) VALUES (?, ?, ?, ?)').bind(ozet, ses, metin, Date.now()).run();
+  await env.BILSKOC_KV.put(kotaAnahtari, String(kullanilan + metin.length), { expirationTtl: 2 * 86400 });
+  return sesYaniti(ses);
+}

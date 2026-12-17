@@ -1,9 +1,12 @@
 // Bilskoç veli yönetimi — Cloudflare Pages Function (/api/veli)
 // Yalnızca veli oturumu. Çocuğun ilerlemesini görür, ayarlarını uzaktan değiştirir, ilerlemeyi sıfırlar.
-//   GET                          → { ilerleme: { veri, guncelleme }, veliAyar, pinVar }
-//   PUT  { ayar }                → ayarları kaydeder (çocuğun cihazı bir sonraki eşitlemede uygular)
-//   POST { islem: 'sifirla' }    → sunucudaki ilerlemeyi siler; çocuğun cihazı da sıfırlanır
-import { json, secenekler, oturum, veliAyariTemizle, kullaniciGetir, ilerlemeOku, ilerlemeSil, veliAyarOku, veliAyarYaz } from '../../lib/hesap-ortak.js';
+// Birden fazla çocuk varsa hangisi olduğu ?cocuk=<kimlik> (GET) ya da gövdedeki "cocuk" ile seçilir; yoksa ilk çocuk.
+//   GET                          → { ilerleme: { veri, guncelleme }, veliAyar, pinVar, cocuklar, cocuk }
+//   PUT  { ayar, cocuk? }        → ayarları kaydeder (çocuğun cihazı bir sonraki eşitlemede uygular)
+//   POST { islem: 'sifirla', cocuk? } → sunucudaki ilerlemeyi siler; çocuğun cihazı da sıfırlanır
+import {
+  json, secenekler, oturum, veliAyariTemizle, kullaniciGetir, ilerlemeOku, ilerlemeSil, veliAyarOku, veliAyarYaz, cocukListesi, cocukGecerli, cocukAdiYaz,
+} from '../../lib/hesap-ortak.js';
 
 export const onRequestOptions = secenekler;
 
@@ -18,8 +21,11 @@ async function veliOturumu(request, env) {
 export async function onRequestGet({ request, env }) {
   const [o, hata] = await veliOturumu(request, env);
   if (hata) return hata;
-  const [ilerleme, veliAyar, k] = await Promise.all([ilerlemeOku(env, o.kullanici), veliAyarOku(env, o.kullanici), kullaniciGetir(env, o.kullanici)]);
-  return json({ kullanici: o.kullanici, ilerleme: ilerleme || { veri: null, guncelleme: 0 }, veliAyar, pinVar: !!(k && k.pin_ozet), yonetici: !!(k && !o.yonetici && Number(k.yonetici) === 1), yoneticiOlarak: o.yonetici || null });
+  const cocuklar = await cocukListesi(env, o.kullanici);
+  let cocuk = await cocukGecerli(env, o.kullanici, new URL(request.url).searchParams.get('cocuk'));
+  if (!cocuk) cocuk = cocuklar[0].kimlik;
+  const [ilerleme, veliAyar, k] = await Promise.all([ilerlemeOku(env, cocuk), veliAyarOku(env, cocuk), kullaniciGetir(env, o.kullanici)]);
+  return json({ kullanici: o.kullanici, cocuklar, cocuk, ilerleme: ilerleme || { veri: null, guncelleme: 0 }, veliAyar, pinVar: !!(k && k.pin_ozet), yonetici: !!(k && !o.yonetici && Number(k.yonetici) === 1), yoneticiOlarak: o.yonetici || null });
 }
 
 export async function onRequestPut({ request, env }) {
@@ -27,9 +33,13 @@ export async function onRequestPut({ request, env }) {
   if (hata) return hata;
   let g;
   try { g = await request.json(); } catch { return json({ hata: 'Geçersiz istek.' }, 400); }
-  const eski = (await veliAyarOku(env, o.kullanici)) || {};
-  const yeni = { ...eski, ayar: { ...(eski.ayar || {}), ...veliAyariTemizle(g.ayar) }, zaman: Date.now() };
-  await veliAyarYaz(env, o.kullanici, yeni);
+  const cocuk = await cocukGecerli(env, o.kullanici, g.cocuk);
+  if (!cocuk) return json({ hata: 'Çocuk bulunamadı.' }, 404);
+  const eski = (await veliAyarOku(env, cocuk)) || {};
+  const temiz = veliAyariTemizle(g.ayar);
+  const yeni = { ...eski, ayar: { ...(eski.ayar || {}), ...temiz }, zaman: Date.now() };
+  await veliAyarYaz(env, cocuk, yeni);
+  if (temiz.ad) await cocukAdiYaz(env, cocuk, temiz.ad);
   return json({ tamam: true, veliAyar: yeni });
 }
 
@@ -39,10 +49,12 @@ export async function onRequestPost({ request, env }) {
   let g;
   try { g = await request.json(); } catch { return json({ hata: 'Geçersiz istek.' }, 400); }
   if (g.islem !== 'sifirla') return json({ hata: 'Bilinmeyen işlem.' }, 400);
-  const eski = (await veliAyarOku(env, o.kullanici)) || {};
+  const cocuk = await cocukGecerli(env, o.kullanici, g.cocuk);
+  if (!cocuk) return json({ hata: 'Çocuk bulunamadı.' }, 404);
+  const eski = (await veliAyarOku(env, cocuk)) || {};
   const simdi = Date.now();
   const yeni = { ...eski, zaman: simdi, sifirlama: simdi };
-  await ilerlemeSil(env, o.kullanici);
-  await veliAyarYaz(env, o.kullanici, yeni);
+  await ilerlemeSil(env, cocuk);
+  await veliAyarYaz(env, cocuk, yeni);
   return json({ tamam: true, veliAyar: yeni });
 }

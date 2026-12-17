@@ -38,6 +38,14 @@ function catismaSor() {
     document.getElementById('cihaz').onclick = () => coz(false);
   });
 }
+// Ailede birden fazla çocuk varsa "Sen hangisisin?" diye sorar; seçilen çocuğun kimliğini döner
+function cocukSor(liste, baslik = '🧒 Sen hangisisin?') {
+  return new Promise((coz) => {
+    $ekran.innerHTML = `<div class="kart hesap-kart"><h2>${baslik}</h2>
+      <div class="cocuk-liste">${liste.map((c, i) => `<button class="cihaz-secim" data-i="${i}"><span>${['🦊', '🐼', '🦁', '🐸', '🐵', '🐧'][i % 6]}</span><b>${kacis(c.ad || 'Çocuk ' + (i + 1))}</b></button>`).join('')}</div></div>`;
+    $ekran.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => coz(liste[Number(b.dataset.i)].kimlik));
+  });
+}
 async function girisSonrasi(sonuc) {
   if (sonuc === 'catisma') sonuc = await catismayiCoz(await catismaSor());
   if (sonuc === 'hata') alert('Giriş yapıldı ama ilerleme şu an eşitlenemedi; internet gelince otomatik denenecek.');
@@ -100,7 +108,12 @@ ekranKaydet('hesap', (p = {}) => {
   if (gec) gec.onclick = () => git('kurulum');
   formBagla('hesapForm', async (hata) => {
     const ad = deger('kAd').trim();
-    if (sekme === 'cocuk') return girisSonrasi(await cocukGirisi(ad, deger('kPin')));
+    if (sekme === 'cocuk') {
+      const pin = deger('kPin');
+      let sonuc = await cocukGirisi(ad, pin);
+      if (sonuc && sonuc.secim) sonuc = await cocukGirisi(ad, pin, await cocukSor(sonuc.cocuklar));
+      return girisSonrasi(sonuc);
+    }
     if (sekme === 'veli') return git('cihazSec', await veliGirisi(ad, deger('kSifre')));
     if (deger('kSifre') !== deger('kSifre2')) hata('Şifreler aynı değil.');
     if (!/^\d{4,6}$/.test(deger('kPin'))) hata('PIN 4-6 rakam olmalı.');
@@ -120,7 +133,11 @@ ekranKaydet('cihazSec', (giris) => {
     </div>
     <button class="cihaz-secim" id="cVeli"><span>👪</span><b>Ben kullanacağım (veli cihazı)</b><small>Çocuğun ilerlemesini uzaktan izleyin, ayarlarını değiştirin.</small></button>
   </div>`;
-  const bitir = async (kim, pin) => girisSonrasi(await cihazAyarla(giris, kim, pin));
+  const bitir = async (kim, pin) => {
+    const liste = giris.cocuklar || [];
+    const cocuk = kim === 'cocuk' && liste.length > 1 ? await cocukSor(liste, '🧒 Bu cihazda hangi çocuk çalışacak?') : undefined;
+    return girisSonrasi(await cihazAyarla(giris, kim, pin, cocuk));
+  };
   document.getElementById('cCocuk').onclick = async (e) => {
     if (giris.pinVar === false) { document.getElementById('pinAlan').hidden = false; document.getElementById('cPin').focus(); return; }
     e.currentTarget.disabled = true;
@@ -197,19 +214,70 @@ ekranKaydet('yonetici', async () => {
         <input type="password" id="aGemini" autocomplete="off" placeholder="Değiştirmek için yapıştırın">
         <label class="alan" for="aGroq">Groq API anahtarı <a href="https://console.groq.com/keys" target="_blank" rel="noopener">(al)</a></label>
         <input type="password" id="aGroq" autocomplete="off" placeholder="Değiştirmek için yapıştırın">
+        <label class="alan" for="aEleven">ElevenLabs API anahtarı — baykuşun sesi <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">(al)</a></label>
+        <input type="password" id="aEleven" autocomplete="off" placeholder="Değiştirmek için yapıştırın">
+        <p class="kucuk soluk" style="margin:4px 0 0">Anahtar girilirse baykuş sakin bir kadın sesiyle (ElevenLabs “Perihan”) konuşur. Her cümle bir kez üretilip saklanır; rakam içeren soru cümlelerini kredi harcamamak için cihaz sesi okur. Kredi biterse uygulama kendiliğinden cihaz sesine geçer. Ücretsiz planda ayda 10.000 karakter vardır; site ayda en fazla 9.000 karakter harcar.</p>
         <p class="hata" role="alert" hidden></p>
         <button class="btn tam" type="submit">💾 Anahtarları dene ve kaydet</button>
-      </form></div>
+      </form>
+      <button class="btn acik tam" id="aVideoSes" style="margin-top:8px">🎬 Video anlatımlarının seslerini hazırla (~1.900 karakter, bir kez)</button>
+      <p class="kucuk soluk" id="aVideoDurum"></p></div>
+    <div class="kart hesap-kart"><h3>💾 Otomatik yedekler</h3>
+      <p class="kucuk soluk">Her gün bütün hesaplar ve ilerlemeler otomatik yedeklenir; son 30 günün yedeği saklanır. Ayrıca Cloudflare D1 “Time Travel” ile son 30 günün herhangi bir anına dönülebilir.</p>
+      <div id="yListe">Yükleniyor…</div>
+      <button class="btn acik" id="yAl" style="margin-top:8px">📸 Şimdi yedek al</button></div>
     <div class="kart hesap-kart"><h3>👥 Hesaplar</h3><div id="hListe">Yükleniyor…</div></div>`;
-  const durumYaz = (d) => { document.getElementById('aDurum').innerHTML = anahtarSatiri('Gemini', d.gemini) + anahtarSatiri('Groq', d.groq); };
+  const durumYaz = (d) => { if (!document.getElementById('aDurum')) return; document.getElementById('aDurum').innerHTML = anahtarSatiri('Gemini', d.gemini) + anahtarSatiri('Groq', d.groq) + anahtarSatiri('ElevenLabs', d.elevenlabs); };
+  document.getElementById('aVideoSes').onclick = async (e) => {
+    const b = e.currentTarget, d = document.getElementById('aVideoDurum');
+    b.disabled = true;
+    try {
+      const [{ VIDEOLAR }, { sesleriOnceUret }] = await Promise.all([import('./video-oynatici.js'), import('./ses.js')]);
+      const metinler = Object.values(VIDEOLAR).flatMap((v) => v.sahneler.map((s) => s.metin));
+      const r = await sesleriOnceUret(metinler, (t, n) => { d.textContent = `Hazırlanıyor: ${t}/${n}`; });
+      d.textContent = r.tamam === r.toplam ? `✅ ${r.toplam} cümlenin sesi hazır.` : `⚠️ ${r.tamam}/${r.toplam} hazır. ${r.hata || ''}`;
+    } catch (err) { d.textContent = '⚠️ ' + err.message; }
+    b.disabled = false;
+  };
+  const yedekleriYaz = async () => {
+    const el = document.getElementById('yListe');
+    if (!el) return;
+    try {
+      const { yedekler } = await yonetim('yedekler');
+      el.innerHTML = yedekler.length ? `<table class="tablo"><tr><th>Yedek</th><th>Hesap</th><th>Boyut</th><th></th></tr>${yedekler.slice(0, 31).map((y) => `<tr>
+        <td>${kacis(y.ad)}<br><span class="kucuk soluk">${tarihYaz(y.zaman)}</span></td><td>${(y.satir && y.satir.kullanicilar) ?? '–'}</td><td>${y.boyut ? Math.ceil(y.boyut / 1024) + ' KB' : '–'}</td>
+        <td><button class="btn acik kucuk-btn" data-yindir="${kacis(y.ad)}">⬇️</button> <button class="btn acik kucuk-btn" data-ygeri="${kacis(y.ad)}">↩️</button></td></tr>`).join('')}</table>`
+        : '<p class="soluk">Henüz yedek yok (ilk yedek bugünün ilk kullanımında alınır).</p>';
+      el.querySelectorAll('[data-yindir]').forEach((b) => b.onclick = async () => {
+        try {
+          const y = await yonetim('yedekIndir', { ad: b.dataset.yindir });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(y)], { type: 'application/json' }));
+          a.download = `bilskoc-sunucu-yedegi-${b.dataset.yindir}.json`; a.click();
+        } catch (e) { alert(hataMetni(e)); }
+      });
+      el.querySelectorAll('[data-ygeri]').forEach((b) => b.onclick = async () => {
+        if (prompt(`Bütün hesaplar ve ilerlemeler ${b.dataset.ygeri} yedeğindeki hâline dönecek (şimdiki hâl önce ayrıca yedeklenir). Onaylamak için GERİ YÜKLE yazın:`) !== 'GERİ YÜKLE') return;
+        try { const s = await yonetim('yedekGeriYukle', { ad: b.dataset.ygeri }); alert(`Geri yüklendi. Önceki hâl "${s.once}" adıyla yedeklendi.`); git('yonetici'); } catch (e) { alert(hataMetni(e)); }
+      });
+    } catch (e) { el.innerHTML = `<p class="hata">${kacis(hataMetni(e))}</p>`; }
+  };
+  yedekleriYaz();
+  document.getElementById('yAl').onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    try { await yonetim('yedekAl'); } catch (err) { alert(hataMetni(err)); }
+    yedekleriYaz();
+    if (document.getElementById('yAl')) document.getElementById('yAl').disabled = false;
+  };
   formBagla('aForm', async () => {
     const govde = {};
     if (deger('aGemini').trim()) govde.gemini = deger('aGemini').trim();
     if (deger('aGroq').trim()) govde.groq = deger('aGroq').trim();
+    if (deger('aEleven').trim()) govde.elevenlabs = deger('aEleven').trim();
     durumYaz(await yonetim('anahtarKaydet', govde));
-    document.getElementById('aGemini').value = ''; document.getElementById('aGroq').value = '';
+    ['aGemini', 'aGroq', 'aEleven'].forEach((id) => { document.getElementById(id).value = ''; });
   });
-  yonetim('anahtarDurumu').then(durumYaz).catch((e) => { document.getElementById('aDurum').innerHTML = `<li>❌ ${kacis(hataMetni(e))}</li>`; });
+  yonetim('anahtarDurumu', { hafif: true }).then(durumYaz).catch((e) => { document.getElementById('aDurum').innerHTML = `<li>❌ ${kacis(hataMetni(e))}</li>`; });
 
   let liste;
   try { liste = (await yonetim('liste')).hesaplar; } catch (e) {
@@ -219,13 +287,13 @@ ekranKaydet('yonetici', async () => {
   document.getElementById('hListe').innerHTML = liste.length ? liste.map((k) => `
     <div class="hesap-satir">
       <div><b>${kacis(k.gorunenAd || k.kullanici)}</b> ${k.yonetici ? '👑' : ''} ${k.pinVar ? '' : '<span class="etiket">PIN yok</span>'}<br>
-        <span class="kucuk soluk">Çocuk: ${kacis(k.cocukAdi || '–')} · ⭐ ${k.yildiz} · ${k.soru} soru (${k.soru ? Math.round((k.dogru / k.soru) * 100) : 0}% doğru) · ${k.gun} gün<br>
+        <span class="kucuk soluk">${(k.cocuklar || []).length > 1 ? `${k.cocuklar.length} çocuk: ${kacis(k.cocukAdi)}` : `Çocuk: ${kacis(k.cocukAdi || '–')}`} · ⭐ ${k.yildiz} · ${k.soru} soru (${k.soru ? Math.round((k.dogru / k.soru) * 100) : 0}% doğru) · ${k.gun} gün<br>
         Açılış: ${tarihYaz(k.olusturma)} · Son giriş: ${tarihYaz(k.sonGiris)}</span></div>
       <div class="satir">
         <button class="btn kucuk-btn" data-gir="${kacis(k.kullanici)}">🚪 Hesabına gir</button>
         <button class="btn acik kucuk-btn" data-sifre="${kacis(k.kullanici)}">🔑 Şifre</button>
         <button class="btn acik kucuk-btn" data-pin="${kacis(k.kullanici)}">🔢 PIN</button>
-        <button class="btn acik kucuk-btn" data-ilerleme="${kacis(k.kullanici)}">📝 İlerleme</button>
+        ${(k.cocuklar && k.cocuklar.length ? k.cocuklar : [{ kimlik: k.kullanici, ad: '' }]).map((c) => `<button class="btn acik kucuk-btn" data-ilerleme="${kacis(k.kullanici)}" data-cocuk="${kacis(c.kimlik)}">📝 ${k.cocuklar && k.cocuklar.length > 1 ? kacis(c.ad || 'Çocuk') : 'İlerleme'}</button>`).join('')}
         ${k.yonetici ? '' : `<button class="btn acik kucuk-btn" data-sil="${kacis(k.kullanici)}" style="color:#c62828">🗑️</button>`}
       </div></div>`).join('') : '<p class="soluk">Henüz hesap yok.</p>';
   const islem = async (fn) => { try { await fn(); } catch (e) { alert(hataMetni(e)); } };
@@ -238,28 +306,28 @@ ekranKaydet('yonetici', async () => {
     const s = prompt(`${b.dataset.pin} hesabının yeni çocuk PIN'i (4-6 rakam):`);
     if (s) { await yonetim('pinAyarla', { hedef: b.dataset.pin, pin: s.trim() }); alert('PIN değiştirildi.'); }
   }));
-  $ekran.querySelectorAll('[data-ilerleme]').forEach((b) => b.onclick = () => git('yoneticiIlerleme', { hedef: b.dataset.ilerleme }));
+  $ekran.querySelectorAll('[data-ilerleme]').forEach((b) => b.onclick = () => git('yoneticiIlerleme', { hedef: b.dataset.ilerleme, cocuk: b.dataset.cocuk }));
   $ekran.querySelectorAll('[data-sil]').forEach((b) => b.onclick = () => islem(async () => {
     if (prompt(`${b.dataset.sil} hesabı ve bütün ilerlemesi silinecek. Onaylamak için kullanıcı adını yazın:`) !== b.dataset.sil) return;
     await yonetim('hesapSil', { hedef: b.dataset.sil }); git('yonetici');
   }));
 });
 
-ekranKaydet('yoneticiIlerleme', async ({ hedef }) => {
-  $ekran.innerHTML = `<div class="kart hesap-kart"><h2>📝 ${kacis(hedef)} — ilerleme</h2>
+ekranKaydet('yoneticiIlerleme', async ({ hedef, cocuk }) => {
+  $ekran.innerHTML = `<div class="kart hesap-kart"><h2>📝 ${kacis(cocuk && cocuk !== hedef ? cocuk : hedef)} — ilerleme</h2>
     <p class="kucuk soluk">Çocuğun bütün kaydı (JSON). Değiştirip kaydedince çocuğun cihazı bir sonraki eşitlemede bu kaydı alır. Örnek: <code>"yildiz"</code> yıldız sayısı, <code>"beceri"</code> soru türlerine göre seviye, <code>"profil"</code> ad ve sınav tarihi.</p>
     <form id="jForm"><textarea id="jMetin" class="json-alan" spellcheck="false">Yükleniyor…</textarea>
     <p class="hata" role="alert" hidden></p>
     <div class="satir"><button class="btn" type="submit">💾 Kaydet</button><button class="btn acik" type="button" id="jGeri">Geri</button></div></form></div>`;
   document.getElementById('jGeri').onclick = () => git('yonetici');
   try {
-    const i = await yonetim('ilerlemeAl', { hedef });
+    const i = await yonetim('ilerlemeAl', { hedef, cocuk });
     document.getElementById('jMetin').value = i.veri ? JSON.stringify(i.veri, null, 2) : '{\n  "profil": { "ad": "", "kurulum": true }\n}';
   } catch (e) { document.getElementById('jMetin').value = hataMetni(e); }
   formBagla('jForm', async (hata) => {
     let veri;
     try { veri = JSON.parse(deger('jMetin')); } catch (e) { hata('JSON hatalı: ' + e.message); }
-    await yonetim('ilerlemeKaydet', { hedef, veri });
+    await yonetim('ilerlemeKaydet', { hedef, cocuk, veri });
     alert('Kaydedildi.');
     git('yonetici');
   });

@@ -12,6 +12,7 @@ const ODAK_CIFTLERI = [
 ];
 
 import { ETKINLIKLER } from './etkinlik-liste.js';
+import { bekleyenler } from './tekrar.js';
 
 export { bugunAnahtari, tarihEkle, gunFarki, guzelTarih, GUN_ADLARI, AY_ADLARI, tarihNesnesi } from './tarih.js';
 
@@ -42,12 +43,19 @@ export function gunPlani(tarih = bugunAnahtari()) {
   const deneme = (adet) => ({ id: 'deneme', ad: 'Deneme Sınavı', simge: '📝', acik: `${adet} soru · süreli · sınav gibi`, tip: 'deneme', ayar: { adet } });
   const oyunE = ETKINLIKLER[((gunNo(tarih) % ETKINLIKLER.length) + ETKINLIKLER.length) % ETKINLIKLER.length];
   const oyun = { id: 'oyun', ad: 'Günün Zekâ Oyunu', simge: '🎲', acik: `${oyunE.ad} · ${oyunE.beceri}`, tip: 'oyun', ayar: { id: oyunE.id } };
+  const bekleyen = bekleyenler(tarih).length;
+  const tekrar = { id: 'tekrar', ad: 'Hata Defteri Tekrarı', simge: '🔁', acik: `${Math.min(bekleyen, 12)} soru · daha önce yanlış yaptığın sorular`, tip: 'tekrar', ayar: { adet: Math.min(bekleyen, 12) } };
+  const tekrarEkle = () => { if (bekleyen > 0 && tarih === bugunAnahtari()) g.push(tekrar); };
+  const sozlu = { id: 'sozlu', ad: 'Sözlü Soru Provası', simge: '🗣️', acik: 'Bir soruya sesli cevap ver', tip: 'sozlu' };
+  const resimProva = { id: 'resimProva', ad: 'Resim Provası', simge: '🎓', acik: '35 dk · sınav gibi, sonunda fotoğraf', tip: 'resimProva' };
   const zayif = { id: 'zayif', ad: 'Zayıf Noktalar', simge: '💪', acik: '10 soru · en çok zorlandığın türler', tip: 'test', ayar: { adet: 10, havuz: zayifTurler(3) } };
 
   if (kalan > 7) {
     evre = 'yogun';
     baslik = 'Yoğun çalışma dönemi';
-    g.push(isinma, odakGorev(10), hafiza);
+    g.push(isinma);
+    tekrarEkle();
+    g.push(odakGorev(10), hafiza);
     if (resimVar) g.push(resimGorev(20));
     g.push(sozsay, oyun);
     not = 'Görevleri arka arkaya yapmak zorunda değilsin. İki görev arasında 5 dakika mola ver, su iç, hareket et.';
@@ -58,9 +66,12 @@ export function gunPlani(tarih = bugunAnahtari()) {
       g.push(deneme(30));
       if (resimVar) g.push(resimGorev(15));
       g.push(zayif);
+      tekrarEkle();
       not = 'Deneme sınavında gerçek sınav gibi sessiz bir yerde, kulaklıkla otur. Bitince sonuçlarına birlikte bakalım.';
     } else {
-      g.push(isinma, zayif, hafiza);
+      g.push(isinma);
+      tekrarEkle();
+      g.push(zayif, hafiza);
       if (resimVar) g.push(resimGorev(20));
       g.push(oyun);
       not = 'Bugün en çok zorlandığın türleri güçlendiriyoruz. Yorulursan mola ver.';
@@ -81,8 +92,9 @@ export function gunPlani(tarih = bugunAnahtari()) {
     evre = 'sonrasi';
     baslik = 'Bireysel değerlendirmeye hazırlık';
     g.push(odakGorev(10));
-    if (resimVar) g.push(resimGorev(25));
-    g.push(hafiza, sozsay, oyun);
+    tekrarEkle();
+    if (resimVar) g.push(gunNo(tarih) % 2 ? resimProva : resimGorev(25));
+    g.push(sozlu, hafiza, sozsay, oyun);
     not = 'Grup taramasından sonra sıra bireysel değerlendirmede. Resim çalışmalarına ve dikkatli düşünmeye devam! Yeni sınav tarihini Veli bölümünden girebilirsin.';
   }
   return { tarih, kalan, evre, baslik, gorevler: g, not, odak };

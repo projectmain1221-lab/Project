@@ -81,13 +81,14 @@ async function sirayla(modeller, saglayici, cagir) {
 }
 
 // ---------------- Çağrılar ----------------
-export async function geminiYaz(env, anahtar, { sistem, metin, gorsel, enFazla = 2048 }) {
+export async function geminiYaz(env, anahtar, { sistem, metin, gorsel, ses, enFazla = 2048 }) {
   const modeller = geminiModelleri(await modelListesi('gemini', anahtar), env.GEMINI_MODEL);
-  return sirayla(modeller, 'Gemini', (model) => geminiBir(anahtar, model, { sistem, metin, gorsel, enFazla }));
+  return sirayla(modeller, 'Gemini', (model) => geminiBir(anahtar, model, { sistem, metin, gorsel, ses, enFazla }));
 }
-async function geminiBir(anahtar, model, { sistem, metin, gorsel, enFazla }) {
+async function geminiBir(anahtar, model, { sistem, metin, gorsel, ses, enFazla }) {
   const parts = [{ text: metin }];
   if (gorsel) parts.push({ inline_data: { mime_type: 'image/jpeg', data: gorsel } });
+  if (ses) parts.push({ inline_data: { mime_type: ses.mime, data: ses.veri } });
   const j = await istek('Gemini', `${GEMINI}/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': anahtar },
@@ -164,4 +165,36 @@ export async function ikiliAnlatim(env, istekBilgisi) {
   } catch (e) {
     return { metin: iyi[0].metin, anlatimlar, harman: false, hatalar: [...hatalar, e.message] };
   }
+}
+
+// ---------------- Ses kaydını yazıya dökme (sözlü soru provası) ----------------
+// Önce Groq Whisper (hızlı), olmazsa Gemini. ses: { veri: base64, mime }
+export async function sesiYaziyaDok(env, ses) {
+  const a = await anahtarlar(env);
+  const hatalar = [];
+  if (a.groq) {
+    try {
+      const ikili = Uint8Array.from(atob(ses.veri), (c) => c.charCodeAt(0));
+      const uzanti = /ogg/.test(ses.mime) ? 'ogg' : /mp4|m4a|aac/.test(ses.mime) ? 'm4a' : /wav/.test(ses.mime) ? 'wav' : 'webm';
+      const form = new FormData();
+      form.append('file', new Blob([ikili], { type: ses.mime }), 'cevap.' + uzanti);
+      form.append('model', env.GROQ_DOKUM_MODEL || 'whisper-large-v3');
+      form.append('language', 'tr');
+      form.append('response_format', 'json');
+      const j = await istek('Groq', `${GROQ}/audio/transcriptions`, { method: 'POST', headers: { authorization: `Bearer ${a.groq}` }, body: form }, 60000);
+      const yazi = String((j && j.text) || '').trim();
+      if (yazi) return { yazi, kaynak: 'Groq' };
+      hatalar.push('Groq: boş döküm');
+    } catch (e) { hatalar.push(e.message); }
+  }
+  if (a.gemini) {
+    try {
+      const r = await geminiYaz(env, a.gemini, {
+        sistem: 'Sana bir çocuğun Türkçe sesli cevabı gelecek. Yalnızca söylenenleri olduğu gibi yazıya dök. Yorum ekleme. Hiçbir şey anlaşılmıyorsa yalnızca "(anlaşılmadı)" yaz.',
+        metin: 'Bu ses kaydını yazıya dök.', ses, enFazla: 600,
+      });
+      return { yazi: r.metin.trim(), kaynak: 'Gemini' };
+    } catch (e) { hatalar.push(e.message); }
+  }
+  throw new SaglayiciHatasi('Bilskoç', 502, hatalar.join(' | ') || 'döküm için anahtar yok');
 }

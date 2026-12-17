@@ -26,3 +26,22 @@ CREATE TABLE IF NOT EXISTS veli_ayarlari (
   kullanici_adi TEXT PRIMARY KEY,
   ayar          TEXT NOT NULL
 );
+
+-- Bir veli hesabındaki çocuklar. İlk çocuğun kimliği velinin kullanıcı adıdır; sonrakiler "ad#2", "ad#3" …
+-- (ilerlemeler ve veli_ayarlari tablolarında kullanici_adi sütunu çocuğun kimliğini taşır)
+CREATE TABLE IF NOT EXISTS cocuklar (
+  kimlik     TEXT PRIMARY KEY,
+  veli       TEXT NOT NULL,
+  ad         TEXT,
+  sira       INTEGER NOT NULL DEFAULT 1,
+  olusturma  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cocuklar_veli ON cocuklar (veli);
+
+-- Baykuşun ElevenLabs ile okunmuş cümleleri (aynı cümle bir daha üretilmez)
+CREATE TABLE IF NOT EXISTS sesler (
+  ozet       TEXT PRIMARY KEY,
+  ses        BLOB NOT NULL,
+  metin      TEXT,
+  olusturma  INTEGER NOT NULL
+);

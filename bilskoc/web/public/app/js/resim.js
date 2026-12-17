@@ -2,7 +2,8 @@
 import { $ekran, ekranKaydet, git, kocBalonu, kocGuncelle, zamanlayici, kacis, konfeti } from './arayuz.js';
 import { yukle, kaydet, gunKaydi, bugunAnahtari } from './depo.js';
 import { konus, efekt } from './ses.js';
-import { IPUCLARI, OZ_DEGERLENDIRME, OZ_ONERI, rastgeleGorev, gununResimGorevi } from './resim-veri.js';
+import { IPUCLARI, OZ_DEGERLENDIRME, OZ_ONERI, rastgeleGorev, gununResimGorevi, provaGorevi } from './resim-veri.js';
+import { mesgulAyarla } from './sure.js';
 import { yzHazirMi, resimYorumu, gorseliKucult } from './yz.js';
 
 const TUR_ADI = { hayal: 'Hayal gücü', tamamla: 'Şekil tamamlama', gozlem: 'Bakarak çizim' };
@@ -15,6 +16,37 @@ ekranKaydet('resim', (param = {}) => {
   durum = { gorev, gorevId: param.gorevId || null, dakika: param.dakika || gorev.dakika || 20, mod: null, gorsel: null, oz: {} };
   hazirlik();
 });
+
+// ---------- Resim provası: bireysel değerlendirme gibi 35 dakika, hikâye anlatan bir konu ----------
+ekranKaydet('resimProva', (param = {}) => {
+  durum = { gorev: provaGorevi(), gorevId: param.gorevId || null, dakika: 35, mod: null, gorsel: null, oz: {}, prova: true };
+  provaGiris();
+});
+function provaGiris() {
+  const g = durum.gorev;
+  const metin = `Resim provasına hoş geldin! Konun şu: ${g.tema} Otuz beş dakikan var. Önce bir dakika düşün, sonra kâğıdın tamamını kullanarak çiz ve boya.`;
+  $ekran.innerHTML = `
+    ${kocBalonu(metin, 'normal', 'resimKoc')}
+    <div class="tema-kart kart"><div class="soluk kucuk">🎓 Resim provası · 35 dakika</div>
+      <div class="tema">${kacis(g.tema)}</div><p class="kucuk"><b>İpucu:</b> ${kacis(g.ipucu)}</p>
+      <button class="btn acik" id="baskaTema">🎲 Başka konu</button></div>
+    <div class="kart"><h3>Sınavdaki gibi</h3><ul class="ipucu-liste">
+      <li>Konuyu kendi hayal gücünle bir hikâyeye dönüştür.</li><li>Kâğıdın tamamını kullan; ön ve arka planı unutma.</li>
+      <li>İnsanları ve hayvanları hareket hâlinde çiz.</li><li>Süreyi iyi kullan: son 10 dakikayı boyamaya ayır.</li></ul>
+      <div class="satir" style="margin-top:12px"><button class="btn sari" id="kagit">📝 Kâğıda çizeceğim</button><button class="btn" id="tablet">🖌️ Tablette çizeceğim</button></div>
+      <p class="kucuk soluk">Bitince resminin fotoğrafını çek: galerine eklenir ve veli panelinde görünür.</p></div>`;
+  if (yukle().ayarlar.otomatikOku) konus(metin);
+  document.getElementById('baskaTema').onclick = () => { durum.gorev = provaGorevi(); provaGiris(); };
+  document.getElementById('kagit').onclick = () => { durum.mod = 'kagit'; cizim(); };
+  document.getElementById('tablet').onclick = () => { durum.mod = 'tablet'; cizim(); };
+}
+
+// Veli paneli ve galeri için: resimler (küçük resim + konu + koç yorumu)
+export function resimGalerisiHTML(resimler, adet = 12) {
+  const r = resimler.filter((x) => x.kucukResim).slice(-adet).reverse();
+  if (!r.length) return '<p class="soluk">Henüz fotoğrafı olan resim yok.</p>';
+  return `<div class="galeri">${r.map((x) => `<figure><img src="${x.kucukResim}" alt="" loading="lazy"><figcaption>${x.prova ? '🎓 ' : ''}${kacis(x.tarih)} · ${kacis(String(x.tema || '').slice(0, 60))}${x.yz ? `<details><summary>🤖 Koçun yorumu</summary>${kacis(x.yz)}</details>` : ''}</figcaption></figure>`).join('')}</div>`;
+}
 
 function hazirlik() {
   const g = durum.gorev;
@@ -45,10 +77,12 @@ function hazirlik() {
       </div>
     </div>
     <div class="kart"><h3>Resim ipuçları</h3><ul class="ipucu-liste">${IPUCLARI.slice(0, 6).map((i) => `<li>${kacis(i)}</li>`).join('')}</ul></div>
+    <div class="kart"><h3>🎓 Resim provası</h3><p class="kucuk">Bireysel değerlendirmedeki gibi: hikâye anlatan bir konu, 35 dakika, sonunda fotoğraf ve koç yorumu.</p><button class="btn sari" id="provaBtn">🎓 Provaya başla</button></div>
     ${galeriHTML(v.resimler)}`;
   if (v.ayarlar.otomatikOku) konus(metin);
   $ekran.querySelectorAll('[data-tur]').forEach((b) => b.onclick = () => { durum.gorev = rastgeleGorev(b.dataset.tur); hazirlik(); });
   document.getElementById('baskaTema').onclick = () => { durum.gorev = rastgeleGorev(g.tur); hazirlik(); };
+  document.getElementById('provaBtn').onclick = () => git('resimProva', { gorevId: durum.gorevId });
   const dk = () => Number($ekran.querySelector('input[name=dk]:checked').value);
   document.getElementById('kagit').onclick = () => { durum.dakika = dk(); durum.mod = 'kagit'; cizim(); };
   document.getElementById('tablet').onclick = () => { durum.dakika = dk(); durum.mod = 'tablet'; cizim(); };
@@ -76,6 +110,7 @@ function cizim() {
     ${durum.mod === 'tablet' ? tuvalHTML() : ''}
     <button class="btn yesil tam" id="bitir">✅ Bitirdim</button>`;
   if (durum.mod === 'tablet') tuvalKur(g.sekil);
+  mesgulAyarla(true);
   let ipucuSirasi = 0;
   zamanlayici(() => {
     kalan = Math.max(0, durum.dakika * 60 - Math.floor((Date.now() - baslangic) / 1000));
@@ -94,6 +129,7 @@ function cizim() {
     }
   }, 1000, true);
   document.getElementById('bitir').onclick = () => {
+    mesgulAyarla(false);
     durum.saniye = Math.floor((Date.now() - baslangic) / 1000);
     if (durum.mod === 'tablet') durum.gorsel = document.getElementById('tuval').toDataURL('image/jpeg', 0.85);
     degerlendirme();
@@ -188,10 +224,12 @@ function degerlendirme() {
 
 async function kaydetVeYorumla() {
   const v = yukle();
-  const kayit = { tarih: bugunAnahtari(), tema: durum.gorev.tur === 'gozlem' ? durum.gorev.baslik : durum.gorev.tema, tur: durum.gorev.tur, dakika: Math.round((durum.saniye || 0) / 60), oz: durum.oz };
+  const kayit = { tarih: bugunAnahtari(), tema: durum.gorev.tur === 'gozlem' ? durum.gorev.baslik : durum.gorev.tema, tur: durum.gorev.tur, dakika: Math.round((durum.saniye || 0) / 60), oz: durum.oz, ...(durum.prova ? { prova: true } : {}) };
   if (durum.gorsel) kayit.kucukResim = await gorseliKucult(durum.gorsel, 360, 0.7);
   v.resimler.push(kayit);
   if (v.resimler.length > 60) v.resimler.splice(0, v.resimler.length - 60);
+  // Kayıt sunucuya sığsın diye yalnızca son 24 resmin küçük resmi saklanır
+  v.resimler.forEach((r, i) => { if (i < v.resimler.length - 24) delete r.kucukResim; });
   const g = gunKaydi();
   g.saniye += Math.min(durum.saniye || 0, 3600);
   g.resim = (g.resim || 0) + 1;
@@ -217,7 +255,7 @@ async function kaydetVeYorumla() {
     </div>`;
   if (v.ayarlar.otomatikOku) konus(yorum);
   document.getElementById('anaya').onclick = () => git('ana');
-  document.getElementById('yeniResim').onclick = () => git('resim', { gorev: rastgeleGorev(durum.gorev.tur) });
+  document.getElementById('yeniResim').onclick = () => (durum.prova ? git('resimProva') : git('resim', { gorev: rastgeleGorev(durum.gorev.tur) }));
   if (durum.gorsel && await yzHazirMi()) {
     const b = document.getElementById('yzBtn');
     if (!b) return;

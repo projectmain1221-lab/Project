@@ -20,10 +20,15 @@ function zamanlayicilariTemizle() {
   zamanlayicilar = [];
 }
 
+const ekranDinleyicileri = [];
+// Her ekran değişiminde çağrılır (ör. ekran süresi denetimi)
+export function ekranDinle(fn) { ekranDinleyicileri.push(fn); }
+
 export function git(ad, param) {
   sustur();
   zamanlayicilariTemizle();
   simdiki = ad;
+  ekranDinleyicileri.forEach((fn) => { try { fn(ad); } catch { /* dinleyici hatası ekranı engellemesin */ } });
   document.getElementById('geriBtn').hidden = ad === 'ana' || ad === 'kurulum';
   ekranlar[ad](param);
   window.scrollTo(0, 0);

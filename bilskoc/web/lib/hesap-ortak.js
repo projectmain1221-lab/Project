@@ -70,6 +70,13 @@ export function veliAyariTemizle(a = {}) {
   if (Array.isArray(a.alanlar)) t.alanlar = ['genel', ...(a.alanlar.includes('resim') ? ['resim'] : [])];
   if (typeof a.ses === 'boolean') t.ses = a.ses;
   if (typeof a.otomatikOku === 'boolean') t.otomatikOku = a.otomatikOku;
+  // Ekran süresi (dakika, 0 = sınırsız), mola aralığı (dakika, 0 = kapalı), günlük hatırlatma saati ('SS:DD', '' = kapalı)
+  if (Number.isFinite(a.gunlukSure)) t.gunlukSure = Math.max(0, Math.min(240, Math.round(a.gunlukSure)));
+  if (Number.isFinite(a.molaAraligi)) t.molaAraligi = Math.max(0, Math.min(60, Math.round(a.molaAraligi)));
+  if (typeof a.hatirlatma === 'string' && (a.hatirlatma === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(a.hatirlatma))) t.hatirlatma = a.hatirlatma;
+  if (a.ekSure && typeof a.ekSure.tarih === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.ekSure.tarih) && Number.isFinite(a.ekSure.dakika)) {
+    t.ekSure = { tarih: a.ekSure.tarih, dakika: Math.max(0, Math.min(240, Math.round(a.ekSure.dakika))) };
+  }
   return t;
 }
 
@@ -124,4 +131,54 @@ export async function veliAyarOku(env, ad) {
 export async function veliAyarYaz(env, ad, va) {
   await env.DB.prepare('INSERT INTO veli_ayarlari (kullanici_adi, ayar) VALUES (?, ?) ON CONFLICT(kullanici_adi) DO UPDATE SET ayar = excluded.ayar')
     .bind(ad, JSON.stringify(va)).run();
+}
+
+// ---------------- Çocuklar (bir veli hesabında birden fazla çocuk) ----------------
+// İlk çocuğun kimliği velinin kullanıcı adıdır (eski kayıtlarla uyumlu); sonrakiler "ad#2", "ad#3" …
+// İlerleme ve veli ayarları çocuğun kimliğiyle saklanır. Tablo boşsa tek (ilk) çocuk vardır.
+export const EN_FAZLA_COCUK = 6;
+export async function cocukListesi(env, veli) {
+  const { results } = await env.DB.prepare('SELECT kimlik, ad FROM cocuklar WHERE veli = ? ORDER BY sira').bind(veli).all();
+  if (results.length) return results.map((r) => ({ kimlik: r.kimlik, ad: r.ad || '' }));
+  const va = await veliAyarOku(env, veli);
+  let ad = (va && va.ayar && va.ayar.ad) || '';
+  if (!ad) { const i = await ilerlemeOku(env, veli); ad = (i && i.veri && i.veri.profil && i.veri.profil.ad) || ''; }
+  return [{ kimlik: veli, ad }];
+}
+// İstenen çocuk bu veliye ait mi? Aitse kimliği, değilse null döner. Boş istek → ilk çocuk.
+export async function cocukGecerli(env, veli, kimlik) {
+  if (!kimlik || kimlik === veli) return veli;
+  if (typeof kimlik !== 'string' || !kimlik.startsWith(veli + '#')) return null;
+  const r = await env.DB.prepare('SELECT kimlik FROM cocuklar WHERE kimlik = ? AND veli = ?').bind(kimlik, veli).first();
+  return r ? kimlik : null;
+}
+// Oturumun eriştiği çocuk: çocuk oturumunda jetondaki çocuk, veli oturumunda istenen (doğrulanmış) çocuk
+export async function hedefCocuk(env, o, istenen) {
+  if (o.rol === 'cocuk') return o.cocuk || o.kullanici;
+  return cocukGecerli(env, o.kullanici, istenen);
+}
+export async function cocukEkle(env, veli, ad) {
+  const liste = await cocukListesi(env, veli);
+  if (liste.length >= EN_FAZLA_COCUK) return null;
+  const simdi = new Date().toISOString();
+  const no = 1 + liste.reduce((m, c) => Math.max(m, c.kimlik === veli ? 1 : Number(c.kimlik.split('#')[1]) || 1), 1);
+  const kimlik = `${veli}#${no}`;
+  await env.DB.batch([
+    env.DB.prepare('INSERT OR IGNORE INTO cocuklar (kimlik, veli, ad, sira, olusturma) VALUES (?, ?, ?, 1, ?)').bind(veli, veli, liste[0].ad, simdi),
+    env.DB.prepare('INSERT INTO cocuklar (kimlik, veli, ad, sira, olusturma) VALUES (?, ?, ?, ?, ?)').bind(kimlik, veli, ad, no, simdi),
+  ]);
+  await veliAyarYaz(env, kimlik, { ayar: { ad }, zaman: Date.now() });
+  return { kimlik, ad };
+}
+export async function cocukAdiYaz(env, kimlik, ad) {
+  await env.DB.prepare('UPDATE cocuklar SET ad = ? WHERE kimlik = ?').bind(ad, kimlik).run();
+}
+export async function cocukSil(env, veli, kimlik) {
+  if (kimlik === veli) return false;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM cocuklar WHERE kimlik = ? AND veli = ?').bind(kimlik, veli),
+    env.DB.prepare('DELETE FROM ilerlemeler WHERE kullanici_adi = ?').bind(kimlik),
+    env.DB.prepare('DELETE FROM veli_ayarlari WHERE kullanici_adi = ?').bind(kimlik),
+  ]);
+  return true;
 }

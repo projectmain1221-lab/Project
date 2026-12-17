@@ -1,9 +1,11 @@
 package com.bilskoc.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,6 +13,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -23,7 +26,11 @@ import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 
@@ -47,6 +54,18 @@ public class MainActivity extends ComponentActivity {
     private Guncelleyici guncelleyici;
     private ValueCallback<Uri[]> dosyaGeriDonus;
     private Uri fotoUri;
+    private PermissionRequest bekleyenIzin;
+
+    // Mikrofon izni (sözlü prova): sayfa isteyince Android izni sorulur, sonuca göre sayfaya verilir
+    private final ActivityResultLauncher<String> mikrofonIzni = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), verildi -> {
+                if (bekleyenIzin == null) return;
+                if (verildi) bekleyenIzin.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else bekleyenIzin.deny();
+                bekleyenIzin = null;
+            });
+    private final ActivityResultLauncher<String> bildirimIzni = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), verildi -> { });
 
     private final ActivityResultLauncher<Intent> dosyaSecici = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), sonuc -> {
@@ -104,6 +123,25 @@ public class MainActivity extends ComponentActivity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public void onPermissionRequest(PermissionRequest istek) {
+                runOnUiThread(() -> {
+                    boolean ses = false;
+                    for (String k : istek.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(k)) ses = true;
+                    if (!ses || !"appassets.androidplatform.net".equals(istek.getOrigin().getHost())) {
+                        istek.deny();
+                        return;
+                    }
+                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        istek.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    } else {
+                        if (bekleyenIzin != null) bekleyenIzin.deny();
+                        bekleyenIzin = istek;
+                        mikrofonIzni.launch(Manifest.permission.RECORD_AUDIO);
+                    }
+                });
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> geriDonus, FileChooserParams params) {
                 if (dosyaGeriDonus != null) dosyaGeriDonus.onReceiveValue(null);
                 dosyaGeriDonus = geriDonus;
@@ -143,7 +181,8 @@ public class MainActivity extends ComponentActivity {
             if (durum == TextToSpeech.SUCCESS) {
                 int sonuc = tts.setLanguage(new Locale("tr", "TR"));
                 ttsHazir = sonuc != TextToSpeech.LANG_MISSING_DATA && sonuc != TextToSpeech.LANG_NOT_SUPPORTED;
-                tts.setSpeechRate(0.95f);
+                tts.setSpeechRate(0.9f); // sakin
+                tts.setPitch(1.0f);      // doğal perde (yüksek perde ürkütücü gelebilir)
             }
         });
 
@@ -161,6 +200,8 @@ public class MainActivity extends ComponentActivity {
                 });
             }
         });
+
+        Hatirlatici.planla(this);
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
         else webView.loadUrl(ADRES);
@@ -230,6 +271,42 @@ public class MainActivity extends ComponentActivity {
         @JavascriptInterface
         public void guncellemeyiKur() {
             runOnUiThread(() -> guncelleyici.kur());
+        }
+
+        /** Günlük hatırlatma saati ("SS:DD"; boş: kapalı) */
+        @JavascriptInterface
+        public void hatirlatmaKur(String saat) {
+            runOnUiThread(() -> {
+                Hatirlatici.kur(MainActivity.this, saat);
+                if (saat != null && !saat.isEmpty() && Build.VERSION.SDK_INT >= 33
+                        && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    bildirimIzni.launch(Manifest.permission.POST_NOTIFICATIONS);
+                }
+            });
+        }
+
+        /** Günlük raporu WhatsApp vb. ile paylaş */
+        @JavascriptInterface
+        public void paylas(String metin) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, metin);
+                try {
+                    startActivity(Intent.createChooser(i, "Raporu paylaş"));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, "Paylaşılacak uygulama bulunamadı", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        /** Sınav provası: tam ekran (durum ve gezinme çubukları gizlenir) */
+        @JavascriptInterface
+        public void tamEkran(boolean acik) {
+            runOnUiThread(() -> {
+                WindowInsetsControllerCompat k = WindowCompat.getInsetsController(getWindow(), webView);
+                k.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                if (acik) k.hide(WindowInsetsCompat.Type.systemBars());
+                else k.show(WindowInsetsCompat.Type.systemBars());
+            });
         }
 
         @JavascriptInterface
