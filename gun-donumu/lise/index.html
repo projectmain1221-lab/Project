@@ -193,7 +193,7 @@ label.chk small{display:block;font-weight:400;color:var(--muted)}
       </form>
       <div class="how">
         <div><b>Hareket:</b> <kbd>←</kbd> <kbd>→</kbd> ya da <kbd>A</kbd> <kbd>D</kbd> · <b>Zıpla:</b> <kbd>↑</kbd>, <kbd>W</kbd> ya da <kbd>Boşluk</kbd> · <b>Duraklat:</b> <kbd>Esc</kbd></div>
-        <div>Her bölümdeki bütün sikkeleri topla, yoksa kapı açılmaz. Bataklık, su ve lava basma, Tutulma Gölgelerinden kaç.</div>
+        <div>Her bölümdeki bütün altınları topla, yoksa kapı açılmaz. Bataklık, su ve lava basma, Tutulma Gölgelerinden kaç.</div>
         <div>Puanların nasıl hesaplandığı skor tablosunun altındaki <b>Puanlama</b> bölümünde.</div>
       </div>
     </div>
@@ -207,15 +207,15 @@ label.chk small{display:block;font-weight:400;color:var(--muted)}
         <div class="eyebrow">Puanlama</div>
         <h2>Puanlar nasıl hesaplanır?</h2>
         <table>
-          <tr><td>Her sikke</td><td>+50</td></tr>
+          <tr><td>Her altın</td><td>+50</td></tr>
           <tr><td>Kapıdaki her doğru cevap</td><td>+200</td></tr>
           <tr><td>Bölümün hedef süresinden kalan her saniye</td><td>+10</td></tr>
           <tr><td>Hedef süreyi aşarsan süre puanı</td><td>0</td></tr>
         </table>
         <ul>
-          <li>10 bölümde toplam <b>88 sikke</b> (4400 puan) ve <b>10 soru</b> (2000 puan) var. Hedef süreler bölüm bölüm 35 ile 70 saniye arası.</li>
-          <li>Bütün sikkeleri toplamadan kapı açılmaz.</li>
-          <li><b>Yanlış cevap:</b> o bölümün sikke puanı silinir ve bölümü baştan oynarsın. Harcadığın süre toplam süreye eklenir.</li>
+          <li>10 bölümde toplam <b>88 altın</b> (4400 puan) ve <b>10 soru</b> (2000 puan) var. Hedef süreler bölüm bölüm 35 ile 70 saniye arası.</li>
+          <li>Bütün altınları toplamadan kapı açılmaz.</li>
+          <li><b>Yanlış cevap:</b> o bölümün altın puanı silinir ve bölümü baştan oynarsın. Harcadığın süre toplam süreye eklenir.</li>
           <li>Bataklığa, suya, lava düşmek ya da Tutulma Gölgesine yakalanmak puan düşürmez; bölümün başına dönersin, süre işlemeye devam eder.</li>
         </ul>
       </div>
@@ -243,7 +243,7 @@ label.chk small{display:block;font-weight:400;color:var(--muted)}
     </div>
     <div class="under">
       <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> yürü · <kbd>↑</kbd> / <kbd>W</kbd> / <kbd>Boşluk</kbd> zıpla</span>
-      <span>Bütün sikkeleri topla, kapıya git · <kbd>Esc</kbd> duraklat</span>
+      <span>Bütün altınları topla, kapıya git · <kbd>Esc</kbd> duraklat</span>
     </div>
   </section>
 
@@ -256,7 +256,7 @@ label.chk small{display:block;font-weight:400;color:var(--muted)}
       <p>toplam puan</p>
       <div class="stats">
         <div><b id="finTime">0</b><span>toplam süre (sn)</span></div>
-        <div><b id="finCoins">0</b><span>sikke</span></div>
+        <div><b id="finCoins">0</b><span>altın</span></div>
         <div><b id="finCorrect">0</b><span>yanlış cevap</span></div>
         <div><b id="finDeaths">0</b><span>başa dönüş</span></div>
       </div>
@@ -361,7 +361,7 @@ function renderLB() {
       if (game.player && !game.player.guest && d.anahtar && d.anahtar === game.player.anahtar) li.className = 'me';
       const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = d.ad || 'Öğrenci';
-      const sm = document.createElement('small'); sm.textContent = `${Number(d.para)||0} sikke · ${Number(d.yanlis)||0} yanlış · ${Number(d.sure)||0} sn`; nm.append(sm);
+      const sm = document.createElement('small'); sm.textContent = `${Number(d.para)||0} altın · ${Number(d.yanlis)||0} yanlış · ${Number(d.sure)||0} sn`; nm.append(sm);
       const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = Number(d.skor) || 0;
       li.append(rk, nm, sc); ol.append(li);
     });
@@ -795,19 +795,19 @@ function step(){
       if (Math.abs(e.x - p.x) < 19 && Math.abs(ey - (p.y - 22)) < 27){ die('Tutulma Gölgesi seni yakaladı! Başlangıca dönüyorsun.'); return; }
     }
   }
-  // sikkeler
+  // altınlar
   for (const c of LV.coins){
     if (!c.taken && Math.hypot(c.x-p.x, c.y-(p.y-26)) < 25){
       c.taken = true; LV.coinPts += 50; LV.coinCount++; game.total += 50; game.coins++;
       burst(c.x, c.y, 'sun', 10, false);
-      if (LV.coinCount === LV.total) say('Bütün sikkeler toplandı! Kapı açıldı.', 100);
+      if (LV.coinCount === LV.total) say('Bütün altınlar toplandı! Kapı açıldı.', 100);
     }
   }
   if (p.run && !reduce && LV.frames % 4 === 0) parts.push({x:p.x-p.face*8, y:p.y-6, vx:-p.face*.5, vy:-.6-Math.random(), life:28, kind: LV.frames % 8 ? 'sun' : 'star'});
   // kapı
   if (!p.air && Math.abs(p.x - LV.door.x) < 14 && Math.abs(p.y - LV.door.y) < 2){
     const left = LV.total - LV.coinCount;
-    if (left > 0){ if (!toast || toast.life < 60) say(`Kapı kilitli: ${left} sikke daha topla.`, 90); }
+    if (left > 0){ if (!toast || toast.life < 60) say(`Kapı kilitli: ${left} altın daha topla.`, 90); }
     else openQuestion();
   }
 }
@@ -995,7 +995,7 @@ function introLevel(i){
     el('div', 'place', s.place),
     el('p', 'fact', s.fact),
     el('p', 'tip', s.tip),
-    el('p', 'tip', `Bu bölümde ${LV.total} sikke ve ${LV.enemies.length ? LV.enemies.length + ' Tutulma Gölgesi' : 'hiç düşman'} var. Hedef süre: ${s.target} saniye. Daha hızlı bitirirsen daha çok puan alırsın.`),
+    el('p', 'tip', `Bu bölümde ${LV.total} altın ve ${LV.enemies.length ? LV.enemies.length + ' Tutulma Gölgesi' : 'hiç düşman'} var. Hedef süre: ${s.target} saniye. Daha hızlı bitirirsen daha çok puan alırsın.`),
     ...(i === 0 ? sizeControl() : []),
     btn
   ]);
@@ -1009,7 +1009,7 @@ function pause(){
   const b2 = el('button', 'btn alt', 'Bölümü baştan başlat'); b2.addEventListener('click', () => { game.total -= LV.coinPts; game.coins -= LV.coinCount; introLevel(game.idx); });
   const b3 = el('button', 'btn alt', 'Ana menüye dön'); b3.addEventListener('click', toLogin);
   const row = el('div', 'row'); row.append(b1, b2, b3);
-  showCard([el('div','eyebrow','Duraklatıldı'), el('h3', null, `${LV.src.name}`), el('p','tip','Süre durdu. Bölümü baştan başlatırsan bu bölümde topladığın sikkeler sıfırlanır, süre baştan başlar.'), ...sizeControl(), row]);
+  showCard([el('div','eyebrow','Duraklatıldı'), el('h3', null, `${LV.src.name}`), el('p','tip','Süre durdu. Bölümü baştan başlatırsan bu bölümde topladığın altınlar sıfırlanır, süre baştan başlar.'), ...sizeControl(), row]);
 }
 
 function openQuestion(){
@@ -1049,7 +1049,7 @@ function finishLevel(q, right){
       el('div','eyebrow', `Bölüm ${game.idx+1} · ${wrong}. yanlış cevap`),
       el('p','q', q.q),
       el('p','res bad', msg),
-      el('p','tip', `Bu bölümde topladığın ${LV.coinCount} sikkenin puanı (${LV.coinPts}) geri alındı.`),
+      el('p','tip', `Bu bölümde topladığın ${LV.coinCount} altının puanı (${LV.coinPts}) geri alındı.`),
       again
     ], '.btn');
     return;
@@ -1061,7 +1061,7 @@ function finishLevel(q, right){
   const rows = [
     ['Süre', `${sec.toFixed(1)} sn (hedef ${target})`],
     ['Süre puanı', `+${timePts}`],
-    [`Sikke (${LV.coinCount} × 50)`, `+${LV.coinPts}`],
+    [`Altın (${LV.coinCount} × 50)`, `+${LV.coinPts}`],
     ['Kapı sorusu', `+${qPts}`],
     ['Bu bölüm', `+${timePts + qPts + LV.coinPts}`],
     ['Toplam puan', `${game.total}`]

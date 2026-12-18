@@ -5,12 +5,12 @@
    C  çöken platform (basınca kısa süre sonra düşer, sonra geri gelir)
    J  gayzer (yüksek zıplatır)   I  buz (kaygan)
    E  yürüyen Tutulma Gölgesi   F  uçan Tutulma Gölgesi (değersen başa dönersin)
-   g  sikke (hepsi toplanmadan kapı açılmaz)   P  başlangıç   K  kapı */
+   g  altın (hepsi toplanmadan kapı açılmaz)   P  başlangıç   K  kapı */
 window.LEVELS = [
 {
   name: "Ekvator", place: "Amazon Yağmur Ormanı", theme: "forest", target: 35, haz: "Bataklık",
   fact: "Ekvator'da yıl boyunca gece ve gündüz yaklaşık 12'şer saattir. 21 Aralık'ta da durum aynıdır.",
-  tip: "Bütün sikkeleri topla. Sikkelerin hepsi toplanmadan kapı açılmaz.",
+  tip: "Bütün altınları topla. Altınların hepsi toplanmadan kapı açılmaz.",
   map: [
     "..............................",
     "..............................",
