@@ -52,6 +52,44 @@ h2 { font-size: 32px; text-align: center; margin: 0 0 10px; }
 footer { padding: 30px 0 40px; color: var(--soluk); font-size: 14px; text-align: center; }
 details { background: #fff; border-radius: 16px; padding: 14px 18px; margin: 10px auto; max-width: 760px; box-shadow: 0 8px 24px rgba(69,39,160,.06); }
 summary { font-weight: 800; cursor: pointer; }
+
+/* Yeni görünüm: gömülü Nunito yazı tipi, simge kutuları, koyu bölümde okunur adımlar */
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 400 900; font-display: swap; src: url(app/yazi/nunito-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 400 900; font-display: swap; src: url(app/yazi/nunito-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+body { font-weight: 600; }
+header { position: relative; background: linear-gradient(125deg, #2a1680, #4527a0 45%, #8e5fd8); }
+header::before, header::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+header::before { width: 520px; height: 520px; right: -160px; top: -200px; background: radial-gradient(circle, rgba(255,202,40,.22), transparent 65%); }
+header::after { width: 420px; height: 420px; left: -180px; bottom: -220px; background: radial-gradient(circle, rgba(255,255,255,.12), transparent 65%); }
+header .kap { position: relative; z-index: 1; }
+.kahraman h1 { font-weight: 900; letter-spacing: -.5px; }
+.maskot { background: rgba(255,255,255,.1); border-radius: 40px; padding: 18px; animation: suzul 4s ease-in-out infinite; }
+@keyframes suzul { 50% { transform: translateY(-10px); } }
+.btn { transition: transform .1s, box-shadow .1s, filter .15s; }
+.btn:hover { filter: brightness(1.05); }
+.btn-sari:active { transform: translateY(4px); box-shadow: 0 1px 0 #c79a00; }
+h2 { font-weight: 900; letter-spacing: -.3px; }
+.kart { border: 1px solid rgba(126,87,194,.08); transition: transform .2s, box-shadow .2s; }
+.izgara .kart:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(69,39,160,.14); }
+.kart .s { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-size: 30px; background: #f1eafd; }
+.izgara .kart:nth-child(4n+2) .s { background: #fde8ef; }
+.izgara .kart:nth-child(4n+3) .s { background: #e7f6ea; }
+.izgara .kart:nth-child(4n+4) .s { background: #fff4d6; }
+.kart h3 { margin-top: 14px; font-weight: 900; }
+.plan .kart { border-top: 5px solid var(--mor2); }
+.plan .kart:nth-child(2) { border-top-color: #ffb300; } .plan .kart:nth-child(3) { border-top-color: #43a047; } .plan .kart:nth-child(4) { border-top-color: #ec407a; }
+.koyu { background: radial-gradient(800px 400px at 50% 0, #2d2552, #1b1730); }
+.koyu .adim { background: #2b2645; border: 1px solid rgba(255,255,255,.06); box-shadow: none; align-items: center; }
+.koyu .adim b { color: #fff; font-size: 18px; }
+.koyu .adim p { color: #c9c3e0; }
+.adim::before { background: linear-gradient(135deg, #ffca28, #ff8f00); color: #3e2723; }
+details { border: 1px solid rgba(126,87,194,.08); }
+details[open] summary { color: var(--mor); }
+details p { color: var(--soluk); margin: 10px 0 0; }
+.imza { font-size: 11px; padding: 2px 8px; background: rgba(255,255,255,.78); backdrop-filter: blur(4px); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>

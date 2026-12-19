@@ -66,7 +66,8 @@ function seriHTML() {
     const t = tarihEkle(bugun, -i);
     const g = v.gunler[t];
     const var_ = g && (g.soru > 0 || g.resim || g.etkinlik || g.sozlu);
-    h += `<span class="${var_ ? 'var' : ''} ${i === 0 ? 'bugun' : ''}" title="${t}">${Number(t.slice(8))}</span>`;
+    const gunAdi = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'][new Date(t + 'T12:00:00').getDay()];
+    h += `<span class="${var_ ? 'var' : ''} ${i === 0 ? 'bugun' : ''}" title="${t}"><small>${gunAdi}</small>${var_ ? '⭐' : Number(t.slice(8))}</span>`;
   }
   return h;
 }
@@ -92,17 +93,24 @@ ekranKaydet('ana', () => {
         : '<div class="gun">🏅</div><div><b>Grup taraması bitti</b><br><span class="kucuk">Bireysel değerlendirmeye hazırlanıyoruz.</span></div>';
   $ekran.innerHTML = `
     ${kocBalonu(mesaj, yapilan === hepsi && hepsi ? 'mutlu' : 'normal')}
-    <div class="kart geri-sayim">${kalanMetni}<div style="margin-left:auto;text-align:right"><b>🔥 ${ardArda} gün</b><br><span class="kucuk">${ardArda >= 3 ? 'serin devam ediyor!' : 'ara vermeden'}</span></div></div>
-    <div class="kart">
-      <div class="satir" style="justify-content:space-between"><h2>Bugünün görevleri</h2><span class="rozet" style="background:var(--mor-acik);color:var(--mor)">${yapilan}/${hepsi}</span></div>
-      <div class="gorevler">${plan.gorevler.map((x) => `
-        <button class="gorev ${g.gorevler[x.id] ? 'bitti' : ''}" data-gorev="${x.id}">
-          <span class="simge">${x.simge}</span><span><div class="ad">${kacis(x.ad)}</div><div class="acik">${kacis(x.acik)}</div></span>
-          <span class="durum">${g.gorevler[x.id] ? '✅' : '▶️'}</span>
-        </button>`).join('')}</div>
+    <div class="kart geri-sayim"><div class="gs-sol">${kalanMetni}</div>
+      <div class="seri-cip"><span class="alev">🔥</span><b>${ardArda}</b><small>${ardArda >= 3 ? 'gün seri!' : 'gün seri'}</small></div></div>
+    <div class="kart gorev-kart">
+      <div class="gorev-baslik"><h2>Bugünün görevleri</h2><span class="sayac">${yapilan}/${hepsi}</span></div>
+      <div class="gunluk-ilerleme" role="progressbar" aria-valuenow="${yapilan}" aria-valuemax="${hepsi}"><div style="width:${hepsi ? Math.round((yapilan / hepsi) * 100) : 0}%"></div></div>
+      <div class="gorevler">${plan.gorevler.map((x, sira) => {
+        const bitti = !!g.gorevler[x.id];
+        const siradaki = !bitti && plan.gorevler.findIndex((y) => !g.gorevler[y.id]) === sira;
+        return `
+        <button class="gorev ${bitti ? 'bitti' : ''} ${siradaki ? 'siradaki' : ''}" data-gorev="${x.id}">
+          <span class="simge">${x.simge}</span><span class="gorev-metin"><span class="ad">${kacis(x.ad)}</span><span class="acik">${kacis(x.acik)}</span></span>
+          <span class="durum" aria-label="${bitti ? 'Bitti' : 'Başla'}">${bitti ? '✓' : siradaki ? 'Başla' : '▶'}</span>
+        </button>`;
+      }).join('')}</div>
       <p class="kucuk soluk" style="margin-bottom:0">💡 ${kacis(plan.not)}</p>
     </div>
-    <div class="menu">
+    <h3 class="bolum-baslik">Çalışma köşesi</h3>
+    <div class="menu ana-menu">
       <button data-git="serbest"><span>🧩</span>Serbest Çalışma</button>
       <button data-git="resim"><span>🎨</span>Resim Atölyesi</button>
       <button data-git="etkinlikler"><span>🎲</span>Zekâ Oyunları</button>
@@ -114,7 +122,7 @@ ekranKaydet('ana', () => {
       <button data-git="veliKapi"><span>👪</span>Veli</button>
       <button data-git="video"><span>🎬</span>Nasıl kullanılır?</button>
     </div>
-    <div class="kart" style="margin-top:14px"><h3>Son 7 gün</h3><div class="seri">${seriHTML()}</div></div>
+    <div class="kart seri-kart"><h3>Son 7 gün</h3><div class="seri">${seriHTML()}</div></div>
     ${hesap() ? '' : '<button class="hesap-serit" id="hesapSerit">☁️ İlerleme yalnızca bu cihazda. <b>Veli girişi / Çocuk girişi / Hesap aç</b></button>'}`;
   const hs = document.getElementById('hesapSerit');
   if (hs) hs.onclick = () => git('hesap', { sekme: 'veli' });

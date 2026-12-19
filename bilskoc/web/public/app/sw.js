@@ -1,6 +1,6 @@
 // Bilskoç service worker: önce ağ, ağ yoksa önbellek (çevrimdışı çalışma, güncellemeler hemen gelir)
-const ONBELLEK = 'bilskoc-app-v2';
-const DOSYALAR = ['./', 'index.html', 'stil.css', 'surum.js', 'manifest.webmanifest', 'ikon.svg', 'ikon-192.png',
+const ONBELLEK = 'bilskoc-app-v3';
+const DOSYALAR = ['./', 'index.html', 'stil.css', 'surum.js', 'manifest.webmanifest', 'ikon.svg', 'ikon-192.png', 'yazi/nunito-latin.woff2', 'yazi/nunito-latin-ext.woff2',
   'js/ana.js', 'js/arayuz.js', 'js/depo.js', 'js/koc.js', 'js/maskot.js', 'js/plan.js', 'js/resim.js', 'js/resim-veri.js',
   'js/ses.js', 'js/sorular.js', 'js/sozel.js', 'js/tarih.js', 'js/yardimci.js', 'js/yz.js',
   'js/kitap-turleri.js', 'js/etkinlik.js', 'js/etkinlik-liste.js', 'js/hesap.js', 'js/hesap-ekran.js',
