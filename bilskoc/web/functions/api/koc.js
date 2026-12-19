@@ -5,7 +5,7 @@
 // Kullanım yalnızca Bilskoç hesabıyla giriş yapmış ailelere açıktır (anahtar sahibinin kotasını korumak için).
 import Anthropic from '@anthropic-ai/sdk';
 import { oturum } from '../../lib/hesap-ortak.js';
-import { anahtarlar, ikiliAnlatim, sesiYaziyaDok } from '../../lib/yz-saglayici.js';
+import { anahtarlar, ikiliAnlatim, hizliAnlatim, sesiYaziyaDok } from '../../lib/yz-saglayici.js';
 
 const MODEL = 'claude-opus-5-5';
 const EN_BUYUK_GOVDE = 6 * 1024 * 1024;
@@ -137,7 +137,8 @@ export async function onRequestPost({ request, env }) {
 
   if (saglayicilar[0] === 'Claude') return claudeIle(env, sistem, metin, gorsel);
   try {
-    const s = await ikiliAnlatim(env, { sistem, metin, gorsel, enFazla });
+    // "Başka türlü anlat": çocuk bekliyor, tek hızlı istek. Diğerleri: iki model + harmanlama.
+    const s = await (govde.tur === 'anlat' ? hizliAnlatim : ikiliAnlatim)(env, { sistem, metin, gorsel, enFazla });
     return json({ metin: s.metin, anlatimlar: s.anlatimlar, harman: s.harman, ...(govde.tur === 'sozlu' ? { dokum: govde.dokum } : {}) });
   } catch (e) {
     return json({ hata: 'Yapay zekâ şu an yanıt veremedi, biraz sonra tekrar deneyin.', ayrinti: String(e.message || e).slice(0, 300) }, 502);

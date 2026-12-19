@@ -8,6 +8,7 @@ const GROQ = 'https://api.groq.com/openai/v1';
 const LISTE_SURESI = 6 * 60 * 60 * 1000;
 
 export async function anahtarlar(env) {
+  if (env.BILSKOC_KV) kvDeposu = env.BILSKOC_KV;
   let kayit = null;
   if (env.BILSKOC_KV) { try { kayit = JSON.parse((await env.BILSKOC_KV.get('ayar:api')) || 'null'); } catch { kayit = null; } }
   return {
@@ -34,9 +35,21 @@ async function istek(saglayici, url, secim, zamanAsimi = 60000) {
 
 // ---------------- Model seçimi ----------------
 const onbellek = {};
+let kvDeposu = null; // anahtarlar() çağrılınca env.BILSKOC_KV buraya konur: model listesi isolate'ler arasında da saklanır
+const kvAnahtari = async (saglayici, anahtar) => {
+  const ozet = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(anahtar));
+  return `yzmodeller:${saglayici}:${[...new Uint8Array(ozet)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+};
 async function modelListesi(saglayici, anahtar) {
   const o = onbellek[saglayici];
   if (o && o.anahtar === anahtar && Date.now() - o.zaman < LISTE_SURESI) return o.liste;
+  const kv = kvDeposu;
+  if (kv) {
+    try {
+      const k = await kv.get(await kvAnahtari(saglayici, anahtar), 'json');
+      if (k && Array.isArray(k.liste) && k.liste.length) { onbellek[saglayici] = { anahtar, zaman: Date.now(), liste: k.liste }; return k.liste; }
+    } catch { /* KV okunamadı: listeyi sağlayıcıdan al */ }
+  }
   let liste;
   if (saglayici === 'gemini') {
     const j = await istek('Gemini', `${GEMINI}/models?pageSize=1000`, { headers: { 'x-goog-api-key': anahtar } }, 15000);
@@ -46,6 +59,7 @@ async function modelListesi(saglayici, anahtar) {
     liste = (j.data || []).filter((m) => m.active !== false).map((m) => m.id);
   }
   onbellek[saglayici] = { anahtar, zaman: Date.now(), liste };
+  if (kv && liste.length) kv.put(await kvAnahtari(saglayici, anahtar), JSON.stringify({ liste }), { expirationTtl: LISTE_SURESI / 1000 }).catch(() => {});
   return liste;
 }
 
@@ -104,18 +118,23 @@ async function geminiBir(anahtar, model, { sistem, metin, gorsel, ses, enFazla }
   return { metin: yazi, model };
 }
 
-export async function groqYaz(env, anahtar, { sistem, metin, gorsel, enFazla = 2048 }) {
+export async function groqYaz(env, anahtar, { sistem, metin, gorsel, enFazla = 2048, hizli = false }) {
   const modeller = groqModelleri(await modelListesi('groq', anahtar), !!gorsel, gorsel ? env.GROQ_GORSEL_MODEL : env.GROQ_MODEL);
   if (!modeller.length) throw new SaglayiciHatasi('Groq', 0, gorsel ? 'resim okuyabilen model yok' : 'uygun model bulunamadı');
-  return sirayla(modeller, 'Groq', (model) => groqBir(anahtar, model, { sistem, metin, gorsel, enFazla }));
+  return sirayla(modeller, 'Groq', (model) => groqBir(anahtar, model, { sistem, metin, gorsel, enFazla, hizli }));
 }
-async function groqBir(anahtar, model, { sistem, metin, gorsel, enFazla }) {
+async function groqBir(anahtar, model, { sistem, metin, gorsel, enFazla, hizli }) {
   const icerik = gorsel ? [{ type: 'text', text: metin }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${gorsel}` } }] : metin;
   const j = await istek('Groq', `${GROQ}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${anahtar}` },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: sistem }, { role: 'user', content: icerik }], max_completion_tokens: enFazla + 6000, temperature: 0.7 }),
-  });
+    body: JSON.stringify({
+      model, messages: [{ role: 'system', content: sistem }, { role: 'user', content: icerik }],
+      max_completion_tokens: hizli ? enFazla + 1500 : enFazla + 6000, temperature: 0.7,
+      // gpt-oss modelleri düşünür: hızlı istekte kısa düşünsün, düşünce metni hiç gönderilmesin
+      ...(/gpt-oss/.test(model) ? { reasoning_effort: hizli ? 'low' : 'medium', include_reasoning: false } : {}),
+    }),
+  }, hizli ? 20000 : undefined);
   const yazi = (((j.choices || [])[0] || {}).message || {}).content;
   const temiz = String(yazi || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
   if (!temiz) throw new SaglayiciHatasi('Groq', 200, 'boş yanıt');
@@ -126,7 +145,9 @@ async function groqBir(anahtar, model, { sistem, metin, gorsel, enFazla }) {
 export async function anahtarDene(saglayici, anahtar) {
   try {
     delete onbellek[saglayici];
-    const liste = await modelListesi(saglayici, anahtar);
+    const kv = kvDeposu; kvDeposu = null; // denemede listeyi sağlayıcıdan taze al
+    let liste;
+    try { liste = await modelListesi(saglayici, anahtar); } finally { kvDeposu = kv; }
     const model = saglayici === 'gemini' ? geminiModeliSec(liste) : groqModeliSec(liste, false);
     return model ? { tamam: true, model } : { tamam: false, hata: 'uygun model yok' };
   } catch (e) {
@@ -165,6 +186,21 @@ export async function ikiliAnlatim(env, istekBilgisi) {
   } catch (e) {
     return { metin: iyi[0].metin, anlatimlar, harman: false, hatalar: [...hatalar, e.message] };
   }
+}
+
+// Hızlı tek anlatım ("başka türlü anlat" gibi çocuğun beklediği yerler): tek istek, harmanlama yok.
+// Önce Groq (çok hızlı), olmazsa Gemini.
+export async function hizliAnlatim(env, istekBilgisi) {
+  const a = await anahtarlar(env);
+  const hatalar = [];
+  if (a.groq) {
+    try { const r = await groqYaz(env, a.groq, { ...istekBilgisi, hizli: true }); return { metin: r.metin, anlatimlar: [{ kaynak: 'Groq', model: r.model, metin: r.metin }], harman: false, hatalar }; } catch (e) { hatalar.push(e.message); }
+  }
+  if (a.gemini) {
+    const r = await geminiYaz(env, a.gemini, istekBilgisi);
+    return { metin: r.metin, anlatimlar: [{ kaynak: 'Gemini', model: r.model, metin: r.metin }], harman: false, hatalar };
+  }
+  throw new SaglayiciHatasi('Bilskoç', hatalar.length ? 502 : 503, hatalar.join(' | ') || 'anahtar yok');
 }
 
 // ---------------- Ses kaydını yazıya dökme (sözlü soru provası) ----------------
