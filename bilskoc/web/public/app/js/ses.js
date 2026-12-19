@@ -1,12 +1,15 @@
-// Bilskoç — sesli okuma. Baykuşun sesi ElevenLabs'in sakin, sıcak kadın sesidir ("Sarah", yalnızca video anlatımında):
-//   1) Sık kullanılan cümleler önceden üretilmiş hazır seslerdir (/medya/ses/*.mp3, liste: ses-hazir.js).
-//   2) Sunucuda ElevenLabs anahtarı varsa diğer cümleler /api/ses ile bir kez üretilir ve saklanır.
-//   3) İkisi de yoksa (ya da internet yoksa) cihazın Türkçe sesi kullanılır (Android TTS / Web Speech).
+// Bilskoç — sesli okuma. Baykuşun sesi ElevenLabs'in sakin, sıcak kadın sesidir ("Sarah"):
+//   1) Uygulamanın kendi (klasik) cümleleri — koçun övgüleri, soru metinleri, kural açıklamaları, video anlatımı —
+//      Sarah sesiyle okunur. Her cümle sunucuda bir kez üretilip saklanır; sık olanlar önceden hazırdır (klasik-cumleler.js).
+//   2) Yapay zekâ yanıtları her seferinde farklı olduğu için ElevenLabs'e gönderilmez: önce Sarah
+//      "Yapay zekâdan destek alıyorum." der, sonra yanıtı cihazın Türkçe sesi okur (konusYZ).
+//   3) Sunucuda anahtar yoksa, kredi bittiyse ya da internet yoksa cihazın Türkçe sesi kullanılır (Android TTS / Web Speech).
 // Seslerin indirilmiş hâli cihazda önbelleğe alınır; aynı cümle ikinci kez indirilmez.
 import { yukle } from './depo.js';
 import { HAZIR_SESLER } from './ses-hazir.js';
 import { apiAdresi, oturumJetonu } from './hesap.js';
 import { temizle, cumleler, VIDEO_CUMLELERI } from './video-metinleri.js';
+import { KLASIK_CUMLELER } from './klasik-cumleler.js';
 
 export { temizle, cumleler };
 
@@ -41,17 +44,29 @@ sesDurumunuYenile();
 let eskiSilindi = false;
 const ONBELLEK = 'bilskoc-ses-v2'; // v1'de boş kaydedilmiş sesler kalmış olabilir
 const bellek = new Map(); // cümle → Promise<blob URL>
-// ElevenLabs yalnızca video anlatımında kullanılır (video = true ve cümle video metinlerinde)
-function kaynak(c, video) {
+export const YZ_GIRIS = 'Yapay zekâdan destek alıyorum.';
+const EN_UZUN_CUMLE = 220;
+const sabitMi = (c) => VIDEO_CUMLELERI.has(c) || KLASIK_CUMLELER.has(c);
+// Cümlenin Sarah sesi nereden gelir? (yapay zekâ yanıtları buraya hiç gelmez: konusYZ onları cihaz sesiyle okur)
+function kaynak(c) {
   if (HAZIR_SESLER[c]) return { url: medyaAdresi(`ses/${HAZIR_SESLER[c]}.mp3`), yetki: false };
-  if (video && sunucuSesi && VIDEO_CUMLELERI.has(c)) return { url: apiAdresi('ses') + '?m=' + encodeURIComponent(c), yetki: true };
+  if (sunucuSesi && c.length <= EN_UZUN_CUMLE) return { url: apiAdresi('ses') + '?m=' + encodeURIComponent(c), yetki: true };
   return null;
 }
-const elevenOkuyabilirMi = (parcalar, video) => parcalar.length > 0 && parcalar.every((c) => kaynak(c, video));
 
-function sesIndir(c, video = true) {
+// ElevenLabs aynı anda en fazla 2 istek kabul ediyor: sunucuya giden istekleri 2'şer 2'şer gönder
+let acikIstek = 0;
+const kuyruk = [];
+async function sirayla(is) {
+  if (acikIstek >= 2) await new Promise((r) => kuyruk.push(r));
+  acikIstek++;
+  try { return await is(); } finally { acikIstek--; const s = kuyruk.shift(); if (s) s(); }
+}
+
+function sesIndir(c) {
   if (bellek.has(c)) return bellek.get(c);
-  const k = kaynak(c, video);
+  const k = kaynak(c);
+  if (!k) return Promise.reject(new Error('ses yok'));
   const s = (async () => {
     let yanit = null;
     if ('caches' in window && !eskiSilindi) { eskiSilindi = true; caches.delete('bilskoc-ses-v1').catch(() => {}); }
@@ -60,7 +75,7 @@ function sesIndir(c, video = true) {
     if (kutu) yanit = await kutu.match(anahtar).catch(() => null);
     if (!yanit) {
       const jeton = k.yetki && oturumJetonu();
-      const c2 = await fetch(k.url, { headers: jeton ? { authorization: 'Bearer ' + jeton } : {}, signal: AbortSignal.timeout(20000) });
+      const c2 = await sirayla(() => fetch(k.url, { headers: jeton ? { authorization: 'Bearer ' + jeton } : {}, signal: AbortSignal.timeout(20000) }));
       if (k.yetki && [429, 503].includes(c2.status)) sunucuSesi = false; // kredi/hak bitti: bu oturumda cihaz sesi
       if (!c2.ok || !/audio/.test(c2.headers.get('content-type') || '')) throw new Error('ses yok ' + c2.status);
       if (kutu) await kutu.put(anahtar, c2.clone()).catch(() => {});
@@ -75,33 +90,39 @@ function sesIndir(c, video = true) {
   return s;
 }
 
-// Bir metnin seslerini önceden indirir (ör. soru gösterilirken açıklamanın sesi)
-export function sesiHazirla(metin, zorla = false, video = false) {
+// Bir metnin seslerini önceden indirir (ör. soru gösterilirken açıklamanın sesi).
+// Yalnızca hazır/sabit cümleler önceden indirilir; değişken cümleler (sayı, renk içeren açıklamalar) duyulacağı an
+// üretilir, böylece hiç duyulmayacak bir açıklama için kredi harcanmaz.
+export function sesiHazirla(metin, zorla = false) {
   if ((!zorla && !yukle().ayarlar.ses) || !metin) return;
-  const p = cumleler(metin);
-  if (elevenOkuyabilirMi(p, video)) p.forEach((c) => sesIndir(c, video).catch(() => {}));
+  cumleler(temizle(metin)).forEach((c) => { if (HAZIR_SESLER[c] || sabitMi(c)) sesIndir(c).catch(() => {}); });
 }
 
 let calan = null;  // şu an çalan Audio
 let okumaNo = 0;   // her yeni okumada artar; eski okuma kendini durdurur
 
+// Cümleleri sırayla Sarah sesiyle çalar; sesi gelmeyen cümleyi (kredi bitti, internet yok) cihaz sesi okur
 async function elevenOku(parcalar, no) {
-  const sesler = parcalar.map((c) => sesIndir(c)); // hepsi paralel iner, sırayla çalınır
+  const sesler = parcalar.map((c) => sesIndir(c)); // sırayla iner (en fazla 2 aynı anda), sırayla çalınır
+  sesler.forEach((s) => s.catch(() => {}));
+  let calamadi = false;
   for (let i = 0; i < parcalar.length; i++) {
-    let url;
-    try { url = await sesler[i]; } catch {
-      if (no === okumaNo) return cihazSesi(parcalar.slice(i).join(' '));
-      return;
+    let url = null;
+    if (!calamadi) { try { url = await sesler[i]; } catch { url = null; } }
+    if (no !== okumaNo) return;
+    if (url) {
+      const calindi = await new Promise((bitti) => {
+        const a = new Audio(url);
+        calan = a;
+        a.onended = a.onerror = () => bitti(true);
+        a.play().catch(() => bitti(false));
+      });
+      if (no !== okumaNo) return;
+      if (calindi) continue;
+      calamadi = true; // tarayıcı sesi çalmaya izin vermedi: kalanını cihaz sesi okusun
     }
+    await cihazSesi(parcalar[i]);
     if (no !== okumaNo) return;
-    const calindi = await new Promise((bitti) => {
-      const a = new Audio(url);
-      calan = a;
-      a.onended = a.onerror = () => bitti(true);
-      a.play().catch(() => bitti(false));
-    });
-    if (no !== okumaNo) return;
-    if (!calindi) return cihazSesi(parcalar.slice(i).join(' '));
   }
   calan = null;
 }
@@ -129,16 +150,38 @@ function cihazSesi(t) {
   });
 }
 
-// Metni baykuşun sesiyle okur; okuma bitince (ya da susturulunca) çözülen bir söz döner
-// video = true: video anlatımı (ElevenLabs sesi); aksi hâlde her zaman cihazın Türkçe sesi
-export function konus(metin, zorla = false, video = false) {
+// Uygulamanın kendi metnini baykuşun (Sarah) sesiyle okur; okuma bitince (ya da susturulunca) çözülen bir söz döner.
+// Yapay zekâ yanıtları için konusYZ kullanılır.
+export function konus(metin, zorla = false) {
   if (!zorla && !yukle().ayarlar.ses) return Promise.resolve();
   const t = temizle(metin);
   if (!t) return Promise.resolve();
   sustur();
   const no = ++okumaNo;
   const parcalar = cumleler(t);
-  if (elevenOkuyabilirMi(parcalar, video)) return elevenOku(parcalar, no).catch(() => {});
+  if (parcalar.some((c) => kaynak(c))) return elevenOku(parcalar, no).catch(() => {});
+  return cihazSesi(t);
+}
+
+// Yapay zekâya soru gönderilirken: Sarah "Yapay zekâdan destek alıyorum." der (yanıt beklenirken)
+let giris = null; // { no, soz }
+export function yzDestekDuyur(zorla = false) {
+  if (!zorla && !yukle().ayarlar.ses) return;
+  const soz = konus(YZ_GIRIS, zorla);
+  giris = { no: okumaNo, soz };
+}
+
+// Yapay zekâ yanıtını okur: duyuru henüz yapılmadıysa önce Sarah duyurur, bitince yanıtı cihaz sesi okur
+export async function konusYZ(metin, zorla = false) {
+  if (!zorla && !yukle().ayarlar.ses) return;
+  const t = temizle(metin);
+  if (!t) return;
+  if (!giris || giris.no !== okumaNo) yzDestekDuyur(zorla);
+  const g = giris;
+  giris = null;
+  if (!g) return;
+  await g.soz;
+  if (g.no !== okumaNo) return; // arada susturuldu ya da başka bir okuma başladı
   return cihazSesi(t);
 }
 
@@ -171,7 +214,7 @@ export function efekt(tur) {
   } catch { /* ses yoksa sessiz devam */ }
 }
 
-// Yönetici: video anlatımlarının seslerini önceden üretir (her cümle bir kez ücretlendirilir)
+// Yönetici: video anlatımlarının ve klasik cümlelerin seslerini önceden üretir (her cümle bir kez ücretlendirilir)
 export async function sesleriOnceUret(metinler, ilerleme = () => {}) {
   await sesDurumunuYenile();
   if (!sunucuSesi) throw new Error('ElevenLabs anahtarı yok ya da kredi bitmiş.');

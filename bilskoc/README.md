@@ -18,7 +18,7 @@ bilskoc/
 │   ├── functions/api/_middleware.js  günde bir kez otomatik yedek (D1 → KV)
 │   ├── functions/medya/[[yol]].js video sahne görselleri, hazır sesler, (varsa) MP4'ler — KV "medya:<yol>"
 │   ├── lib/yedek.js               yedek al / listele / geri yükle
-│   ├── lib/ses-saglayici.js       ElevenLabs "Sarah" (sakin kadın sesi)
+│   ├── lib/ses-saglayici.js       ElevenLabs "Sarah" (sakin kadın sesi, uygulamanın kendi cümleleri)
 │   ├── araclar/paketle.mjs        Cloudflare'e tek _worker.js olarak yükleme paketi
 │   ├── lib/hesap-ortak.js         şifre özeti (PBKDF2), oturum, D1 hesap tablosu, CORS
 │   ├── lib/yz-saglayici.js        Gemini + Groq çağrıları, model seçimi, harmanlama
@@ -78,15 +78,19 @@ Kullanım yalnızca giriş yapmış hesaplara açıktır ve hesap başına günd
 
 ## Baykuşun sesi
 
-Uygulamada baykuşu cihazın Türkçe sesi okur (sakin ayar: hız 0,9, doğal perde, varsa kadın sesi).
+ElevenLabs yoksa baykuşu cihazın Türkçe sesi okur (sakin ayar: hız 0,9, doğal perde, varsa kadın sesi).
 
-**ElevenLabs yalnızca iki videonun anlatımında kullanılır** (hazır sakin kadın sesi **Sarah**, `eleven_multilingual_v2`; ücretsiz planda kütüphane sesleri API ile kullanılamadığı için hazır ses seçildi):
-- Cümleler `app/js/video-metinleri.js` içinde (30 cümle, ~1.900 karakter). Sunucu (`/api/ses`) bu liste dışında
-  hiçbir cümle için ses üretmez (403); uygulama o durumda cihaz sesini kullanır.
-- Her cümle bir kez üretilir, D1 `sesler` tablosunda saklanır; sonraki izlemeler ücretsizdir. Videoyu ilk izleyen
-  kişide (girişsiz de) üretilir; istenirse **Yönetici paneli → 🎬 Video anlatımlarının seslerini şimdi hazırla** ile önceden.
+**ElevenLabs uygulamanın kendi (klasik) cümlelerini okur** (hazır sakin kadın sesi **Sarah**, `eleven_multilingual_v2`; ücretsiz planda kütüphane sesleri API ile kullanılamadığı için hazır ses seçildi):
+- Videolar (`app/js/video-metinleri.js`), koçun sabit sözleri ve sık tekrar eden soru metinleri
+  (`app/js/klasik-cumleler.js`, `node araclar/klasik-cumleler.mjs` ile üretilir) yalnızca aylık sınıra tabidir.
+- İçinde sayı/renk değişen kural açıklamaları da Sarah sesiyle okunur; duyuldukları an üretilir (aile başına günde
+  en fazla 2.500 yeni karakter, aşılırsa o cümleyi cihaz sesi okur).
+- **Yapay zekâ yanıtları ElevenLabs'e gönderilmez**: Sarah önce "Yapay zekâdan destek alıyorum." der, yanıtı cihazın
+  Türkçe sesi okur.
+- Her cümle bir kez üretilir, D1 `sesler` tablosunda saklanır; sonraki dinlemeler ücretsizdir. Video ve koç sesleri
+  istenirse **Yönetici paneli → 🎬 Video ve koç seslerini şimdi hazırla** ile önceden üretilir.
 - Anahtar: Cloudflare'de Worker `bilskoc` → Settings → Variables and Secrets → `ELEVENLABS_API_KEY` (Secret),
-  ya da Yönetici paneli → ElevenLabs alanı. Kredi biterse sunucu 6 saat bekler, videolar cihaz sesiyle oynar.
+  ya da Yönetici paneli → ElevenLabs alanı. Kredi ya da aylık sınır biterse uygulama cihaz sesine geçer.
 - Video metni değişirse yalnızca değişen cümleler yeniden üretilir.
 
 ## Videolar

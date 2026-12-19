@@ -1,7 +1,7 @@
 // Bilskoç — Resim Atölyesi: tema, süre, tuval, öz değerlendirme, galeri ve yapay zekâ yorumu
 import { $ekran, ekranKaydet, git, kocBalonu, kocGuncelle, zamanlayici, kacis, konfeti } from './arayuz.js';
 import { yukle, kaydet, gunKaydi, bugunAnahtari } from './depo.js';
-import { konus, efekt } from './ses.js';
+import { konus, konusYZ, yzDestekDuyur, efekt } from './ses.js';
 import { IPUCLARI, OZ_DEGERLENDIRME, OZ_ONERI, rastgeleGorev, gununResimGorevi, provaGorevi } from './resim-veri.js';
 import { mesgulAyarla } from './sure.js';
 import { yzHazirMi, resimYorumu, gorseliKucult } from './yz.js';
@@ -263,11 +263,12 @@ async function kaydetVeYorumla() {
     b.onclick = async () => {
       b.disabled = true;
       document.getElementById('yzKart').hidden = false;
+      yzDestekDuyur();
       try {
         const metin = await resimYorumu(durum.gorsel, durum.gorev, durum.oz);
         document.getElementById('yzYorum').textContent = metin;
         kayit.yz = metin; kaydet();
-        konus(metin);
+        konusYZ(metin);
       } catch (e) {
         document.getElementById('yzYorum').textContent = 'Yapay zekâ koçuna şu an ulaşılamadı: ' + e.message + '. Kendi değerlendirmen ve Bilskoç’un önerileri yine de kaydedildi.';
         b.disabled = false;

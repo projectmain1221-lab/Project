@@ -9,7 +9,7 @@ import { resimGalerisiHTML } from './resim.js';
 import './sozlu.js';
 import './video.js';
 import { HARFLER, sec, karistir } from './yardimci.js';
-import { konus, sustur, efekt, sesiHazirla } from './ses.js';
+import { konus, konusYZ, yzDestekDuyur, sustur, efekt, sesiHazirla } from './ses.js';
 import * as koc from './koc.js';
 import { gunPlani, takvim, guzelTarih, gunFarki, tarihEkle, SINAV_GUNU_IPUCLARI } from './plan.js';
 import { maskotSVG } from './maskot.js';
@@ -339,13 +339,14 @@ function cevapla(i) {
     ab.hidden = false;
     ab.onclick = async () => {
       ab.disabled = true; ab.textContent = '🦉 Düşünüyorum…';
+      yzDestekDuyur();
       const alan = document.getElementById('yzAnlatim');
       try {
         const y = await soruyuAnlat(q, TURLER[q.tur].ad, TURLER[q.tur].ipucu);
         if (!document.body.contains(alan)) return;
         alan.innerHTML = `${kocBalonu(kacis(y.metin), 'mutlu')}${(y.anlatimlar || []).length > 1 ? `<details class="kucuk"><summary>İki ayrı anlatımı gör</summary>${y.anlatimlar.map((a) => `<p><b>${kacis(a.kaynak)}:</b> ${kacis(a.metin)}</p>`).join('')}</details>` : ''}`;
         ab.remove();
-        konus(y.metin);
+        konusYZ(y.metin);
       } catch (err) {
         ab.disabled = false; ab.textContent = '🦉 Başka türlü anlat';
         alan.innerHTML = `<p class="kucuk soluk">${kacis(err.message)}</p>`;

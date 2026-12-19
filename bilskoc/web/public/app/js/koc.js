@@ -85,12 +85,12 @@ export function turSec(havuz) {
   return havuz[havuz.length - 1];
 }
 
-const OVGU = [
+export const OVGU = [
   'Harika! Doğru cevap!', 'Süpersin, aynen böyle devam!', 'Bravo! Gözlerin çok keskin!', 'Mükemmel düşündün!',
   'Evet, doğru! Beynin çalışıyor!', 'Aferin sana! Bir yıldız daha!', 'Tam isabet!',
 ];
-const TESELLI = [
-  'Olsun, birlikte bakalım.', 'Yanlış yapmak öğrenmenin parçası. Şuna bak:', 'Neredeyse! İpucu şu:',
+export const TESELLI = [
+  'Olsun, birlikte bakalım.', 'Yanlış yapmak öğrenmenin parçası. Şuna birlikte bakalım.', 'Neredeyse! Bak, ipucu şu.',
   'Hiç sorun değil, bu türü birlikte çözeceğiz.',
 ];
 export const ovgu = () => sec(OVGU);

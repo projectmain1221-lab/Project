@@ -1,14 +1,18 @@
 // Bilskoç sesli okuma — Cloudflare Pages Function (/api/ses)
 //   GET ?durum=1   → { hazir }  (ElevenLabs anahtarı var mı)
 //   GET ?m=<cümle> → audio/mpeg. Daha önce üretildiyse D1'den gelir; yoksa ElevenLabs ile üretilir ve saklanır.
-//                    ElevenLabs YALNIZCA video anlatımlarının cümleleri için kullanılır (video-metinleri.js);
-//                    başka cümle istenirse 403 döner ve uygulama cihazın sesini kullanır. Aynı cümle bir daha ücretlendirilmez.
+//                    Uygulama buraya yalnızca kendi (klasik) cümlelerini gönderir: video anlatımı, koçun sabit sözleri,
+//                    soru metinleri ve kural açıklamaları. Yapay zekâ yanıtları hiç gönderilmez (cihaz sesiyle okunur).
+//                    Sabit cümleler (video-metinleri.js, klasik-cumleler.js) yalnızca aylık sınıra tabidir; içinde sayı/renk
+//                    değişen açıklamalar ayrıca aile başına günlük sınıra tabidir. Aynı cümle bir daha ücretlendirilmez.
 import { json, secenekler, oturum, sha256, CORS } from '../../lib/hesap-ortak.js';
 import { sesAyari, sesUret } from '../../lib/ses-saglayici.js';
 import { VIDEO_CUMLELERI } from '../../public/app/js/video-metinleri.js';
+import { KLASIK_CUMLELER } from '../../public/app/js/klasik-cumleler.js';
 
-const EN_UZUN = 400;
-const GUNLUK_KARAKTER = 3000;  // aile başına günde yeni üretilecek en fazla karakter
+const EN_UZUN = 400;           // sabit cümleler için
+const EN_UZUN_DEGISKEN = 220;  // değişken açıklama cümleleri için
+const GUNLUK_KARAKTER = 2500;  // aile başına günde yeni üretilecek değişken cümle karakteri (sabit cümleler sayılmaz)
 const AYLIK_KARAKTER = 9000;   // bütün site için ayda (ElevenLabs ücretsiz planı 10.000 kredi); ayar:api.elevenlabsAylik ile değişir
 const ay = () => new Date().toISOString().slice(0, 7);
 // ElevenLabs kredisi bittiyse birkaç saat yeniden denemeyiz; uygulama o sürede cihaz sesini kullanır
@@ -39,15 +43,20 @@ export async function onRequestGet({ request, env, waitUntil }) {
     if (onbellek && waitUntil) waitUntil(onbellek.put(onbellekAnahtari, yanit.clone()));
     return yanit;
   }
-  if (!VIDEO_CUMLELERI.has(metin)) return json({ hata: 'ElevenLabs yalnızca video anlatımı için kullanılır.' }, 403);
+  const sabit = VIDEO_CUMLELERI.has(metin) || KLASIK_CUMLELER.has(metin);
+  // Değişken cümleler kısa, düz metin olmalı (bağlantı, kod vb. seslendirilmez)
+  if (!sabit && (metin.length > EN_UZUN_DEGISKEN || /https?:|www\.|[<>{}\\]/i.test(metin))) return json({ hata: 'Bu cümle seslendirilmez; cihaz sesi kullanılır.' }, 403);
   if (!ayar.anahtar) return json({ hata: 'ElevenLabs anahtarı yok.' }, 503);
   if (await krediBitti(env, ayar.ses)) return json({ hata: 'Ses kredisi bitti.' }, 429);
   if (!env.BILSKOC_KV) return json({ hata: 'Ses bu sunucuda kapalı.' }, 503);
-  // Video cümleleri sabit ve az (~1.900 karakter): videoyu ilk izleyen kişide (girişsiz de) bir kez üretilir
-  const o = await oturum(request, env).catch(() => null);
-  const kotaAnahtari = `seskota:${o ? o.kullanici : 'misafir'}:${new Date().toISOString().slice(0, 10)}`;
-  const kullanilan = Number(await env.BILSKOC_KV.get(kotaAnahtari)) || 0;
-  if (kullanilan + metin.length > GUNLUK_KARAKTER) return json({ hata: 'Bugünlük ses hakkı doldu.' }, 429);
+  // Sabit cümleler az ve sınırlı: ilk duyan kişide (girişsiz de) bir kez üretilir. Değişkenler için günlük aile sınırı.
+  let kotaAnahtari = null, kullanilan = 0;
+  if (!sabit) {
+    const o = await oturum(request, env).catch(() => null);
+    kotaAnahtari = `seskota:${o ? o.kullanici : 'misafir'}:${new Date().toISOString().slice(0, 10)}`;
+    kullanilan = Number(await env.BILSKOC_KV.get(kotaAnahtari)) || 0;
+    if (kullanilan + metin.length > GUNLUK_KARAKTER) return json({ hata: 'Bugünlük ses hakkı doldu.' }, 403); // 403: yalnızca bu cümle cihaz sesiyle; sabit cümleler sürer
+  }
   const ayAnahtari = `seskota:ay:${ay()}`;
   const ayKullanilan = Number(await env.BILSKOC_KV.get(ayAnahtari)) || 0;
   if (ayKullanilan + metin.length > (ayar.aylik || AYLIK_KARAKTER)) return json({ hata: 'Bu ayın ses hakkı doldu.' }, 429);
@@ -61,6 +70,6 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
   await env.BILSKOC_KV.put(ayAnahtari, String(ayKullanilan + metin.length), { expirationTtl: 40 * 86400 });
   await env.DB.prepare('INSERT OR REPLACE INTO sesler (ozet, ses, metin, olusturma) VALUES (?, ?, ?, ?)').bind(ozet, ses, metin, Date.now()).run();
-  await env.BILSKOC_KV.put(kotaAnahtari, String(kullanilan + metin.length), { expirationTtl: 2 * 86400 });
+  if (kotaAnahtari) await env.BILSKOC_KV.put(kotaAnahtari, String(kullanilan + metin.length), { expirationTtl: 2 * 86400 });
   return sesYaniti(ses);
 }

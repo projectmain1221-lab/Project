@@ -4,7 +4,7 @@
 // Yapay zekâ kapalıysa çocuk kendi cevabını dinler ve baykuşun genel önerilerini alır.
 import { $ekran, ekranKaydet, git, kocBalonu, kocGuncelle, zamanlayici, kacis, konfeti } from './arayuz.js';
 import { yukle, kaydet, gunKaydi, bugunAnahtari } from './depo.js';
-import { konus, sustur, efekt } from './ses.js';
+import { konus, konusYZ, yzDestekDuyur, sustur, efekt } from './ses.js';
 import { sec } from './yardimci.js';
 import { yzHazirMi, sozluGeriBildirim } from './yz.js';
 
@@ -136,12 +136,13 @@ async function degerlendir({ blob, yazi }) {
     return;
   }
   alan.innerHTML = `<p class="soluk">🦉 Cevabını dinliyorum…</p>`;
+  yzDestekDuyur();
   try {
     const y = await sozluGeriBildirim(durum.soru, blob ? { veri: await base64(blob), mime: blob.type } : null, yazi);
     if (!document.body.contains(alan)) return;
     kayit.dokum = y.dokum || yazi || ''; kayit.yz = y.metin; kaydet(true);
     alan.innerHTML = `${y.dokum && blob ? `<p class="kucuk soluk">📝 Duyduğum: “${kacis(y.dokum)}”</p>` : ''}${kocBalonu(kacis(y.metin), 'mutlu')}`;
-    konus(y.metin);
+    konusYZ(y.metin);
     konfeti();
   } catch (e) {
     alan.innerHTML = kocBalonu(kacis(genel), 'mutlu') + `<p class="kucuk soluk">Yapay zekâya ulaşılamadı: ${kacis(e.message)}</p>`;
