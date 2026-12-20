@@ -1092,7 +1092,9 @@ async function endGame(){
       s.className = 'save ok';
       s.textContent = r && r.rekor ? (r.onceki != null ? `Yeni rekorun kaydedildi! Önceki en iyi skorun ${r.onceki} idi.` : 'Skorun kaydedildi.') : `Bu oyun kaydedildi. En iyi skorun hâlâ ${r && r.onceki}.`;
       refreshLB(); return;
-    } catch (e) {}
+    } catch (e) {
+      if (/yarisma bitti/.test(String(e && e.message))) { s.className = 'save bad'; s.textContent = 'Yarışma 21 Aralık saat 00.01’de sona erdi. Bu oyun skor tablosuna kaydedilmedi.'; return; }
+    }
     // internet yoksa skor bu cihaza yedeklenir
     const map = localLoad(), prev = map[pl.no], now = new Date().toISOString();
     const oyun = (Number(prev && prev.oyun) || 0) + 1, best = !prev || game.total > (Number(prev.skor) || 0);
@@ -1191,6 +1193,23 @@ function loop(now){
   } else acc = 0;
   requestAnimationFrame(loop);
 }
+/* ================= Yarışma bitişi: 21 Aralık 2026 00.01 (Türkiye saati) ================= */
+// Sunucu da bu saatten sonra skor kabul etmez; bu bölüm sayfayı kapatır.
+const BITIS = Date.parse('2026-12-21T00:01:00+03:00');
+function yarismaBitti(){
+  if (document.body.dataset.bitti) return;
+  document.body.dataset.bitti = '1';
+  try { hideCard(); } catch (_) {}
+  game.state = 'login'; game.player = null; LV = null; showView('login');
+  const p = $('fLogin').closest('.panel');
+  p.textContent = '';
+  p.append(el('div', 'eyebrow', '21 Aralık · Coğrafya Bölümü'), el('h2', null, 'Yarışma sona erdi'),
+    el('p', null, 'Gün Dönümü yarışması 21 Aralık saat 00.01’de sona erdi. Artık oyun oynanamaz ve skor kaydedilmez.'),
+    el('p', null, 'Katılan herkese teşekkür ederiz! Kazananlar okulda açıklanacak.'));
+  const h = $('lbLogin').closest('.panel').querySelector('h2'); if (h) h.textContent = 'Final sıralaması';
+  renderLB();
+}
+if (Date.now() >= BITIS) yarismaBitti(); else setInterval(() => { if (Date.now() >= BITIS) yarismaBitti(); }, 5000);
 renderLB();
 requestAnimationFrame(loop);
 })();
