@@ -38,13 +38,19 @@
 
 <main>
 
-<section id="hikaye" class="hikaye" aria-label="Adım adım hikâye">
+<section id="hikaye" class="hikaye" aria-label="Adım adım hikâye" aria-roledescription="karusel">
   <div class="hikaye-harita-kap">
     <div id="hikaye-harita" class="hikaye-harita" role="img" aria-label="Her adımda değişen Amik Ovası haritası"></div>
     <div class="hikaye-lejant" id="hikaye-lejant"></div>
-    <button type="button" class="sunum-dugme" id="sunum-ac">Sunum modunu aç</button>
+    <button type="button" class="sunum-dugme" id="sunum-ac">Tam ekran</button>
   </div>
-  <div class="adimlar-akis">
+  <div class="hikaye-panel">
+    <div class="gezinti">
+      <button type="button" class="ok" id="adim-geri" aria-label="Önceki adım"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="noktalar" id="noktalar" role="tablist" aria-label="Hikâye adımları"></div>
+      <button type="button" class="ok" id="adim-ileri" aria-label="Sonraki adım"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  <div class="adimlar-akis" id="adimlar-akis" tabindex="0" aria-live="polite">
     <article class="adim" data-adim="gol">
       <p class="adim-yil">1950'ler</p>
       <h2>Ovanın ortasında bir göl</h2>
@@ -84,6 +90,8 @@
       <h2>Deprem taşkınları artırdı mı?</h2>
       <p>Depremden sonraki üç kışta su alanı, yağışa göre bazen beklenenden fazla, bazen az çıktı. Üç kış, bu soruya kesin bir cevap vermeye yetmiyor. Havalimanında görülen zemin sıvılaşması <a class="ref" href="#k5">[5]</a> depremin eski göl çökellerini etkilediğini gösteriyor; taşkınlara etkisini anlamak için zemin oturmasının ölçülmesi gerekiyor.</p>
     </article>
+  </div>
+    <p class="kaydir-ipucu">Kartı yana kaydır, sürükle ya da okları kullan.</p>
   </div>
 </section>
 

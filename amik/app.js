@@ -90,6 +90,7 @@
     deprem: { katman: ['sonra', 'baraj'], gol: 'cizgi', sinir: [[36.25, 36.17], [36.50, 36.62]] }
   };
   var etkinAdim = null;
+  var hikaye;
   function adimUygula(ad, zorla) {
     if (ad === etkinAdim && !zorla) { return; }
     etkinAdim = ad;
@@ -107,50 +108,88 @@
     if (g.hav) { hHav.addTo(hh); } else if (hh.hasLayer(hHav)) { hh.removeLayer(hHav); }
     git(hh, g.sinir, azHareket ? 0 : 1.1);
     document.getElementById('hikaye-lejant').innerHTML = LEJ[ad] || '';
-    adimlar.forEach(function (a) { a.classList.toggle('etkin', a.dataset.adim === ad); });
   }
 
   var adimlar = Array.prototype.slice.call(document.querySelectorAll('.adim'));
-  if ('IntersectionObserver' in window) {
-    var gozcu = new IntersectionObserver(function (girdiler) {
-      if (sunumda) { return; }
-      girdiler.forEach(function (g) { if (g.isIntersecting) { adimUygula(g.target.dataset.adim); } });
-    }, { rootMargin: window.matchMedia('(max-width: 820px)').matches ? '-60% 0px -25% 0px' : '-45% 0px -45% 0px' });
-    adimlar.forEach(function (a) { gozcu.observe(a); });
-  }
-  adimUygula('gol');
-  window.addEventListener('resize', function () { hh.invalidateSize(); kapla(hh); });
-
-  // ---------------------------------------------------------------- Sunum modu
-  var hikaye = document.getElementById('hikaye');
-  var sunumDugme = document.getElementById('sunum-ac');
-  var sunumda = false;
-  function sunumIndeks() { return Math.max(0, adimlar.findIndex(function (a) { return a.dataset.adim === etkinAdim; })); }
-  function sunumAc() {
-    sunumda = true;
-    hikaye.classList.add('sunum');
-    sunumDugme.textContent = 'Sunumdan çık (Esc)';
-    if (hikaye.requestFullscreen) { hikaye.requestFullscreen().catch(function () {}); }
-    setTimeout(function () { hh.invalidateSize(); kapla(hh); adimUygula(etkinAdim || 'gol', true); }, 300);
-  }
-  function sunumKapat() {
-    sunumda = false;
-    hikaye.classList.remove('sunum');
-    sunumDugme.textContent = 'Sunum modunu aç';
-    if (document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen().catch(function () {}); }
-    setTimeout(function () { hh.invalidateSize(); kapla(hh); adimUygula(etkinAdim || 'gol', true); }, 300);
-  }
-  sunumDugme.addEventListener('click', function () { if (sunumda) { sunumKapat(); } else { sunumAc(); } });
-  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && sunumda) { sunumKapat(); } });
-  document.addEventListener('keydown', function (e) {
-    if (!sunumda) { return; }
-    var i = sunumIndeks();
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { i = Math.min(adimlar.length - 1, i + 1); }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { i = Math.max(0, i - 1); }
-    else if (e.key === 'Escape') { sunumKapat(); return; }
-    else { return; }
-    e.preventDefault();
+  var akis = document.getElementById('adimlar-akis');
+  var noktalar = document.getElementById('noktalar');
+  var geri = document.getElementById('adim-geri'), ileri = document.getElementById('adim-ileri');
+  var indeks = 0;
+  adimlar.forEach(function (a, i) {
+    a.setAttribute('role', 'group');
+    a.setAttribute('aria-label', (i + 1) + ' / ' + adimlar.length);
+    var n = document.createElement('button');
+    n.type = 'button'; n.className = 'nokta'; n.setAttribute('role', 'tab');
+    n.setAttribute('aria-label', (i + 1) + '. adım: ' + a.querySelector('h2').textContent);
+    n.addEventListener('click', function () { adimaGit(i); });
+    noktalar.appendChild(n);
+  });
+  function gosterge(i) {
+    indeks = i;
+    Array.prototype.forEach.call(noktalar.children, function (n, k) { n.setAttribute('aria-selected', String(k === i)); });
+    geri.disabled = i === 0; ileri.disabled = i === adimlar.length - 1;
     adimUygula(adimlar[i].dataset.adim);
+  }
+  function adimaGit(i) {
+    i = Math.max(0, Math.min(adimlar.length - 1, i));
+    akis.scrollTo({ left: i * akis.clientWidth, behavior: azHareket ? 'auto' : 'smooth' });
+    gosterge(i);
+  }
+  geri.addEventListener('click', function () { adimaGit(indeks - 1); });
+  ileri.addEventListener('click', function () { adimaGit(indeks + 1); });
+  // parmakla kaydırma (yerleşik yatay kaydırma) bitince haritayı güncelle
+  var kaydirZaman = null;
+  akis.addEventListener('scroll', function () {
+    clearTimeout(kaydirZaman);
+    kaydirZaman = setTimeout(function () {
+      var i = Math.round(akis.scrollLeft / Math.max(1, akis.clientWidth));
+      if (i !== indeks) { gosterge(i); }
+    }, 90);
+  });
+  // fareyle sürükleme
+  var suruk = null;
+  akis.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) { return; }
+    suruk = { x: e.clientX, sol: akis.scrollLeft, oynadi: false };
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!suruk) { return; }
+    var dx = e.clientX - suruk.x;
+    if (!suruk.oynadi && Math.abs(dx) > 6) { suruk.oynadi = true; akis.classList.add('suruk'); }
+    if (suruk.oynadi) { akis.scrollLeft = suruk.sol - dx; }
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (!suruk) { return; }
+    var dx = e.clientX - suruk.x, oynadi = suruk.oynadi;
+    suruk = null;
+    akis.classList.remove('suruk');
+    if (!oynadi) { return; }
+    var hedef = indeks;
+    if (dx < -akis.clientWidth * 0.15) { hedef = indeks + 1; } else if (dx > akis.clientWidth * 0.15) { hedef = indeks - 1; }
+    adimaGit(hedef);
+  });
+  akis.addEventListener('click', function (e) { if (akis.classList.contains('suruk')) { e.preventDefault(); } }, true);
+  // klavye: kartlar ya da oklar odaktayken sol/sağ ok
+  hikaye = document.getElementById('hikaye');
+  hikaye.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); adimaGit(indeks + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); adimaGit(indeks - 1); }
+  });
+  window.addEventListener('resize', function () {
+    hh.invalidateSize(); kapla(hh);
+    akis.scrollLeft = indeks * akis.clientWidth;
+  });
+  gosterge(0);
+
+  // ---------------------------------------------------------------- Tam ekran (sergi)
+  var tamDugme = document.getElementById('sunum-ac');
+  tamDugme.addEventListener('click', function () {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); }
+    else if (hikaye.requestFullscreen) { hikaye.requestFullscreen().catch(function () {}); }
+  });
+  document.addEventListener('fullscreenchange', function () {
+    tamDugme.textContent = document.fullscreenElement ? 'Tam ekrandan çık' : 'Tam ekran';
+    setTimeout(function () { hh.invalidateSize(); kapla(hh); akis.scrollLeft = indeks * akis.clientWidth; adimUygula(etkinAdim, true); }, 250);
   });
 
   // ================================================================ Keşif haritası
