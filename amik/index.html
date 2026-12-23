@@ -28,7 +28,7 @@
   </div>
 </header>
 
-<div class="kap"><p class="durum" id="durum" hidden>Analiz sürüyor: taşkın sıklığı haritaları ve sayısal sonuçlar tamamlandıkça bu sayfaya eklenecek.</p></div>
+<div class="kap"><p class="durum" id="durum" hidden>Bazı veri dosyaları yüklenemedi; sayfayı yenilemeyi deneyin.</p></div>
 
 <main>
 
@@ -57,7 +57,8 @@
     <li><span class="yil">1972–1987</span><p>Uydu görüntülerinde göl ve sulak alanlardan 53 km²'den fazlasının kaybolduğu görülüyor. <a class="ref" href="#k3">[3]</a></p></li>
     <li><span class="yil">2007</span><p>Havalimanı, eski gölün su aynasının bulunduğu alanda hizmete girdi. <a class="ref" href="#k7">[7]</a> <a class="ref" href="#k9">[9]</a></p></li>
     <li><span class="yil">2012</span><p>27 Ocak–14 Mart: ~13.000 ha etkilendi, havalimanı pisti ve apronu su altında kaldı; su 81,13 m'ye çıktı. <a class="ref" href="#k4">[4]</a></p></li>
-    <li><span class="yil">2019</span><p>Ova yeniden su altında. <a class="ref" href="#k4">[4]</a></p></li>
+    <li><span class="yil">2019</span><p>Ova yeniden su altında. Bu çalışmanın verilerine göre 2015–2026 arasındaki en büyük taşkın bu kışta (2018–19) yaşandı.</p></li>
+    <li><span class="yil">2020</span><p>Ovanın doğusundaki Reyhanlı Barajı su tutmaya başladı. Barajın sulamanın yanı sıra taşkın koruma görevi de var. <a class="ref" href="#k11">[11]</a></p></li>
     <li><span class="yil">2023</span><p>6 Şubat depremleri: havalimanında zemin sıvılaşması gözlendi. <a class="ref" href="#k5">[5]</a></p></li>
     <li><span class="yil">2026</span><p>Kurak geçen 2025'in ardından gelen yağışlı kışta ova yeniden göle döndü. <a class="ref" href="#k10">[10]</a></p></li>
   </ol>
@@ -68,11 +69,13 @@
   <p class="aciklama">Katmanları sağ üstteki menüden açıp kapatabilirsiniz. Taşkın sıklığı, bir noktanın kış aylarındaki radar gözlemlerinin yüzde kaçında su altında göründüğünü gösterir.</p>
   <div id="harita" role="region" aria-label="Amik Ovası etkileşimli haritası"></div>
   <div class="lejant" id="lejant" hidden>
-    <div class="lejant-blok">
-      <span class="lejant-baslik">Taşkın sıklığı</span>
-      <span class="renk-cubuk" aria-hidden="true"></span>
-      <span class="lejant-ucler"><span>%1</span><span>%30</span><span>%60+</span></span>
-    </div>
+    <span class="lejant-baslik">Taşkın sıklığı</span>
+    <span class="sinif"><i class="s1"></i>%1–5</span>
+    <span class="sinif"><i class="s2"></i>%5–10</span>
+    <span class="sinif"><i class="s3"></i>%10–20</span>
+    <span class="sinif"><i class="s4"></i>%20–30</span>
+    <span class="sinif"><i class="s5"></i>≥%30 (sık)</span>
+    <span class="sinif"><i class="sb"></i>Baraj gölü</span>
     <span class="lejant-cizgi"><i class="c81"></i>Eski göl ≤81 m <i class="c834"></i>≤83,4 m</span>
   </div>
   <p class="not" id="harita-not" hidden>Analiz katmanları (taşkın sıklığı ve eski göl sınırı) henüz eklenmedi; şimdilik çalışma alanı ve havalimanının konumu gösteriliyor.</p>
@@ -91,20 +94,26 @@
 <section id="yontem" class="kap bolum">
   <h2>Yöntem</h2>
   <ol class="adimlar">
-    <li><h3>Radar uydusu</h3><p>Taşkınlar yağmurlu, bulutlu günlerde olur. Sentinel-1 radar uyduları bulutun içinden ve gece de görüntü alır. 2015–2026 arasındaki tüm kış (Kasım–Nisan) görüntüleri kullanılıyor.</p></li>
-    <li><h3>Su mu, kara mı?</h3><p>Durgun su radar sinyalini yansıtıp geri göndermediği için görüntüde koyu görünür. Benek gürültüsü azaltıldıktan sonra su ile karayı ayıran eşik, bilinen bir taşkın gününün görüntüsünden Otsu yöntemiyle hesaplanıyor <a class="ref" href="#k8">[8]</a>.</p></li>
-    <li><h3>Taşkın sıklığı</h3><p>Her nokta için "su görülen gözlem / toplam gözlem" oranı hesaplanıyor. Ham sayı yerine oran kullanılıyor, çünkü 2022–2025 arasında yörüngede tek uydu olduğundan gözlem sayısı azaldı. Barajlar gibi kalıcı su yüzeyleri ayrı tutuluyor.</p></li>
-    <li><h3>Eski göl sınırı</h3><p>Gölün kayıtlı su seviyeleri (81 m ve 83,4 m) sayısal yükseklik modeline uygulanarak eski göl sınırı çiziliyor ve 1972 uydu görüntüsüyle karşılaştırılıyor.</p></li>
-    <li><h3>Doğrulama</h3><p>Radar sonuçları, aynı günlere yakın bulutsuz optik uydu görüntülerindeki su alanlarıyla karşılaştırılıyor.</p></li>
+    <li><h3>Radar uydusu</h3><p>Taşkınlar yağmurlu, bulutlu günlerde olur. Sentinel-1 radar uyduları bulutun içinden ve gece de görüntü alır. 2015–2026 kışlarına (Kasım–Nisan) ait aynı yörüngeden çekilmiş 627 görüntü kullanıldı.</p></li>
+    <li><h3>Su mu, kara mı?</h3><p>Durgun su radar sinyalini yansıtıp geri göndermediği için görüntüde koyu görünür. Benek gürültüsü azaltıldıktan sonra su ile karayı ayıran eşik, 20 Ocak 2019 taşkın görüntüsünden Otsu yöntemiyle −18,1 dB olarak hesaplandı <a class="ref" href="#k8">[8]</a>.</p></li>
+    <li><h3>Taşkın sıklığı</h3><p>Her nokta için "su görülen gözlem / toplam gözlem" oranı hesaplandı. Ham sayı yerine oran kullanıldı, çünkü 2022–2025 arasında yörüngede tek uydu olduğundan gözlem sayısı azaldı. Kalıcı su yüzeyleri ayrı tutuldu; 2020'de su tutmaya başlayan ve bu yüzden kalıcı su verisinde bulunmayan Reyhanlı Baraj Gölü ise sonradan ayıklandı.</p></li>
+    <li><h3>Eski göl sınırı</h3><p>Gölün kayıtlı su seviyeleri (81 m ve 83,4 m) sayısal yükseklik modeline uygulanarak eski göl sınırı çizildi. 1970'lerin uydu görüntüsüyle karşılaştırma planlanmıştı; ancak bulunan görüntüde konum hatası olduğu için yapılamadı.</p></li>
+    <li><h3>Doğrulama</h3><p>Radar sonuçları, aynı günlere yakın 4 bulutsuz Sentinel-2 görüntüsündeki 1.200 noktayla karşılaştırıldı. Genel doğruluk %83,9; radarın su dediği noktaların %99'u gerçekten su.</p></li>
   </ol>
 </section>
 
 <section id="sonuclar" class="kap bolum">
   <h2>Sonuçlar</h2>
   <div id="sonuc-kartlari" class="sonuc-kartlari"></div>
+  <div class="bulgular">
+    <p><strong>Göl haritadan silindi, ama yatağı hâlâ ovanın taşkın alanı.</strong> Kış gözlemlerinin en az %30'unda su altında kalan alanların %93'ü, 81 m'lik eski göl sınırının içinde. Eski göl ovanın yalnızca %29'unu kaplıyor; yani sık taşkınlar burada rastlantıyla beklenenden yaklaşık 3 kat yoğun. En büyük taşkının yaşandığı 2018–19 kışında bu pay %99'a çıktı.</p>
+    <p><strong>Bir uyarı ve bir ders:</strong> İlk hesapta bu pay yalnızca %21 çıktı. Nedeni, 2020'de su tutmaya başlayan Reyhanlı Baraj Gölü'nün kalıcı su verisinde bulunmaması ve taşkın gibi sayılmasıydı. Baraj gölü ayıklanınca sonuç değişti; iki sonuç da raporda birlikte veriliyor.</p>
+    <p><strong>Deprem etkisi belirsiz.</strong> Deprem sonrası üç kışta su alanı yağışa göre bazen fazla, bazen az çıktı. Bu kadar kısa bir dönemle depremin taşkınları artırıp artırmadığı söylenemiyor.</p>
+    <p><strong>Havalimanı:</strong> Çevresi, eski göl yatağının en sık su altında kalan %15'lik kesiminde. 2018–19 kışında radar gözlemlerinin yaklaşık %30'unda su altında göründü.</p>
+  </div>
   <figure class="grafik-kap">
-    <div id="grafik" role="img" aria-label="Kış aylarında su altındaki alanın zamana göre değişimi"></div>
-    <figcaption id="grafik-alt">Her radar görüntüsünde ova tabanında su altında görülen alan (km²).</figcaption>
+    <div id="grafik" role="img" aria-label="Kış başına ortalama su altındaki alan ve yağış, 2015–2026"></div>
+    <figcaption id="grafik-alt">Kış başına ortalama su altındaki alan (km²): <span class="kare k1"></span>eski göl yatağı, <span class="kare k2"></span>ovanın geri kalanı, <span class="kare k3"></span>Reyhanlı Baraj Gölü. Turuncu çizgi: ortalama 30 günlük yağış (mm).</figcaption>
   </figure>
   <p class="not" id="sonuc-not" hidden>Sayısal sonuçlar ve zaman serisi grafiği analiz tamamlandığında burada görünecek.</p>
 </section>
@@ -122,13 +131,14 @@
     <li id="k8">Otsu, N. (1979). A threshold selection method from gray-level histograms. <i>IEEE Transactions on Systems, Man, and Cybernetics, 9</i>(1), 62–66.</li>
     <li id="k9">CNN Türk (2023, 12 Şubat). Depremin hasar verdiği Hatay Havalimanı'nda onarım tamamlandı. <a href="https://www.cnnturk.com/turkiye/depremin-hasar-verdigi-hatay-havalimaninda-onarim-tamamlandi-1889990">Habere git</a></li>
     <li id="k10">Türkiye Gazetesi / İHA (2026). Ovaydı göl oldu! Kuraklığın ardından gelen yağmur, 5 bin dönümü sular altında bıraktı. <a href="https://www.turkiyegazetesi.com.tr/yasam/ovaydi-gol-oldu-kurakligin-ardindan-gelen-yagmur-5-bin-donum-sular-altinda-birakti-1773687">Habere git</a></li>
+    <li id="k11">Hürriyet (2020, 12 Mayıs). Reyhanlı Barajı'nda 100 milyon metreküp su toplandı. <a href="https://www.hurriyet.com.tr/gundem/reyhanli-barajinda-100-milyon-metrekup-su-toplandi-41515406">Habere git</a></li>
   </ol>
   <h3>Veri kaynakları</h3>
   <ul>
     <li>Sentinel-1 ve Sentinel-2: değiştirilmiş Copernicus Sentinel verisi içerir (2015–2026).</li>
     <li>Yükseklik modeli: Copernicus DEM GLO-30, © DLR e.V.; Copernicus programı bu verinin kullanımından sorumlu değildir.</li>
     <li>Kalıcı su yüzeyleri: JRC Global Surface Water (Pekel vd., 2016, <i>Nature, 540</i>, 418–422).</li>
-    <li>1972 görüntüsü: Landsat MSS, U.S. Geological Survey.</li>
+    <li>Yağış: CHIRPS (Funk vd., 2015) ve ERA5-Land (Muñoz-Sabater vd., 2021).</li>
     <li>Altlık haritalar: © OpenStreetMap katkıcıları; Sentinel-2 cloudless 2020, EOX IT Services GmbH.</li>
   </ul>
 </section>

@@ -1,27 +1,12 @@
 # veri/
 
-Analiz çıktıları bu klasöre aşağıdaki adlarla konduğunda sayfa onları kendiliğinden gösterir.
+Sayfanın gösterdiği analiz çıktıları. Hepsi `amik_betik_v4.js` Earth Engine betiğinin çıktılarından (23.12.2026) Python ile üretilmiştir.
 
-| Dosya | Kaynak (Earth Engine betiği) |
+| Dosya | İçerik |
 |---|---|
-| `siklik_tum.png` | Bölüm 8, "PNG — sıklık (tüm kışlar)" bağlantısı |
-| `siklik_once.png` | Bölüm 8, "PNG — sıklık (deprem öncesi)" bağlantısı |
-| `siklik_sonra.png` | Bölüm 8, "PNG — sıklık (deprem sonrası)" bağlantısı |
-| `eski_gol.geojson` | `amik_eski_gol_poligonlari.geojson` (yeniden adlandırılır) |
-| `zaman_serisi.csv` | `amik_su_alani_zaman_serisi.csv` (yeniden adlandırılır) |
-| `sonuclar.json` | Bölüm 6 Console değerleri |
+| `siklik_tum.png`, `siklik_once.png`, `siklik_sonra.png`, `siklik_2018_19.png` | Taşkın sıklığı sınıfları (%1–5, 5–10, 10–20, 20–30, ≥30), Reyhanlı Baraj Gölü çıkarılmış |
+| `baraj_golu.png` | Reyhanlı Baraj Gölü maskesi (analiz dışı) |
+| `eski_gol.geojson` | 81 m ve 83,4 m eski göl sınırları (yumuşatılmış) |
+| `sonuclar.json` | Özet değerler ve kış kış ortalama su alanları |
 
-`sonuclar.json` örneği:
-
-```json
-{
-  "ova_tabani_km2": 0,
-  "eski_gol_81m_km2": 0,
-  "sik_taskin_km2": 0,
-  "sik_taskinin_eski_goldeki_payi": 0,
-  "yogunlasma_orani": 0,
-  "not": "İsteğe bağlı kısa açıklama"
-}
-```
-
-PNG'ler EPSG:3857'de, sınırları [batı 36.15, güney 36.18, doğu 36.62, kuzey 36.58] olmalıdır.
+PNG'ler EPSG:3857'de; sınırlar [batı 36.14973, güney 36.17987, doğu 36.62000, kuzey 36.58018].
