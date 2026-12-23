@@ -1,213 +1,372 @@
-/* Amik Ovası taşkın haritası
- * Analiz çıktıları "veri/" klasörüne konduğunda sayfa onları kendiliğinden gösterir:
- *   veri/siklik_*.png, veri/baraj_golu.png  (EPSG:3857, sınırlar: KATMAN_SINIR)
- *   veri/eski_gol.geojson   (özellik "ad": eski_gol_81m / eski_gol_83_4m)
- *   veri/sonuclar.json      (özet değerler ve kış kış su alanları)
- * Dosya yoksa ilgili bölüm "analiz sürüyor" notu gösterir.
- */
+/* Amik Ovası — hikâye haritası, keşif haritası ve kış kış grafik.
+ * Tüm katmanlar veri/ klasöründedir (EPSG:3857 PNG'ler, KATMAN_SINIR içinde). */
 (function () {
   'use strict';
 
   var VERI = 'veri/';
-  // Earth Engine betiğindeki çalışma kutusu: [batı, güney, doğu, kuzey] = [36.15, 36.18, 36.62, 36.58]
-  var SINIR = [[36.18, 36.15], [36.58, 36.62]];
-  // Dışa aktarılan 30 m katmanların kesin sınırları (piksel kenarları)
   var KATMAN_SINIR = [[36.17987, 36.14973], [36.58018, 36.62000]];
-  var HAVALIMANI = [36.3622, 36.2819]; // yaklaşık
+  var HAVALIMANI = [36.3622, 36.2819];
+  var KISLAR = ['2015-16', '2016-17', '2017-18', '2018-19', '2019-20', '2020-21', '2021-22', '2022-23', '2023-24', '2024-25', '2025-26'];
+  var azHareket = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var sayi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
 
-  function eksik() {
-    document.getElementById('durum').hidden = false;
-  }
-
-  // ---------------------------------------------------------------- Harita
-  var harita = L.map('harita', { scrollWheelZoom: false, zoomSnap: 0.5 }).fitBounds(SINIR);
-
-  var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları'
-  }).addTo(harita);
-
-  var uydu = L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg', {
-    maxZoom: 16,
-    attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless 2020</a> &copy; EOX IT Services GmbH (değiştirilmiş Copernicus Sentinel verisi içerir)'
-  });
-
-  var kontrol = L.control.layers(
-    { 'Harita (OpenStreetMap)': osm, 'Uydu görüntüsü (2020)': uydu },
-    {},
-    { collapsed: window.innerWidth < 760 }
-  ).addTo(harita);
-  L.control.scale({ imperial: false }).addTo(harita);
-
-  var calismaAlani = L.rectangle(SINIR, { color: '#5d6a70', weight: 1.5, dashArray: '6 4', fill: false, interactive: false }).addTo(harita);
-  kontrol.addOverlay(calismaAlani, 'Çalışma alanı');
-
-  var havalimani = L.circleMarker(HAVALIMANI, {
-    radius: 7, color: '#ffffff', weight: 2, fillColor: '#b3261e', fillOpacity: 1
-  }).bindTooltip('Havalimanı (yaklaşık konum)').addTo(harita);
-  kontrol.addOverlay(havalimani, 'Havalimanı');
-
-  function resimVarMi(dosya) {
-    return new Promise(function (coz) {
-      var img = new Image();
-      img.onload = function () { coz(true); };
-      img.onerror = function () { coz(false); };
-      img.src = VERI + dosya;
-    });
-  }
-  function jsonGetir(dosya) {
+  function kisAdi(k) { return k.replace('-', '–'); }
+  function json(dosya) {
     return fetch(VERI + dosya, { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) { throw new Error(dosya + ' yok'); }
+      if (!r.ok) { throw new Error(dosya); }
       return r.json();
     });
   }
+  // Görünüm her zaman yerel arka plan görüntüsüyle dolu kalsın: en uzak yakınlaştırma = görüntünün haritayı kapladığı düzey
+  function kapla(harita) {
+    harita.setMaxBounds(KATMAN_SINIR);
+    harita.options.maxBoundsViscosity = 1;
+    var s = harita.getSize();
+    // geniş ya da kareye yakın haritada görüntü haritayı kaplasın; dar (telefon) haritada tamamı sığsın
+    harita.setMinZoom(harita.getBoundsZoom(KATMAN_SINIR, s.x / Math.max(1, s.y) >= 0.8) - (s.x / Math.max(1, s.y) >= 0.8 ? 0 : 0.5));
+  }
+  function git(harita, sinir, sure) {
+    var z = Math.max(harita.getBoundsZoom(sinir), harita.getMinZoom());
+    var b = L.latLngBounds(KATMAN_SINIR);
+    var c = L.latLngBounds(sinir).getCenter();
+    // merkezi, görünüm görüntünün dışına taşmayacak şekilde sınırla
+    var olcek = harita.getZoomScale(z, harita.getZoom());
+    var yarim = harita.getSize().divideBy(2 * olcek);
+    var p = harita.project(c, harita.getZoom()), sw = harita.project(b.getSouthWest(), harita.getZoom()), ne = harita.project(b.getNorthEast(), harita.getZoom());
+    p.x = Math.min(Math.max(p.x, sw.x + yarim.x), ne.x - yarim.x);
+    p.y = Math.min(Math.max(p.y, ne.y + yarim.y), sw.y - yarim.y);
+    c = harita.unproject(p, harita.getZoom());
+    if (sure) { harita.flyTo(c, z, { duration: sure }); } else { harita.setView(c, z); }
+  }
+  function resim(dosya, ops) { return L.imageOverlay(VERI + dosya, KATMAN_SINIR, ops || { interactive: false }); }
 
-  var SIKLIK = [
-    ['siklik_tum.png', 'Taşkın sıklığı — tüm kışlar (2015–2026)', true],
-    ['siklik_once.png', 'Taşkın sıklığı — deprem öncesi (2015–2022)', false],
-    ['siklik_sonra.png', 'Taşkın sıklığı — deprem sonrası (2023–2026)', false],
-    ['siklik_2018_19.png', 'Taşkın sıklığı — 2018–19 kışı (en büyük taşkın)', false],
-    ['baraj_golu.png', 'Reyhanlı Baraj Gölü (analiz dışı)', true]
-  ];
-  var GOL_STIL = {
-    'eski_gol_81m': [{ color: '#e91e63', weight: 2.5, fill: false }, 'Eski göl sınırı — 81 m (olağan seviye)', true],
-    'eski_gol_83_4m': [{ color: '#ff9800', weight: 2, dashArray: '6 5', fill: false }, 'Eski göl sınırı — 83,4 m (1953 en yüksek)', false]
+  var golVerisi = json('eski_gol.geojson').catch(function () { return null; });
+
+  // ================================================================ Hikâye haritası
+  var hh = L.map('hikaye-harita', {
+    zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false,
+    doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: 0.25
+  });
+  hh.attributionControl.setPrefix(false).addAttribution('Arka plan: Copernicus Sentinel-2 (2024)');
+  hh.fitBounds([[36.25, 36.17], [36.50, 36.62]]);
+  kapla(hh);
+  resim('arka_plan.jpg', { interactive: false, opacity: 0.78 }).addTo(hh);
+
+  var HK = {
+    tum: resim('siklik_tum.png'),
+    baraj: resim('baraj_golu.png'),
+    barajHam: resim('baraj_ham.png'),
+    taskin: resim('kis_2018-19.png'),
+    sonra: resim('siklik_sonra.png')
   };
+  var hGolDolgu = null, hGol81 = null, hGol834 = null;
+  var hHav = L.circleMarker(HAVALIMANI, { radius: 9, color: '#fff', weight: 2.5, fillColor: '#d6336c', fillOpacity: 1 });
 
-  // Katmanlar menüde hep aynı sırada görünsün diye önce hepsi yüklenir, sonra sırayla eklenir
-  Promise.all(SIKLIK.map(function (k) { return resimVarMi(k[0]); })
-    .concat([jsonGetir('eski_gol.geojson').catch(function () { return null; })])
-  ).then(function (sonuc) {
-    var gj = sonuc.pop();
-    var katmanVar = false;
-    SIKLIK.forEach(function (k, i) {
-      if (!sonuc[i]) { return; }
-      var katman = L.imageOverlay(VERI + k[0], KATMAN_SINIR, { opacity: 0.9, interactive: false });
-      kontrol.addOverlay(katman, k[1]);
-      if (k[2]) { katman.addTo(harita); }
-      katmanVar = true;
-    });
-    if (gj) {
-      Object.keys(GOL_STIL).forEach(function (ad) {
-        var katman = L.geoJSON(gj, {
-          filter: function (f) { return f.properties && f.properties.ad === ad; },
-          style: function () { return GOL_STIL[ad][0]; },
-          interactive: false
-        });
-        if (katman.getLayers().length) {
-          kontrol.addOverlay(katman, GOL_STIL[ad][1]);
-          if (GOL_STIL[ad][2]) { katman.addTo(harita); }
-          katmanVar = true;
-        }
-      });
-    }
-    if (katmanVar) { document.getElementById('lejant').hidden = false; }
-    if (!sonuc[0] || !gj) {
-      document.getElementById('harita-not').hidden = false;
-      eksik();
-    }
+  golVerisi.then(function (gj) {
+    if (!gj) { return; }
+    function f(ad) { return function (x) { return x.properties.ad === ad; }; }
+    hGolDolgu = L.geoJSON(gj, { filter: f('eski_gol_81m'), interactive: false, style: { color: '#9fd3ff', weight: 0, fillColor: '#3f8fd0', fillOpacity: 0.72 } });
+    hGol81 = L.geoJSON(gj, { filter: f('eski_gol_81m'), interactive: false, style: { color: '#ff5c8a', weight: 2.5, fill: false } });
+    hGol834 = L.geoJSON(gj, { filter: f('eski_gol_83_4m'), interactive: false, style: { color: '#ff5c8a', weight: 1.5, dashArray: '6 6', fill: false } });
+    adimUygula(etkinAdim || 'gol', true);
   });
 
-  // ---------------------------------------------------------------- Sayısal sonuçlar
-  var sayi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
-  var yuzde = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 0 });
-
-  function sonucKarti(deger, etiket) {
-    var d = document.createElement('div');
-    d.className = 'sonuc';
-    var v = document.createElement('div');
-    v.className = 'deger';
-    v.textContent = deger;
-    var e = document.createElement('div');
-    e.className = 'etiket';
-    e.textContent = etiket;
-    d.appendChild(v);
-    d.appendChild(e);
-    return d;
+  var LEJ = {
+    gol: '<span><i class="lj-su"></i>Göl (81 m seviyesi)</span><span><i class="lj-cizgi lj-kesik"></i>En yüksek seviye (83,4 m, 1953)</span>',
+    kurutma: '<span><i class="lj-cizgi"></i>Eski göl kıyısı (81 m)</span>',
+    siklik: '<span><i class="sinif-k s2"></i>%5–10</span><span><i class="sinif-k s3"></i>%10–20</span><span><i class="sinif-k s5"></i>%30+</span><span><i class="lj-cizgi"></i>Eski kıyı</span>',
+    tuzak: '<span><i class="sinif-k s5"></i>İlk hesapta "sık taşkın" sayılan baraj gölü</span>',
+    taskin: '<span><i class="sinif-k s5"></i>2018–19 kışında sık su altında</span><span><i class="lj-cizgi"></i>Eski kıyı</span>',
+    havalimani: '<span><i class="lj-nokta"></i>Havalimanı</span><span><i class="sinif-k s3"></i>Taşkın sıklığı</span>',
+    deprem: '<span><i class="sinif-k s3"></i>Deprem sonrası 3 kışın taşkın sıklığı</span>'
+  };
+  var GORUNUM = {
+    gol: { katman: [], gol: 'dolgu', sinir: [[36.25, 36.17], [36.50, 36.62]] },
+    kurutma: { katman: [], gol: 'cizgi', sinir: [[36.25, 36.17], [36.50, 36.62]] },
+    siklik: { katman: ['tum', 'baraj'], gol: 'cizgi', sinir: [[36.25, 36.17], [36.50, 36.62]] },
+    tuzak: { katman: ['tum', 'barajHam'], gol: 'cizgi', sinir: [[36.22, 36.25], [36.48, 36.64]] },
+    taskin: { katman: ['taskin'], gol: 'cizgi', sinir: [[36.25, 36.17], [36.50, 36.62]] },
+    havalimani: { katman: ['tum', 'baraj'], gol: 'cizgi', hav: true, sinir: [[36.30, 36.21], [36.42, 36.36]] },
+    deprem: { katman: ['sonra', 'baraj'], gol: 'cizgi', sinir: [[36.25, 36.17], [36.50, 36.62]] }
+  };
+  var etkinAdim = null;
+  function adimUygula(ad, zorla) {
+    if (ad === etkinAdim && !zorla) { return; }
+    etkinAdim = ad;
+    var g = GORUNUM[ad];
+    Object.keys(HK).forEach(function (k) {
+      var ac = g.katman.indexOf(k) >= 0;
+      if (ac && !hh.hasLayer(HK[k])) { HK[k].addTo(hh); }
+      if (!ac && hh.hasLayer(HK[k])) { hh.removeLayer(HK[k]); }
+    });
+    [hGolDolgu, hGol81, hGol834].forEach(function (k) { if (k && hh.hasLayer(k)) { hh.removeLayer(k); } });
+    if (hGolDolgu) {
+      if (g.gol === 'dolgu') { hGolDolgu.addTo(hh); hGol834.addTo(hh); }
+      if (g.gol === 'cizgi') { hGol81.addTo(hh); }
+    }
+    if (g.hav) { hHav.addTo(hh); } else if (hh.hasLayer(hHav)) { hh.removeLayer(hHav); }
+    git(hh, g.sinir, azHareket ? 0 : 1.1);
+    document.getElementById('hikaye-lejant').innerHTML = LEJ[ad] || '';
+    adimlar.forEach(function (a) { a.classList.toggle('etkin', a.dataset.adim === ad); });
   }
 
-  jsonGetir('sonuclar.json').then(function (s) {
-    var kap = document.getElementById('sonuc-kartlari');
-    var kartlar = [
-      ['goruntu_sayisi', function (x) { return sayi.format(x); }, 'İncelenen radar görüntüsü (2015–2026 kışları)'],
-      ['eski_gol_81m_km2', function (x) { return sayi.format(x) + ' km²'; }, 'Eski göl alanı (≤81 m)'],
-      ['sik_taskinin_eski_goldeki_payi', function (x) { return yuzde.format(x); }, 'Sık taşkın alanının eski göl içindeki payı'],
-      ['yogunlasma_orani', function (x) { return sayi.format(x) + ' kat'; }, 'Sık taşkının eski gölde beklenenden yoğun olma oranı'],
-      ['genel_dogruluk', function (x) { return yuzde.format(x); }, 'Radar sınıflandırmasının doğruluğu']
-    ];
-    kartlar.forEach(function (k) {
-      var x = Number(s[k[0]]);
-      if (isFinite(x)) { kap.appendChild(sonucKarti(k[1](x), k[2])); }
-    });
-    if (typeof s.not === 'string' && s.not) {
-      var p = document.createElement('p');
-      p.className = 'not';
-      p.textContent = s.not;
-      kap.parentNode.insertBefore(p, kap.nextSibling);
-    }
-  }).catch(function () {
-    document.getElementById('sonuc-not').hidden = false;
-    eksik();
+  var adimlar = Array.prototype.slice.call(document.querySelectorAll('.adim'));
+  if ('IntersectionObserver' in window) {
+    var gozcu = new IntersectionObserver(function (girdiler) {
+      if (sunumda) { return; }
+      girdiler.forEach(function (g) { if (g.isIntersecting) { adimUygula(g.target.dataset.adim); } });
+    }, { rootMargin: window.matchMedia('(max-width: 820px)').matches ? '-60% 0px -25% 0px' : '-45% 0px -45% 0px' });
+    adimlar.forEach(function (a) { gozcu.observe(a); });
+  }
+  adimUygula('gol');
+  window.addEventListener('resize', function () { hh.invalidateSize(); kapla(hh); });
+
+  // ---------------------------------------------------------------- Sunum modu
+  var hikaye = document.getElementById('hikaye');
+  var sunumDugme = document.getElementById('sunum-ac');
+  var sunumda = false;
+  function sunumIndeks() { return Math.max(0, adimlar.findIndex(function (a) { return a.dataset.adim === etkinAdim; })); }
+  function sunumAc() {
+    sunumda = true;
+    hikaye.classList.add('sunum');
+    sunumDugme.textContent = 'Sunumdan çık (Esc)';
+    if (hikaye.requestFullscreen) { hikaye.requestFullscreen().catch(function () {}); }
+    setTimeout(function () { hh.invalidateSize(); kapla(hh); adimUygula(etkinAdim || 'gol', true); }, 300);
+  }
+  function sunumKapat() {
+    sunumda = false;
+    hikaye.classList.remove('sunum');
+    sunumDugme.textContent = 'Sunum modunu aç';
+    if (document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen().catch(function () {}); }
+    setTimeout(function () { hh.invalidateSize(); kapla(hh); adimUygula(etkinAdim || 'gol', true); }, 300);
+  }
+  sunumDugme.addEventListener('click', function () { if (sunumda) { sunumKapat(); } else { sunumAc(); } });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && sunumda) { sunumKapat(); } });
+  document.addEventListener('keydown', function (e) {
+    if (!sunumda) { return; }
+    var i = sunumIndeks();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { i = Math.min(adimlar.length - 1, i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { i = Math.max(0, i - 1); }
+    else if (e.key === 'Escape') { sunumKapat(); return; }
+    else { return; }
+    e.preventDefault();
+    adimUygula(adimlar[i].dataset.adim);
   });
 
-  // ---------------------------------------------------------------- Zaman serisi grafiği (SVG)
+  // ================================================================ Keşif haritası
+  var kh = L.map('kesfet-harita', { scrollWheelZoom: false, zoomSnap: 0.25 }).fitBounds([[36.25, 36.17], [36.50, 36.62]]);
+  kapla(kh);
+  git(kh, [[36.25, 36.17], [36.50, 36.62]]);
+  window.addEventListener('resize', function () { kh.invalidateSize(); kapla(kh); });
+  var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları'
+  });
+  var eox = L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg', {
+    maxZoom: 16, attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless 2020</a> &copy; EOX IT Services GmbH'
+  });
+  var yerel = resim('arka_plan.jpg', { interactive: false, attribution: 'Copernicus Sentinel-2 (2024)' });
+  yerel.addTo(kh);
+  var kGol81 = null, kGol834 = null;
+  var kontrol = L.control.layers(
+    { 'Uydu görüntüsü (2024, çevrimdışı da çalışır)': yerel, 'Uydu görüntüsü (2020)': eox, 'Sokak haritası': osm },
+    {}, { collapsed: true }
+  ).addTo(kh);
+  L.control.scale({ imperial: false }).addTo(kh);
+  L.circleMarker(HAVALIMANI, { radius: 6, color: '#fff', weight: 2, fillColor: '#d6336c', fillOpacity: 1 })
+    .bindTooltip('Havalimanı').addTo(kh);
+
+  var kTum = resim('siklik_tum.png', { interactive: false, opacity: 0.92 });
+  var kBaraj = resim('baraj_golu.png', { interactive: false, opacity: 0.9 });
+  var kKis = resim('kis_' + KISLAR[3] + '.png', { interactive: false, opacity: 0.92 });
+  var kOnce = resim('siklik_once.png', { interactive: false, opacity: 0.92 });
+  var kSonra = resim('siklik_sonra.png', { interactive: false, opacity: 0.92 });
+
+  golVerisi.then(function (gj) {
+    if (!gj) { return; }
+    kGol81 = L.geoJSON(gj, { filter: function (x) { return x.properties.ad === 'eski_gol_81m'; }, interactive: false, style: { color: '#d6336c', weight: 2.5, fill: false } }).addTo(kh);
+    kGol834 = L.geoJSON(gj, { filter: function (x) { return x.properties.ad === 'eski_gol_83_4m'; }, interactive: false, style: { color: '#d6336c', weight: 1.5, dashArray: '6 6', fill: false } });
+    kontrol.addOverlay(kGol81, 'Eski göl kıyısı (81 m)');
+    kontrol.addOverlay(kGol834, 'En yüksek göl seviyesi (83,4 m)');
+  });
+
+  // kış görüntülerini önceden yükle (kaydırırken titremesin)
+  KISLAR.forEach(function (k) { var i = new Image(); i.src = VERI + 'kis_' + k + '.png'; });
+
+  var kip = 'tum';
+  var oynatZaman = null;
+  var perdeCizgi = document.getElementById('perde-cizgi');
+  var perde = document.getElementById('perde');
+  function kipSec(yeni) {
+    kip = yeni;
+    document.querySelectorAll('.kip').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.kip === yeni)); });
+    [kTum, kBaraj, kKis, kOnce, kSonra].forEach(function (k) { if (kh.hasLayer(k)) { kh.removeLayer(k); } });
+    document.getElementById('ayar-kis').hidden = yeni !== 'kis';
+    document.getElementById('ayar-karsilastir').hidden = yeni !== 'karsilastir';
+    perdeCizgi.hidden = yeni !== 'karsilastir';
+    if (yeni !== 'kis') { oynatDurdur(); }
+    if (yeni === 'tum') { kTum.addTo(kh); kBaraj.addTo(kh); }
+    if (yeni === 'kis') { kKis.addTo(kh); }
+    if (yeni === 'karsilastir') { kOnce.addTo(kh); kSonra.addTo(kh); kBaraj.addTo(kh); perdeGuncelle(); }
+    if (kGol81) { kGol81.bringToFront(); }
+  }
+  document.querySelectorAll('.kip').forEach(function (b) { b.addEventListener('click', function () { kipSec(b.dataset.kip); }); });
+
+  // kış kış
+  var kisSec = document.getElementById('kis-sec');
+  var kisAdiCikti = document.getElementById('kis-adi');
+  function kisGoster(i) {
+    kisSec.value = i;
+    kisAdiCikti.textContent = kisAdi(KISLAR[i]);
+    kisSec.setAttribute('aria-valuetext', kisAdi(KISLAR[i]) + ' kışı');
+    kKis.setUrl(VERI + 'kis_' + KISLAR[i] + '.png');
+  }
+  kisSec.addEventListener('input', function () { kisGoster(Number(kisSec.value)); });
+  var oynat = document.getElementById('oynat');
+  function oynatDurdur() {
+    if (oynatZaman) { clearInterval(oynatZaman); oynatZaman = null; }
+    oynat.setAttribute('aria-pressed', 'false'); oynat.textContent = 'Oynat';
+  }
+  oynat.addEventListener('click', function () {
+    if (oynatZaman) { oynatDurdur(); return; }
+    oynat.setAttribute('aria-pressed', 'true'); oynat.textContent = 'Durdur';
+    oynatZaman = setInterval(function () { kisGoster((Number(kisSec.value) + 1) % KISLAR.length); }, 1300);
+  });
+  kisGoster(3);
+
+  // önce / sonra perdesi: "sonra" katmanı perdenin sağında görünür
+  function perdeGuncelle() {
+    if (kip !== 'karsilastir') { return; }
+    var kap = kh.getContainer().getBoundingClientRect();
+    var oran = Number(perde.value) / 100;
+    var x = kap.left + kap.width * oran;
+    perdeCizgi.style.left = (kh.getContainer().offsetLeft + kap.width * oran) + 'px';
+    [[kSonra, 'sag'], [kOnce, 'sol']].forEach(function (p) {
+      var img = p[0].getElement();
+      if (!img) { return; }
+      var r = img.getBoundingClientRect();
+      var olcek = img.offsetWidth / Math.max(1, r.width);
+      var kes = Math.max(0, Math.min(r.width, x - r.left)) * olcek;
+      img.style.clipPath = p[1] === 'sag' ? 'inset(0 0 0 ' + kes + 'px)' : 'inset(0 ' + (img.offsetWidth - kes) + 'px 0 0)';
+    });
+  }
+  perde.addEventListener('input', perdeGuncelle);
+  kh.on('move zoom zoomend resize viewreset', perdeGuncelle);
+  window.addEventListener('resize', perdeGuncelle);
+
+  // noktaya dokununca taşkın sıklığı
+  var degerTuval = null;
+  function degerYukle() {
+    if (degerTuval) { return Promise.resolve(degerTuval); }
+    return new Promise(function (coz, red) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        var ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        degerTuval = { ctx: ctx, w: c.width, h: c.height };
+        coz(degerTuval);
+      };
+      img.onerror = red;
+      img.src = VERI + 'degerler.png';
+    });
+  }
+  var R = 6378137, X0 = 4024170, Y0 = 4380750, PIKSEL = 60;
+  function noktaIcinde(nokta, halka) {
+    var ic = false;
+    for (var i = 0, j = halka.length - 1; i < halka.length; j = i++) {
+      var xi = halka[i][0], yi = halka[i][1], xj = halka[j][0], yj = halka[j][1];
+      if (((yi > nokta[1]) !== (yj > nokta[1])) && (nokta[0] < (xj - xi) * (nokta[1] - yi) / (yj - yi) + xi)) { ic = !ic; }
+    }
+    return ic;
+  }
+  function eskiGoldeMi(latlng, gj) {
+    if (!gj) { return null; }
+    var p = [latlng.lng, latlng.lat];
+    return gj.features.some(function (f) {
+      if (f.properties.ad !== 'eski_gol_81m') { return false; }
+      var polis = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      return polis.some(function (pol) { return noktaIcinde(p, pol[0]) && !pol.slice(1).some(function (d) { return noktaIcinde(p, d); }); });
+    });
+  }
+  kh.on('click', function (e) {
+    Promise.all([degerYukle(), golVerisi]).then(function (s) {
+      var t = s[0];
+      var x = R * e.latlng.lng * Math.PI / 180;
+      var y = R * Math.log(Math.tan(Math.PI / 4 + e.latlng.lat * Math.PI / 360));
+      var sut = Math.floor((x - X0) / PIKSEL), sat = Math.floor((Y0 - y) / PIKSEL);
+      var metin;
+      if (sut < 0 || sat < 0 || sut >= t.w || sat >= t.h) {
+        metin = 'Bu nokta çalışma alanının dışında.';
+      } else {
+        var d = t.ctx.getImageData(sut, sat, 1, 1).data;
+        if (d[0] === 255) {
+          metin = 'Bu nokta ova tabanının dışında (yüksek ya da eğimli arazi), analize girmedi.';
+        } else if (d[0] === 254) {
+          metin = '<strong>Reyhanlı Baraj Gölü</strong><br>2020\'den beri su tutan baraj gölü; taşkın hesaplarından çıkarıldı.';
+        } else {
+          var gol = eskiGoldeMi(e.latlng, s[1]);
+          metin = '<strong>%' + d[0] + '</strong> — 2015–2026 kışlarında gözlemlerin bu kadarında su altında<br>' +
+            'Deprem öncesi %' + d[1] + ', deprem sonrası %' + d[2] +
+            (gol === null ? '' : '<br>' + (gol ? 'Eski göl kıyısının (81 m) içinde' : 'Eski göl kıyısının dışında'));
+        }
+      }
+      L.popup({ maxWidth: 300 }).setLatLng(e.latlng).setContent(metin).openOn(kh);
+    }).catch(function () {
+      L.popup().setLatLng(e.latlng).setContent('Değerler yüklenemedi; sayfayı yenileyip yeniden dene.').openOn(kh);
+    });
+  });
+  kipSec('tum');
+
+  // ================================================================ Kış kış grafik
   var NS = 'http://www.w3.org/2000/svg';
-  function el(ad, nitelik, metin) {
+  function el(ad, n, metin) {
     var e = document.createElementNS(NS, ad);
-    Object.keys(nitelik || {}).forEach(function (k) { e.setAttribute(k, nitelik[k]); });
+    Object.keys(n || {}).forEach(function (k) { e.setAttribute(k, n[k]); });
     if (metin !== undefined) { e.textContent = metin; }
     return e;
   }
-
   function grafikCiz(kislar) {
-    if (!Array.isArray(kislar) || !kislar.length) { throw new Error('boş'); }
-    var G = 960, Y = 340, sol = 56, sag = 60, ust = 24, alt = 44;
-    var parca = [['eski_gol_km2', '#08519c'], ['ova_diger_km2', '#9ecae1'], ['baraj_km2', '#7a7a7a']];
-    var toplam = kislar.map(function (k) { return parca.reduce(function (t, p) { return t + Number(k[p[0]] || 0); }, 0); });
-    var yMax = Math.ceil(Math.max.apply(null, toplam) / 10) * 10;
-    var yagMax = Math.ceil(Math.max.apply(null, kislar.map(function (k) { return Number(k.yagis30_mm) || 0; })) / 50) * 50;
+    var G = 960, Y = 360, sol = 50, sag = 52, ust = 22, alt = 46;
+    var parca = [['eski_gol_km2', '#08519c', 'eski göl yatağı'], ['ova_diger_km2', '#9ecae1', 'ovanın geri kalanı'], ['baraj_km2', '#7a7a7a', 'baraj gölü']];
+    var yMax = 60, yagMax = 150;
     var genis = (G - sol - sag) / kislar.length;
     function y(v) { return Y - alt - v / yMax * (Y - ust - alt); }
     function yy(v) { return Y - alt - v / yagMax * (Y - ust - alt); }
-    var svg = el('svg', { viewBox: '0 0 ' + G + ' ' + Y, 'aria-hidden': 'true' });
-    for (var i = 0; i <= 5; i++) {
-      var v = yMax * i / 5;
-      svg.appendChild(el('line', { x1: sol, x2: G - sag, y1: y(v), y2: y(v), stroke: '#e5e1d8' }));
-      svg.appendChild(el('text', { x: sol - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5d6a70' }, sayi.format(v)));
-      svg.appendChild(el('text', { x: G - sag + 8, y: yy(yagMax * i / 5) + 4, 'font-size': 12, fill: '#c2551b' }, sayi.format(yagMax * i / 5)));
+    var svg = el('svg', { viewBox: '0 0 ' + G + ' ' + Y, 'aria-hidden': 'true', 'font-family': 'Alegreya Sans, sans-serif' });
+    for (var i = 0; i <= 6; i++) {
+      var v = yMax * i / 6;
+      svg.appendChild(el('line', { x1: sol, x2: G - sag, y1: y(v), y2: y(v), stroke: i ? '#d3dad5' : '#8a979d' }));
+      svg.appendChild(el('text', { x: sol - 8, y: y(v) + 5, 'text-anchor': 'end', 'font-size': 14, fill: '#56656c' }, sayi.format(v)));
+      if (i % 2 === 0) { svg.appendChild(el('text', { x: G - sag + 8, y: yy(yagMax * i / 6) + 5, 'font-size': 14, fill: '#c2551b' }, sayi.format(yagMax * i / 6))); }
     }
-    svg.appendChild(el('text', { x: sol - 8, y: 14, 'text-anchor': 'end', 'font-size': 12, fill: '#5d6a70' }, 'km²'));
-    svg.appendChild(el('text', { x: G - sag + 8, y: 14, 'font-size': 12, fill: '#c2551b' }, 'mm'));
-    var noktalar = [];
+    svg.appendChild(el('text', { x: sol - 8, y: 12, 'text-anchor': 'end', 'font-size': 14, fill: '#56656c' }, 'km²'));
+    svg.appendChild(el('text', { x: G - sag + 8, y: 12, 'font-size': 14, fill: '#c2551b' }, 'mm'));
+    var nokta = [];
     kislar.forEach(function (k, n) {
-      var x0 = sol + n * genis + genis * 0.18, w = genis * 0.64, taban = 0;
+      var x0 = sol + n * genis + genis * 0.17, w = genis * 0.66, taban = 0;
       parca.forEach(function (p) {
         var d = Number(k[p[0]] || 0);
         var r = el('rect', { x: x0, y: y(taban + d), width: w, height: Math.max(0, y(taban) - y(taban + d)), fill: p[1] });
-        r.appendChild(el('title', {}, k.kis + ': ' + sayi.format(d) + ' km²'));
+        r.appendChild(el('title', {}, kisAdi(k.kis) + ', ' + p[2] + ': ' + sayi.format(d) + ' km²'));
         svg.appendChild(r);
         taban += d;
       });
-      svg.appendChild(el('text', { x: x0 + w / 2, y: Y - alt + 18, 'text-anchor': 'middle', 'font-size': 12, fill: '#5d6a70' }, k.kis));
-      noktalar.push((x0 + w / 2) + ',' + yy(Number(k.yagis30_mm) || 0));
+      svg.appendChild(el('text', { x: x0 + w / 2, y: Y - alt + 20, 'text-anchor': 'middle', 'font-size': 14, fill: '#56656c' }, kisAdi(k.kis)));
+      nokta.push([x0 + w / 2, yy(Number(k.yagis30_mm) || 0), k]);
     });
-    svg.appendChild(el('polyline', { points: noktalar.join(' '), fill: 'none', stroke: '#e6550d', 'stroke-width': 2 }));
-    noktalar.forEach(function (p, n) {
-      var xy = p.split(',');
-      var c = el('circle', { cx: xy[0], cy: xy[1], r: 3.5, fill: '#e6550d' });
-      c.appendChild(el('title', {}, kislar[n].kis + ': ortalama 30 günlük yağış ' + sayi.format(kislar[n].yagis30_mm) + ' mm'));
+    svg.appendChild(el('polyline', { points: nokta.map(function (p) { return p[0] + ',' + p[1]; }).join(' '), fill: 'none', stroke: '#e6550d', 'stroke-width': 2.2 }));
+    nokta.forEach(function (p) {
+      var c = el('circle', { cx: p[0], cy: p[1], r: 4, fill: '#e6550d' });
+      c.appendChild(el('title', {}, kisAdi(p[2].kis) + ': ortalama 30 günlük yağış ' + sayi.format(p[2].yagis30_mm) + ' mm'));
       svg.appendChild(c);
     });
-    // deprem çizgisi (2022–23 kışının ortası)
     var dx = sol + 7.5 * genis;
-    svg.appendChild(el('line', { x1: dx, x2: dx, y1: ust, y2: Y - alt, stroke: '#b3261e', 'stroke-dasharray': '4 4' }));
-    svg.appendChild(el('text', { x: dx + 6, y: ust + 12, 'font-size': 12, fill: '#b3261e' }, '6 Şubat 2023'));
+    svg.appendChild(el('line', { x1: dx, x2: dx, y1: ust, y2: Y - alt, stroke: '#d6336c', 'stroke-dasharray': '4 4', 'stroke-width': 1.5 }));
+    svg.appendChild(el('text', { x: dx + 6, y: ust + 14, 'font-size': 14, fill: '#d6336c' }, '6 Şubat 2023 depremleri'));
     document.getElementById('grafik').appendChild(svg);
   }
-
-  jsonGetir('sonuclar.json').then(function (s) {
-    grafikCiz(s.kislar);
-  }).catch(function () {
+  json('sonuclar.json').then(function (s) { grafikCiz(s.kislar); }).catch(function () {
     document.querySelector('.grafik-kap').hidden = true;
   });
 })();

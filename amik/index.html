@@ -4,150 +4,242 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://tiles.maps.eox.at; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<title>Amik Ovası — Su Yatağını Unutur mu?</title>
-<meta name="description" content="Kurutulmuş Amik Gölü yatağında kış taşkınlarının radar uydu verileriyle haritalanması (2015–2026).">
+<title>Göl gitti, yatağı kaldı — Amik Ovası kış taşkınları</title>
+<meta name="description" content="Kurutulmuş Amik Gölü yatağında 2015–2026 kış taşkınlarının 627 Sentinel-1 radar görüntüsüyle haritalanması.">
+<link rel="stylesheet" href="lib/fonts.css">
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="ust">
-  <div class="kap">
-    <p class="ust-etiket">Lise araştırma projesi · Coğrafya · Doğal afetler</p>
-    <h1>Su yatağını unutur mu?</h1>
-    <p class="giris">Kurutulmuş Amik Gölü yatağında kış taşkınlarının radar uydu verileriyle haritalanması (2015–2026)</p>
-    <nav class="menu" aria-label="Sayfa bölümleri">
-      <a href="#sorun">Sorun</a>
-      <a href="#zaman">Zaman çizelgesi</a>
-      <a href="#harita-bolum">Harita</a>
-      <a href="#neden">Neden?</a>
-      <a href="#yontem">Yöntem</a>
-      <a href="#sonuclar">Sonuçlar</a>
-      <a href="#kaynaklar">Kaynaklar</a>
-    </nav>
+<a class="atla" href="#hikaye">İçeriğe geç</a>
+
+<header class="kapak">
+  <img class="kapak-resim" src="veri/kapak.jpg" alt="Amik Ovası'nın uydu görüntüsü. 2018–19 kışında su altında kalan alanlar açık mavi, kurutulan gölün 81 metrelik eski kıyı çizgisi pembe çizgiyle gösterilmiş; su neredeyse tamamen bu çizginin içinde.">
+  <div class="kapak-metin">
+    <p class="kapak-ust">Hatay’dan bir lise araştırma projesi (TÜBİTAK 2204-A, coğrafya)</p>
+    <h1>Göl gitti, yatağı kaldı.</h1>
+    <p class="kapak-giris">Amik Gölü 1975'te kurutuldu. 2015–2026 kışlarına ait 627 radar uydu görüntüsü, ovada en sık su altında kalan yerlerin %93'ünün bugün hâlâ eski göl yatağında olduğunu gösteriyor.</p>
+    <p class="kapak-lejant"><span class="lj-oge"><span class="lj-cizgi"></span>Eski göl kıyısı (81 m)</span><span class="lj-oge"><span class="lj-su"></span>2018–19 kışında su altında kalan alan</span></p>
   </div>
 </header>
 
-<div class="kap"><p class="durum" id="durum" hidden>Bazı veri dosyaları yüklenemedi; sayfayı yenilemeyi deneyin.</p></div>
+<nav class="menu" aria-label="Sayfa bölümleri">
+  <div class="kap">
+    <a href="#hikaye">Hikâye</a>
+    <a href="#kesfet">Haritayı incele</a>
+    <a href="#bulgular">Ne bulduk?</a>
+    <a href="#neden">Neden?</a>
+    <a href="#yontem">Nasıl yaptık?</a>
+    <a href="#zaman">Zaman çizelgesi</a>
+    <a href="#kaynaklar">Kaynaklar</a>
+  </div>
+</nav>
 
 <main>
 
-<section id="sorun" class="kap bolum">
-  <h2>Sorun</h2>
-  <div class="iki-sutun">
-    <div>
-      <p>Amik Gölü, Amik Ovası'nın ortasında yer alan, çevresi bataklıklarla çevrili büyük bir tatlı su gölüydü. 1950'lerde göl ve bataklıklar yaklaşık 31.000 hektar alanı kaplıyordu; bunun yaklaşık 9.000 hektarı açık suydu <a class="ref" href="#k1">[1]</a>. Taşkınları önlemek ve tarım alanı kazanmak için başlatılan kurutma çalışmalarıyla göl 1975'te tamamen ortadan kalktı <a class="ref" href="#k1">[1]</a> <a class="ref" href="#k2">[2]</a> <a class="ref" href="#k7">[7]</a>.</p>
-      <p>Göl haritadan silindi, ama su eski yatağını terk etmedi. Ova kurutmadan sonra da defalarca su altında kaldı; 2012 taşkınında su, gölün eski seviyesine kadar yükseldi <a class="ref" href="#k4">[4]</a>.</p>
+<section id="hikaye" class="hikaye" aria-label="Adım adım hikâye">
+  <div class="hikaye-harita-kap">
+    <div id="hikaye-harita" class="hikaye-harita" role="img" aria-label="Her adımda değişen Amik Ovası haritası"></div>
+    <div class="hikaye-lejant" id="hikaye-lejant"></div>
+    <button type="button" class="sunum-dugme" id="sunum-ac">Sunum modunu aç</button>
+  </div>
+  <div class="adimlar-akis">
+    <article class="adim" data-adim="gol">
+      <p class="adim-yil">1950'ler</p>
+      <h2>Ovanın ortasında bir göl</h2>
+      <p>Amik Gölü ve çevresindeki bataklıklar yaklaşık 31.000 hektarı kaplıyordu; bunun 9.000 hektarı açık suydu. Göl yüzeyi çoğu yıl 80–81 metre yükseltideydi, 1953'te 83,4 metreye çıktı <a class="ref" href="#k1">[1]</a>. Göl kıyısında balıkçılık, saz kesimi ve hayvancılığa dayanan bir yaşam vardı <a class="ref" href="#k2">[2]</a>.</p>
+      <p class="adim-not">Haritadaki göl, bu kayıtlı seviyelerin yükseklik modeline uygulanmasıyla çizildi.</p>
+    </article>
+    <article class="adim" data-adim="kurutma">
+      <p class="adim-yil">1954–1975</p>
+      <h2>Göl haritadan silindi</h2>
+      <p>Taşkınları önlemek ve tarım alanı kazanmak için önce bataklıklar, sonra göl kurutuldu. 1975'te göl tamamen ortadan kalktı <a class="ref" href="#k1">[1]</a> <a class="ref" href="#k7">[7]</a>. Yerini tarlalar, kanallar ve sonradan bir havalimanı aldı.</p>
+      <p>Ama ova kurutmadan sonra da defalarca su altında kaldı. 2012 taşkınında su, gölün eski seviyesine, 81,13 metreye kadar yükseldi <a class="ref" href="#k4">[4]</a>.</p>
+    </article>
+    <article class="adim" data-adim="siklik">
+      <p class="adim-yil">2015–2026</p>
+      <h2>Radar uydusuyla 11 kış</h2>
+      <p>Taşkınlar bulutlu günlerde olur; radar uydusu bulutun içinden görür. Durgun su radarda koyu görünür. Sentinel-1 uydularının 11 kışta çektiği 627 görüntüde her noktanın kaç kez su altında göründüğünü saydık.</p>
+      <p>Koyu mavi, gözlemlerin en az %30'unda su altında görülen yerler. Hepsi pembe çizginin, yani eski göl kıyısının içinde toplanıyor.</p>
+    </article>
+    <article class="adim" data-adim="tuzak">
+      <p class="adim-yil">Bir tuzak</p>
+      <h2>Doğudaki "taşkın" aslında baraj gölü</h2>
+      <p>İlk hesapta sık su görülen alanın yalnızca %21'i eski gölde çıktı. Nedeni, ovanın doğusundaki büyük koyu leke: 2020'de su tutmaya başlayan Reyhanlı Baraj Gölü <a class="ref" href="#k11">[11]</a>. Kalıcı suları ayırmak için kullandığımız veri 2021'de bittiği için bu yeni göl taşkın gibi sayılmıştı.</p>
+      <p>Baraj gölü ayıklanınca sonuç %93 oldu. Raporda iki sonucu da birlikte veriyoruz.</p>
+    </article>
+    <article class="adim" data-adim="taskin">
+      <p class="adim-yil">2018–19 kışı</p>
+      <h2>En büyük taşkın eski kıyıda durdu</h2>
+      <p>Gözlem dönemindeki en büyük taşkında su, kurutulan gölün yatağını yeniden doldurdu. O kış sık su görülen 82,9 km²'lik alanın %98,6'sı eski göl kıyısının içinde kaldı.</p>
+    </article>
+    <article class="adim" data-adim="havalimani">
+      <p class="adim-yil">Havalimanı</p>
+      <h2>Pist, gölün eski su aynasında</h2>
+      <p>Havalimanı, eski gölün su aynasının bulunduğu yere kuruldu <a class="ref" href="#k7">[7]</a>. Çevresi, eski göl yatağının en sık su altında kalan %15'lik kesiminde. 2018–19 kışında havalimanı çevresi radar gözlemlerinin yaklaşık %30'unda su altında göründü; 2012'de pist ve apron su altında kalmıştı <a class="ref" href="#k4">[4]</a>.</p>
+    </article>
+    <article class="adim" data-adim="deprem">
+      <p class="adim-yil">6 Şubat 2023 sonrası</p>
+      <h2>Deprem taşkınları artırdı mı?</h2>
+      <p>Depremden sonraki üç kışta su alanı, yağışa göre bazen beklenenden fazla, bazen az çıktı. Üç kış, bu soruya kesin bir cevap vermeye yetmiyor. Havalimanında görülen zemin sıvılaşması <a class="ref" href="#k5">[5]</a> depremin eski göl çökellerini etkilediğini gösteriyor; taşkınlara etkisini anlamak için zemin oturmasının ölçülmesi gerekiyor.</p>
+    </article>
+  </div>
+</section>
+
+<section id="kesfet" class="bolum kesfet">
+  <div class="kap">
+    <h2>Haritayı kendin incele</h2>
+    <p class="aciklama">Haritada bir noktaya dokun: o noktanın kaç kışta ne sıklıkla su altında kaldığını görürsün.</p>
+    <div class="kipler" role="tablist" aria-label="Harita görünümü">
+      <button type="button" role="tab" class="kip" data-kip="tum" aria-selected="true">Tüm kışlar</button>
+      <button type="button" role="tab" class="kip" data-kip="kis" aria-selected="false">Kış kış</button>
+      <button type="button" role="tab" class="kip" data-kip="karsilastir" aria-selected="false">Deprem öncesi / sonrası</button>
     </div>
-    <dl class="kutu-rakam">
-      <div><dt>Eski göl seviyesi</dt><dd>80–81 m</dd><p>En yüksek 83,40 m (1953) <a class="ref" href="#k1">[1]</a></p></div>
-      <div><dt>2012 taşkınında su seviyesi</dt><dd>81,13 m</dd><p>21 Şubat 2012 <a class="ref" href="#k4">[4]</a></p></div>
-      <div><dt>2012'de etkilenen alan</dt><dd>~13.000 ha</dd><p>Havalimanı dahil <a class="ref" href="#k4">[4]</a></p></div>
+  </div>
+  <div class="kesfet-harita-kap">
+    <div id="kesfet-harita" class="kesfet-harita" role="region" aria-label="Amik Ovası taşkın sıklığı haritası"></div>
+    <div class="perde-cizgi" id="perde-cizgi" hidden><span>Önce</span><span>Sonra</span></div>
+  </div>
+  <div class="kap">
+    <div class="kip-ayar" id="ayar-kis" hidden>
+      <button type="button" class="oynat" id="oynat" aria-pressed="false">Oynat</button>
+      <label class="kaydirici">
+        <span class="kaydirici-etiket">Kış: <output id="kis-adi">2018–19</output></span>
+        <input type="range" id="kis-sec" min="0" max="10" step="1" value="3" aria-describedby="kis-not">
+      </label>
+      <p class="kip-not" id="kis-not">Bu görünümde baraj gölü de gösteriliyor: 2019–20 kışında belirdiğine dikkat et.</p>
+    </div>
+    <div class="kip-ayar" id="ayar-karsilastir" hidden>
+      <label class="kaydirici">
+        <span class="kaydirici-etiket">Perdeyi kaydır: solda deprem öncesi (7 kış), sağda deprem sonrası (3 kış)</span>
+        <input type="range" id="perde" min="0" max="100" step="1" value="50">
+      </label>
+    </div>
+    <div class="lejant" id="lejant">
+      <span class="lejant-baslik">Su altında görülen gözlem oranı</span>
+      <span class="sinif"><i class="s1"></i>%1–5</span>
+      <span class="sinif"><i class="s2"></i>%5–10</span>
+      <span class="sinif"><i class="s3"></i>%10–20</span>
+      <span class="sinif"><i class="s4"></i>%20–30</span>
+      <span class="sinif"><i class="s5"></i>%30 ve üstü</span>
+      <span class="sinif"><i class="sb"></i>Baraj gölü</span>
+      <span class="sinif"><i class="c81"></i>Eski göl kıyısı (81 m)</span>
+    </div>
+  </div>
+</section>
+
+<section id="bulgular" class="bolum">
+  <div class="kap dar">
+    <h2>Ne bulduk?</h2>
+    <p class="giris-metni">Üç soruyla başladık. Birinin cevabı çok net, biri yarım kaldı, birine de veriler yetmedi.</p>
+    <ol class="hipotezler">
+      <li>
+        <h3>Sık taşkınlar eski gölde mi toplanıyor?</h3>
+        <p class="karar karar-evet">Evet</p>
+        <p>Baraj gölü ayıklandığında sık taşkın alanının <strong>%92,6'sı</strong> eski göl kıyısının içinde. Eski göl ovanın yalnızca %29'u olduğu hâlde sık taşkınlar orada rastlantıyla beklenenden <strong>3,2 kat</strong> yoğun. Eşik %5, %10 ya da %20 alınsa da sonuç değişmiyor.</p>
+      </li>
+      <li>
+        <h3>Depremden sonra taşkınlar arttı mı?</h3>
+        <p class="karar karar-belirsiz">Söylenemiyor</p>
+        <p>Deprem sonrası en yağışlı kışta (2025–26) eski gölde, benzer yağış alan 2018–19'dan çok daha az su görüldü; ama orta ve kurak kışlarda beklenenden fazla. Deprem sonrası dönem yalnızca üç kış ve 2020'den beri taşkın koruma görevi de olan bir baraj çalışıyor.</p>
+      </li>
+      <li>
+        <h3>Havalimanı ve yerleşimler en riskli yerlerde mi?</h3>
+        <p class="karar karar-kismen">Kısmen</p>
+        <p>Havalimanı çevresi eski göl yatağının en sık su altında kalan %15'lik kesiminde, ama ortalamada en yüksek sınıfta değil. Yerleşimler için açık konum verisi kullanamadığımızdan bu kısmı değerlendiremedik.</p>
+      </li>
+    </ol>
+  </div>
+  <div class="kap">
+    <figure class="grafik-kap">
+      <figcaption>Her kış ortalama kaç km² su altında kaldı? <span class="kare k1"></span>eski göl yatağı <span class="kare k2"></span>ovanın geri kalanı <span class="kare k3"></span>Reyhanlı Baraj Gölü <span class="kare k4"></span>ortalama 30 günlük yağış (mm, sağ eksen)</figcaption>
+      <div id="grafik" role="img" aria-label="Kış başına ortalama su altındaki alan ve yağış, 2015–16'dan 2025–26'ya. En yüksek değer 2018–19 kışında, eski göl yatağında yaklaşık 48 km²."></div>
+    </figure>
+  </div>
+</section>
+
+<section id="neden" class="bolum">
+  <div class="kap dar">
+    <h2>Ova neden hâlâ su altında kalıyor?</h2>
+    <dl class="nedenler">
+      <div><dt>Alçak çanak</dt><dd>Taşkına uğrayan araziler 78–81 metre yükseltide; bu, gölün eski su seviyesiyle aynı <a class="ref" href="#k1">[1]</a> <a class="ref" href="#k4">[4]</a>.</dd></div>
+      <div><dt>Kanallar suyu çanağa topluyor</dt><dd>Kurutma için açılan kanallar yüzey suyunu ovanın en alçak yerine getiriyor; Küçük Asi kanalının kapasitesi yaklaşık 20 yıllık taşkın debisine eşit <a class="ref" href="#k6">[6]</a>.</dd></div>
+      <div><dt>Toprak bentler</dt><dd>Sulama için kurulan bentler akışı yavaşlatıp suyun ovadan çekilmesini geciktiriyor <a class="ref" href="#k6">[6]</a>.</dd></div>
+      <div><dt>Yetersiz kanal kesitleri</dt><dd>Hidrolik modelde Muratpaşa, Comba ve Afrin kanallarının taşkın debilerini taşıyamadığı bulunmuş <a class="ref" href="#k4">[4]</a>.</dd></div>
     </dl>
   </div>
-  <p class="soru"><strong>Araştırma sorusu:</strong> 2015–2026 kışlarında ovanın hangi kesimleri ne sıklıkla su altında kaldı ve bu alanlar eski gölün sınırlarıyla ne ölçüde örtüşüyor?</p>
 </section>
 
-<section id="zaman" class="kap bolum">
-  <h2>Zaman çizelgesi</h2>
-  <ol class="zaman">
-    <li><span class="yil">1950'ler</span><p>Göl ve bataklıklar ~31.000 ha; bunun ~9.000 ha'ı açık su. Göl seviyesi genellikle 80–81 m. <a class="ref" href="#k1">[1]</a></p></li>
-    <li><span class="yil">1954–1975</span><p>Kurutma çalışmaları. Göl 1975'te tamamen kurutuldu. <a class="ref" href="#k1">[1]</a> <a class="ref" href="#k2">[2]</a></p></li>
-    <li><span class="yil">1956–1998</span><p>Kurutma sürerken ve sonrasında taşkınlar: 1956, 1969 (~15.780 ha), 1975, 1976, 1980, 1987, 1998. <a class="ref" href="#k4">[4]</a></p></li>
-    <li><span class="yil">1972–1987</span><p>Uydu görüntülerinde göl ve sulak alanlardan 53 km²'den fazlasının kaybolduğu görülüyor. <a class="ref" href="#k3">[3]</a></p></li>
-    <li><span class="yil">2007</span><p>Havalimanı, eski gölün su aynasının bulunduğu alanda hizmete girdi. <a class="ref" href="#k7">[7]</a> <a class="ref" href="#k9">[9]</a></p></li>
-    <li><span class="yil">2012</span><p>27 Ocak–14 Mart: ~13.000 ha etkilendi, havalimanı pisti ve apronu su altında kaldı; su 81,13 m'ye çıktı. <a class="ref" href="#k4">[4]</a></p></li>
-    <li><span class="yil">2019</span><p>Ova yeniden su altında. Bu çalışmanın verilerine göre 2015–2026 arasındaki en büyük taşkın bu kışta (2018–19) yaşandı.</p></li>
-    <li><span class="yil">2020</span><p>Ovanın doğusundaki Reyhanlı Barajı su tutmaya başladı. Barajın sulamanın yanı sıra taşkın koruma görevi de var. <a class="ref" href="#k11">[11]</a></p></li>
-    <li><span class="yil">2023</span><p>6 Şubat depremleri: havalimanında zemin sıvılaşması gözlendi. <a class="ref" href="#k5">[5]</a></p></li>
-    <li><span class="yil">2026</span><p>Kurak geçen 2025'in ardından gelen yağışlı kışta ova yeniden göle döndü. <a class="ref" href="#k10">[10]</a></p></li>
-  </ol>
-</section>
-
-<section id="harita-bolum" class="kap bolum">
-  <h2>Harita</h2>
-  <p class="aciklama">Katmanları sağ üstteki menüden açıp kapatabilirsiniz. Taşkın sıklığı, bir noktanın kış aylarındaki radar gözlemlerinin yüzde kaçında su altında göründüğünü gösterir.</p>
-  <div id="harita" role="region" aria-label="Amik Ovası etkileşimli haritası"></div>
-  <div class="lejant" id="lejant" hidden>
-    <span class="lejant-baslik">Taşkın sıklığı</span>
-    <span class="sinif"><i class="s1"></i>%1–5</span>
-    <span class="sinif"><i class="s2"></i>%5–10</span>
-    <span class="sinif"><i class="s3"></i>%10–20</span>
-    <span class="sinif"><i class="s4"></i>%20–30</span>
-    <span class="sinif"><i class="s5"></i>≥%30 (sık)</span>
-    <span class="sinif"><i class="sb"></i>Baraj gölü</span>
-    <span class="lejant-cizgi"><i class="c81"></i>Eski göl ≤81 m <i class="c834"></i>≤83,4 m</span>
-  </div>
-  <p class="not" id="harita-not" hidden>Analiz katmanları (taşkın sıklığı ve eski göl sınırı) henüz eklenmedi; şimdilik çalışma alanı ve havalimanının konumu gösteriliyor.</p>
-</section>
-
-<section id="neden" class="kap bolum">
-  <h2>Ova neden su altında kalıyor?</h2>
-  <div class="kartlar">
-    <article class="kart"><h3>Alçak çanak</h3><p>Taşkına uğrayan araziler 78–81 m yükseltide; bu aralık eski gölün olağan su seviyesiyle (80–81 m) örtüşüyor. <a class="ref" href="#k1">[1]</a> <a class="ref" href="#k4">[4]</a></p></article>
-    <article class="kart"><h3>Drenaj kanalları</h3><p>Kanallar yüzey suyunu ovanın en alçak kesimine topluyor. Küçük Asi kanalının kapasitesi yaklaşık 20 yıllık taşkın debisine eşit. <a class="ref" href="#k6">[6]</a></p></article>
-    <article class="kart"><h3>Toprak bentler</h3><p>Sulama için kurulan toprak bentler akışı yavaşlatıp su seviyesini yükseltiyor ve tahliyeyi geciktiriyor. <a class="ref" href="#k6">[6]</a></p></article>
-    <article class="kart"><h3>Kanal kesitleri</h3><p>Hidrolik modelde Muratpaşa, Comba ve Afrin kanallarının taşkın debilerini taşıyamadığı bulunmuş. <a class="ref" href="#k4">[4]</a></p></article>
+<section id="yontem" class="bolum">
+  <div class="kap dar">
+    <h2>Nasıl yaptık?</h2>
+    <ol class="yontem">
+      <li><h3>Görüntüleri seçtik</h3><p>2015–2026 kışlarına (Kasım–Nisan) ait, aynı yörüngeden çekilmiş 627 Sentinel-1 radar görüntüsü.</p></li>
+      <li><h3>Suyu ayırdık</h3><p>Benek gürültüsünü azalttık; su ile karayı ayıran eşiği 20 Ocak 2019 taşkın görüntüsünden Otsu yöntemiyle −18,1 dB olarak bulduk <a class="ref" href="#k8">[8]</a>.</p></li>
+      <li><h3>Saydık</h3><p>Her nokta için su görülen gözlem sayısını toplam gözleme böldük. Ham sayı yerine oran kullandık; 2022–2025 arasında yörüngede tek uydu vardı.</p></li>
+      <li><h3>Eski gölü çizdik</h3><p>Gölün kayıtlı 81 ve 83,4 metrelik seviyelerini yükseklik modeline uyguladık. 1970'lerin uydu görüntüsüyle karşılaştırmak istedik, ama bulunan görüntüde konum hatası vardı.</p></li>
+      <li><h3>Doğruladık</h3><p>Aynı günlere yakın 4 bulutsuz Sentinel-2 görüntüsünde 1.200 noktayla karşılaştırdık: genel doğruluk %83,9. Radarın su dediği yerlerin %99'u gerçekten su; ama sığ ve bitkili suyun yaklaşık üçte birini kaçırıyor, yani haritadaki sıklıklar olduğundan düşük olabilir.</p></li>
+    </ol>
+    <p class="yontem-not">Uydu verileri Earth Engine'de, ek analizler ve şekiller Python ile işlendi. Analiz kodu ve bu sayfa yapay zekâ (Claude) ile hazırlandı; kod proje ekibi tarafından çalıştırıldı.</p>
   </div>
 </section>
 
-<section id="yontem" class="kap bolum">
-  <h2>Yöntem</h2>
-  <ol class="adimlar">
-    <li><h3>Radar uydusu</h3><p>Taşkınlar yağmurlu, bulutlu günlerde olur. Sentinel-1 radar uyduları bulutun içinden ve gece de görüntü alır. 2015–2026 kışlarına (Kasım–Nisan) ait aynı yörüngeden çekilmiş 627 görüntü kullanıldı.</p></li>
-    <li><h3>Su mu, kara mı?</h3><p>Durgun su radar sinyalini yansıtıp geri göndermediği için görüntüde koyu görünür. Benek gürültüsü azaltıldıktan sonra su ile karayı ayıran eşik, 20 Ocak 2019 taşkın görüntüsünden Otsu yöntemiyle −18,1 dB olarak hesaplandı <a class="ref" href="#k8">[8]</a>.</p></li>
-    <li><h3>Taşkın sıklığı</h3><p>Her nokta için "su görülen gözlem / toplam gözlem" oranı hesaplandı. Ham sayı yerine oran kullanıldı, çünkü 2022–2025 arasında yörüngede tek uydu olduğundan gözlem sayısı azaldı. Kalıcı su yüzeyleri ayrı tutuldu; 2020'de su tutmaya başlayan ve bu yüzden kalıcı su verisinde bulunmayan Reyhanlı Baraj Gölü ise sonradan ayıklandı.</p></li>
-    <li><h3>Eski göl sınırı</h3><p>Gölün kayıtlı su seviyeleri (81 m ve 83,4 m) sayısal yükseklik modeline uygulanarak eski göl sınırı çizildi. 1970'lerin uydu görüntüsüyle karşılaştırma planlanmıştı; ancak bulunan görüntüde konum hatası olduğu için yapılamadı.</p></li>
-    <li><h3>Doğrulama</h3><p>Radar sonuçları, aynı günlere yakın 4 bulutsuz Sentinel-2 görüntüsündeki 1.200 noktayla karşılaştırıldı. Genel doğruluk %83,9; radarın su dediği noktaların %99'u gerçekten su.</p></li>
-  </ol>
-</section>
-
-<section id="sonuclar" class="kap bolum">
-  <h2>Sonuçlar</h2>
-  <div id="sonuc-kartlari" class="sonuc-kartlari"></div>
-  <div class="bulgular">
-    <p><strong>Göl haritadan silindi, ama yatağı hâlâ ovanın taşkın alanı.</strong> Kış gözlemlerinin en az %30'unda su altında kalan alanların %93'ü, 81 m'lik eski göl sınırının içinde. Eski göl ovanın yalnızca %29'unu kaplıyor; yani sık taşkınlar burada rastlantıyla beklenenden yaklaşık 3 kat yoğun. En büyük taşkının yaşandığı 2018–19 kışında bu pay %99'a çıktı.</p>
-    <p><strong>Bir uyarı ve bir ders:</strong> İlk hesapta bu pay yalnızca %21 çıktı. Nedeni, 2020'de su tutmaya başlayan Reyhanlı Baraj Gölü'nün kalıcı su verisinde bulunmaması ve taşkın gibi sayılmasıydı. Baraj gölü ayıklanınca sonuç değişti; iki sonuç da raporda birlikte veriliyor.</p>
-    <p><strong>Deprem etkisi belirsiz.</strong> Deprem sonrası üç kışta su alanı yağışa göre bazen fazla, bazen az çıktı. Bu kadar kısa bir dönemle depremin taşkınları artırıp artırmadığı söylenemiyor.</p>
-    <p><strong>Havalimanı:</strong> Çevresi, eski göl yatağının en sık su altında kalan %15'lik kesiminde. 2018–19 kışında radar gözlemlerinin yaklaşık %30'unda su altında göründü.</p>
+<section id="zaman" class="bolum">
+  <div class="kap dar">
+    <h2>Zaman çizelgesi</h2>
+    <ol class="zaman">
+      <li><span class="yil">1950'ler</span><p>Göl ve bataklıklar ~31.000 ha; bunun ~9.000 ha'ı açık su. <a class="ref" href="#k1">[1]</a></p></li>
+      <li><span class="yil">1954–1975</span><p>Kurutma çalışmaları; göl 1975'te tamamen kurutuldu. <a class="ref" href="#k1">[1]</a> <a class="ref" href="#k2">[2]</a></p></li>
+      <li><span class="yil">1956–1998</span><p>Taşkınlar sürüyor: 1956, 1969 (~15.780 ha), 1975, 1976, 1980, 1987, 1998. <a class="ref" href="#k4">[4]</a></p></li>
+      <li><span class="yil">1972–1987</span><p>Uydu görüntülerinde göl ve sulak alanlardan 53 km²'den fazlası tarlaya dönüşmüş. <a class="ref" href="#k3">[3]</a></p></li>
+      <li><span class="yil">2007</span><p>Havalimanı, eski gölün su aynasının bulunduğu alanda hizmete girdi. <a class="ref" href="#k7">[7]</a> <a class="ref" href="#k9">[9]</a></p></li>
+      <li><span class="yil">2012</span><p>~13.000 ha su altında; havalimanı pisti ve apronu dahil. Su 81,13 m'ye çıktı. <a class="ref" href="#k4">[4]</a></p></li>
+      <li><span class="yil">2018–19</span><p>Bu çalışmanın gözlem dönemindeki en büyük taşkın.</p></li>
+      <li><span class="yil">2020</span><p>Reyhanlı Barajı su tutmaya başladı; sulamanın yanı sıra taşkın koruma görevi var. <a class="ref" href="#k11">[11]</a></p></li>
+      <li><span class="yil">2023</span><p>6 Şubat depremleri; havalimanında zemin sıvılaşması. <a class="ref" href="#k5">[5]</a></p></li>
+      <li><span class="yil">2026</span><p>Kurak 2025'in ardından gelen yağışlı kışta ova yeniden su altında. <a class="ref" href="#k10">[10]</a></p></li>
+    </ol>
   </div>
-  <figure class="grafik-kap">
-    <div id="grafik" role="img" aria-label="Kış başına ortalama su altındaki alan ve yağış, 2015–2026"></div>
-    <figcaption id="grafik-alt">Kış başına ortalama su altındaki alan (km²): <span class="kare k1"></span>eski göl yatağı, <span class="kare k2"></span>ovanın geri kalanı, <span class="kare k3"></span>Reyhanlı Baraj Gölü. Turuncu çizgi: ortalama 30 günlük yağış (mm).</figcaption>
-  </figure>
-  <p class="not" id="sonuc-not" hidden>Sayısal sonuçlar ve zaman serisi grafiği analiz tamamlandığında burada görünecek.</p>
 </section>
 
-<section id="kaynaklar" class="kap bolum kaynaklar">
-  <h2>Kaynaklar</h2>
-  <ol>
-    <li id="k1">Korkmaz, H. (2008). Antakya-Kahramanmaraş graben alanında kurutulan sulak alanların (Amik Gölü, Emen Gölü ve Gâvur Gölü Bataklığı) modellerinin oluşturulması. <i>Mustafa Kemal Üniversitesi Sosyal Bilimler Enstitüsü Dergisi, 5</i>(9).</li>
-    <li id="k2">Korkmaz, H. ve Gürbüz, M. (2008). Amik Gölü'nün kültürel ekolojisi. <i>Marmara Coğrafya Dergisi, 17</i>, 1–26.</li>
-    <li id="k3">Kılıç, S., Evrendilek, F., Berberoğlu, S. ve Demirkesen, A. C. (2004). Environmental monitoring of land-use and land-cover changes in Amik Plain, Turkey. <i>International Archives of the Photogrammetry, Remote Sensing and Spatial Information Sciences, 35</i>(B7), 313–318.</li>
-    <li id="k4">Üneş, F., Kaya, Y. Z., Varçin, H., Demirci, M., Taşar, B. ve Zelenakova, M. (2020). Flood hydraulic analyses: A case study of Amik Plain, Turkey. <i>Water, 12</i>(7), 2070. <a href="https://doi.org/10.3390/w12072070">doi:10.3390/w12072070</a></li>
-    <li id="k5">Çetin, K. Ö., Çakır, E., Eyigün, Y. ve Gökçeoğlu, C. (2025). Soil liquefaction manifestations at Hatay Airport after the February 2023 Türkiye earthquake sequence. <i>Earthquake Spectra, 41</i>(1), 290–321. <a href="https://doi.org/10.1177/87552930241285024">doi:10.1177/87552930241285024</a></li>
-    <li id="k6">Sönük, M. Ş. (2022). <i>Küçük Asi kanalının Amik Ovası taşkınlarındaki etkinliğinin modellenerek incelenmesi</i> (Yüksek lisans tezi). Hatay Mustafa Kemal Üniversitesi.</li>
-    <li id="k7">Altundağ, M. Ü. ve Canlı, M. (2019). Sulak alanların yok edilmesinin etkileri ve Amik Gölü örneği. <i>Doğanın Sesi, 4</i>, 49–66.</li>
-    <li id="k8">Otsu, N. (1979). A threshold selection method from gray-level histograms. <i>IEEE Transactions on Systems, Man, and Cybernetics, 9</i>(1), 62–66.</li>
-    <li id="k9">CNN Türk (2023, 12 Şubat). Depremin hasar verdiği Hatay Havalimanı'nda onarım tamamlandı. <a href="https://www.cnnturk.com/turkiye/depremin-hasar-verdigi-hatay-havalimaninda-onarim-tamamlandi-1889990">Habere git</a></li>
-    <li id="k10">Türkiye Gazetesi / İHA (2026). Ovaydı göl oldu! Kuraklığın ardından gelen yağmur, 5 bin dönümü sular altında bıraktı. <a href="https://www.turkiyegazetesi.com.tr/yasam/ovaydi-gol-oldu-kurakligin-ardindan-gelen-yagmur-5-bin-donum-sular-altinda-birakti-1773687">Habere git</a></li>
-    <li id="k11">Hürriyet (2020, 12 Mayıs). Reyhanlı Barajı'nda 100 milyon metreküp su toplandı. <a href="https://www.hurriyet.com.tr/gundem/reyhanli-barajinda-100-milyon-metrekup-su-toplandi-41515406">Habere git</a></li>
-  </ol>
-  <h3>Veri kaynakları</h3>
-  <ul>
-    <li>Sentinel-1 ve Sentinel-2: değiştirilmiş Copernicus Sentinel verisi içerir (2015–2026).</li>
-    <li>Yükseklik modeli: Copernicus DEM GLO-30, © DLR e.V.; Copernicus programı bu verinin kullanımından sorumlu değildir.</li>
-    <li>Kalıcı su yüzeyleri: JRC Global Surface Water (Pekel vd., 2016, <i>Nature, 540</i>, 418–422).</li>
-    <li>Yağış: CHIRPS (Funk vd., 2015) ve ERA5-Land (Muñoz-Sabater vd., 2021).</li>
-    <li>Altlık haritalar: © OpenStreetMap katkıcıları; Sentinel-2 cloudless 2020, EOX IT Services GmbH.</li>
-  </ul>
+<section id="kaynaklar" class="bolum kaynaklar">
+  <div class="kap dar">
+    <h2>Kaynaklar</h2>
+    <ol>
+      <li id="k1">Korkmaz, H. (2008). Antakya-Kahramanmaraş graben alanında kurutulan sulak alanların (Amik Gölü, Emen Gölü ve Gâvur Gölü Bataklığı) modellerinin oluşturulması. <i>Mustafa Kemal Üniversitesi Sosyal Bilimler Enstitüsü Dergisi, 5</i>(9), 19–37.</li>
+      <li id="k2">Korkmaz, H. ve Gürbüz, M. (2008). Amik Gölü'nün kültürel ekolojisi. <i>Marmara Coğrafya Dergisi, 17</i>, 1–26.</li>
+      <li id="k3">Kılıç, S., Evrendilek, F., Berberoğlu, S. ve Demirkesen, A. C. (2004). Environmental monitoring of land-use and land-cover changes in Amik Plain, Turkey. <i>International Archives of the Photogrammetry, Remote Sensing and Spatial Information Sciences, 35</i>(B7), 313–318.</li>
+      <li id="k4">Üneş, F., Kaya, Y. Z., Varçin, H., Demirci, M., Taşar, B. ve Zelenakova, M. (2020). Flood hydraulic analyses: A case study of Amik Plain, Turkey. <i>Water, 12</i>(7), 2070. <a href="https://doi.org/10.3390/w12072070">doi:10.3390/w12072070</a></li>
+      <li id="k5">Çetin, K. Ö., Çakır, E., Eyigün, Y. ve Gökçeoğlu, C. (2025). Soil liquefaction manifestations at Hatay Airport after the February 2023 Türkiye earthquake sequence. <i>Earthquake Spectra, 41</i>(1), 290–321. <a href="https://doi.org/10.1177/87552930241285024">doi:10.1177/87552930241285024</a></li>
+      <li id="k6">Sönük, M. Ş. (2022). <i>Küçük Asi kanalının Amik Ovası taşkınlarındaki etkinliğinin modellenerek incelenmesi</i> (Yüksek lisans tezi). Hatay Mustafa Kemal Üniversitesi.</li>
+      <li id="k7">Altundağ, M. Ü. ve Canlı, M. (2019). Sulak alanların yok edilmesinin etkileri ve Amik Gölü örneği. <i>Doğanın Sesi, 4</i>, 49–66.</li>
+      <li id="k8">Otsu, N. (1979). A threshold selection method from gray-level histograms. <i>IEEE Transactions on Systems, Man, and Cybernetics, 9</i>(1), 62–66.</li>
+      <li id="k9">CNN Türk (2023, 12 Şubat). Depremin hasar verdiği Hatay Havalimanı'nda onarım tamamlandı. <a href="https://www.cnnturk.com/turkiye/depremin-hasar-verdigi-hatay-havalimaninda-onarim-tamamlandi-1889990">Habere git</a></li>
+      <li id="k10">Türkiye Gazetesi / İHA (2026). Ovaydı göl oldu! Kuraklığın ardından gelen yağmur, 5 bin dönümü sular altında bıraktı. <a href="https://www.turkiyegazetesi.com.tr/yasam/ovaydi-gol-oldu-kurakligin-ardindan-gelen-yagmur-5-bin-donum-sular-altinda-birakti-1773687">Habere git</a></li>
+      <li id="k11">Hürriyet (2020, 12 Mayıs). Reyhanlı Barajı'nda 100 milyon metreküp su toplandı. <a href="https://www.hurriyet.com.tr/gundem/reyhanli-barajinda-100-milyon-metrekup-su-toplandi-41515406">Habere git</a></li>
+    </ol>
+    <h3>Veri kaynakları</h3>
+    <ul>
+      <li>Sentinel-1 ve Sentinel-2: değiştirilmiş Copernicus Sentinel verisi içerir (2015–2026).</li>
+      <li>Yükseklik modeli: Copernicus DEM GLO-30, © DLR e.V.; Copernicus programı bu verinin kullanımından sorumlu değildir.</li>
+      <li>Kalıcı su yüzeyleri: JRC Global Surface Water (Pekel vd., 2016, <i>Nature, 540</i>, 418–422).</li>
+      <li>Yağış: CHIRPS (Funk vd., 2015) ve ERA5-Land (Muñoz-Sabater vd., 2021).</li>
+      <li>Altlık haritalar: © OpenStreetMap katkıcıları; Sentinel-2 cloudless 2020, EOX IT Services GmbH.</li>
+      <li>Yazı tipleri: Alegreya ve Alegreya Sans, SIL Open Font License.</li>
+    </ul>
+  </div>
 </section>
 
 </main>
 
 <footer class="alt">
-  <div class="kap">
-    <p>Bu sayfa çerez kullanmaz ve ziyaretçilerden veri toplamaz. Altlık harita karoları OpenStreetMap ve EOX sunucularından yüklenir.</p>
+  <div class="kap alt-ic">
+    <img class="qr" src="veri/qr.svg" alt="Bu sayfanın adresine giden QR kod" width="120" height="120">
+    <div>
+      <p class="alt-adres">projectmain1221-lab.github.io/Project/amik</p>
+      <p>Bu sayfa çerez kullanmaz ve ziyaretçilerden veri toplamaz. Altlık harita karoları OpenStreetMap ve EOX sunucularından yüklenir.</p>
+    </div>
   </div>
 </footer>
 
