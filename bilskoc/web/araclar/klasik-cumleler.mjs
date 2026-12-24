@@ -14,6 +14,7 @@ const { sozelSoru } = await js('sozel.js');
 const { cumleler, VIDEO_CUMLELERI } = await js('video-metinleri.js');
 const koc = await js('koc.js');
 const { SINAV_GUNU_IPUCLARI } = await js('plan.js');
+const sabah = await js('sabah-metinleri.js');
 
 const ORNEK = 400;      // her tür ve seviye için üretilecek soru
 const ESIK = 0.15;      // bir cümle o türün sorularının en az %15'inde birebir aynıysa "klasik" sayılır
@@ -34,6 +35,10 @@ const sabitler = [
   'Bugün büyük gün! Derin bir nefes al. Sen buna hazırsın!',
   'Bugünün bütün görevlerini bitirdin! Seninle gurur duyuyorum. İstersen serbest çalışabilirsin.',
   ...SINAV_GUNU_IPUCLARI,
+  ...sabah.SABAH_KONUSMASI, sabah.NEFES_AL, sabah.NEFES_VER, ...sabah.SABAH_SON, sabah.SABAH_LISTE_MESAJI,
+  'Harika, beynin ısındı! Şimdi devam edelim.', 'Güzel, beynin ısındı! Şimdi devam edelim.',
+  'Bugün büyük gün. Önce beynimizi ısıtalım: beş kolay soru çözeceğiz. Sonra birlikte nefes alıp çantanı kontrol edeceğiz.',
+  'Bütün türlerde çok iyiydin!', 'Şimdi bunlara birlikte çalışalım.',
 ];
 for (const s of sabitler) for (const c of cumleler(s)) ekle(c, 2);
 

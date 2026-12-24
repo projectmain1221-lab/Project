@@ -486,3 +486,32 @@ body { padding-bottom: 34px; }
 .soru-ust > span { white-space: nowrap; }
 .soru-ust > span:first-child { color: var(--mor); font-weight: 900; }
 .soru-ust .sure { padding: 4px 12px; font-size: 14px; }
+
+/* ---------- Sınav sabahı ---------- */
+.sabah-kart h2 { margin-top: 0; }
+.sabah-adimlar { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.sabah-adimlar li { padding: 10px 14px; border-radius: 14px; background: #f4f1fb; font-weight: 700; color: #5b4b86; }
+.sabah-adimlar li.aktif { background: #fff3c4; color: #6d4c00; box-shadow: inset 0 0 0 2px #ffcf4d; }
+.nefes { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0 16px; }
+.nefes-daire { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #b3e5fc, #4fc3f7 60%, #0288d1);
+  box-shadow: 0 8px 24px rgba(2, 136, 209, .25); transform: scale(.7); transition: transform 4s ease-in-out; }
+.nefes-daire.al { transform: scale(1.25); }
+.nefes-daire.ver { transform: scale(.7); transition-duration: 5s; }
+.nefes-yazi { font-weight: 800; font-size: 18px; color: #01579b; margin: 6px 0 0; text-align: center; min-height: 1.4em; }
+.kontrol-liste { display: grid; gap: 8px; }
+.kontrol { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #f7f7fb; font-weight: 700; cursor: pointer; }
+.kontrol input { width: 22px; height: 22px; accent-color: #43a047; flex: none; }
+.kontrol span { font-size: 22px; }
+.kontrol:has(input:checked) { background: #e8f5e9; color: #2e7d32; }
+@media (prefers-reduced-motion: reduce) { .nefes-daire { transition: none; } }
+
+/* ---------- Deneme analizi ve haftalık özet ---------- */
+.analiz-liste, .oneri-liste { margin: 0; padding-left: 22px; }
+.analiz-liste { list-style: none; padding-left: 0; }
+.analiz-liste li, .oneri-liste li { margin: 8px 0; line-height: 1.45; }
+.deneme-analiz { border-top: 4px solid #7e57c2; }
+.hafta-kart { border-top: 4px solid #43a047; }
+.hafta-tablo { margin: 10px 0 6px; }
+.hafta-tablo td, .hafta-tablo th { text-align: center; }
+.hafta-tablo td:first-child, .hafta-tablo th:first-child { text-align: left; }
+.hafta-tablo tr.bos-gun td { color: #aaa; }

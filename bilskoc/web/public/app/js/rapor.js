@@ -57,3 +57,48 @@ export async function raporuPaylas(metin) {
   window.open('https://wa.me/?text=' + encodeURIComponent(metin), '_blank', 'noopener');
   return 'whatsapp';
 }
+
+// Son 7 günün özeti (veli paneli): her gün ne yapıldı, en çok zorlandığı türler ve ne yapılmalı
+export function haftalikOzet(bitis = bugunAnahtari()) {
+  const v = yukle();
+  const ad = v.profil.ad || 'Çocuğum';
+  const gunler = [];
+  const turToplam = {};
+  for (let i = 6; i >= 0; i--) {
+    const t = tarihEkle(bitis, -i);
+    const g = v.gunler[t] || { soru: 0, dogru: 0, saniye: 0, gorevler: {}, turler: {} };
+    const plan = gunPlani(t);
+    const biten = plan.gorevler.filter((x) => g.gorevler && g.gorevler[x.id]).length;
+    const calisti = !!(g.soru || g.resim || g.etkinlik || g.sozlu);
+    gunler.push({ t, dakika: Math.round(Math.max(g.kullanim || 0, g.saniye || 0) / 60), soru: g.soru || 0, dogru: g.dogru || 0, biten, gorev: plan.gorevler.length, calisti, resim: g.resim || 0 });
+    for (const [tur, [n, d]] of Object.entries(g.turler || {})) { turToplam[tur] = turToplam[tur] || [0, 0]; turToplam[tur][0] += n; turToplam[tur][1] += d; }
+  }
+  const turler = Object.entries(turToplam).filter(([t, [n]]) => n >= 3 && TURLER[t]).map(([t, [n, d]]) => ({ t, n, d, o: d / n }));
+  const zorlanilan = turler.filter((x) => x.o < 0.7).sort((a, b) => a.o - b.o).slice(0, 3);
+  const guclu = turler.filter((x) => x.o >= 0.8).sort((a, b) => b.o - a.o || b.n - a.n).slice(0, 2);
+  const calisilanGun = gunler.filter((g) => g.calisti).length;
+  const soru = gunler.reduce((a, g) => a + g.soru, 0), dogru = gunler.reduce((a, g) => a + g.dogru, 0);
+  const dakika = gunler.reduce((a, g) => a + g.dakika, 0);
+  const ilk = tarihEkle(bitis, -6);
+  const denemeler = v.denemeler.filter((d) => d.tarih >= ilk && d.tarih <= bitis);
+  const kalan = gunFarki(bitis, v.profil.sinavTarihi);
+  const oneriler = [];
+  if (calisilanGun < 4 && kalan > 0) oneriler.push('Bu hafta çalışılan gün az. Sınava kadar her gün kısa da olsa (15–20 dk) görevleri yapmak en etkili yol.');
+  for (const z of zorlanilan) oneriler.push(`${TURLER[z.t].ad}: ${TURLER[z.t].ipucu}`);
+  if (kalan > 1 && !denemeler.length) oneriler.push('Bu hafta deneme sınavı yapılmadı. Sessiz bir ortamda bir deneme sınavı, süre yönetimini görmek için çok faydalı.');
+  if (kalan === 1) oneriler.push('Yarın sınav: bugün hafif çalışma, erken yatma ve çantanın akşamdan hazırlanması yeterli.');
+  const yuzde = soru ? Math.round((dogru / soru) * 100) : null;
+  const satirlar = [
+    ['📆', `${guzelTarih(ilk).split(' ').slice(0, 2).join(' ')} – ${guzelTarih(bitis).split(' ').slice(0, 2).join(' ')}`],
+    ['✅', `7 günün ${calisilanGun} gününde çalıştı`],
+    ['🧩', soru ? `${soru} soru çözdü, %${yuzde} doğru` : 'Bu hafta soru çözülmedi'],
+    ['⏱️', `Toplam ${dakika} dakika`],
+  ];
+  if (denemeler.length) satirlar.push(['📝', `Denemeler: ${denemeler.map((d) => `%${Math.round((d.dogru / d.toplam) * 100)}`).join(' → ')}`]);
+  if (guclu.length) satirlar.push(['💪', `Güçlü olduğu türler: ${guclu.map((x) => `${TURLER[x.t].ad} (%${Math.round(x.o * 100)})`).join(', ')}`]);
+  if (zorlanilan.length) satirlar.push(['🎯', `En çok zorlandığı türler: ${zorlanilan.map((x) => `${TURLER[x.t].ad} (%${Math.round(x.o * 100)})`).join(', ')}`]);
+  if (kalan > 0) satirlar.push(['⏳', `Sınava ${kalan} gün kaldı`]);
+  const metin = `🦉 Bilskoç haftalık özet — ${ad}\n` + satirlar.map(([s, m]) => `${s} ${m}`).join('\n')
+    + (oneriler.length ? '\n\nÖneriler:\n' + oneriler.map((o) => '• ' + o).join('\n') : '');
+  return { gunler, satirlar, zorlanilan, guclu, oneriler, denemeler, metin, calisilanGun, yuzde };
+}

@@ -86,8 +86,8 @@ export function gunPlani(tarih = bugunAnahtari()) {
   } else if (kalan === 0) {
     evre = 'sinav';
     baslik = 'Bugün sınav günü! 🎉';
-    g.push({ id: 'bilgi', ad: 'Sınav Günü Hazırlığı', simge: '🎒', acik: 'Son hatırlatmalar', tip: 'bilgi' });
-    not = 'Bugün çalışma yok. Güzel bir kahvaltı yap, soruları dikkatle dinle, acele etme. Sana çok güveniyorum!';
+    g.push({ id: 'sabah', ad: 'Sınav Sabahı', simge: '🌅', acik: 'Önce 5 kolay soru, sonra nefes ve hazırlık listesi', tip: 'sabah' });
+    not = 'Bugün ders çalışma yok; sadece kısa bir ısınma. Güzel bir kahvaltı yap, soruları dikkatle dinle, acele etme. Sana çok güveniyorum!';
   } else {
     evre = 'sonrasi';
     baslik = 'Bireysel değerlendirmeye hazırlık';

@@ -4,7 +4,7 @@ import { yukle, kaydet, gunKaydi, bugunAnahtari, sifirla, disaAktar, iceAktar } 
 import { TURLER, KATEGORILER } from './sorular.js';
 import * as tekrar from './tekrar.js';
 import { mesgulAyarla, ekranDenetle, hatirlatmaUygula, sureDolduMu, bugunkuKullanim, gunlukSinir } from './sure.js';
-import { gunlukRapor, raporuPaylas, ardArdaGun } from './rapor.js';
+import { gunlukRapor, raporuPaylas, ardArdaGun, haftalikOzet } from './rapor.js';
 import { resimGalerisiHTML } from './resim.js';
 import './sozlu.js';
 import './video.js';
@@ -16,6 +16,7 @@ import { maskotSVG } from './maskot.js';
 import { yzHazirMi, veliAnalizi, yzDurumunuSifirla, soruyuAnlat } from './yz.js';
 import './resim.js';
 import './etkinlik.js';
+import './sinav-sabahi.js';
 import {
   hesap, cikisYap, esitle, sonEsitleme, veliCihaziMi, cocukCihaziMi, veliYetkisiVar, yoneticiMi, veliAyarKaydet,
   uzaktanSifirla, cocugaVer, yoneticiyeDon, veliOturumunuKapat, yenilemeIste, cocuklar, seciliCocuk, cocukSec, cocukEkle, cocukSil,
@@ -79,6 +80,11 @@ ekranKaydet('ana', () => {
   if (!v.profil.kurulum) return git('kurulum');
   const plan = gunPlani();
   const g = gunKaydi();
+  // Sınav sabahı: uygulama o gün ilk açıldığında doğrudan sınav sabahı akışı gelir
+  if (plan.evre === 'sinav' && !g.gorevler.sabah && !sessionStorage.getItem('sabahAcildi')) {
+    sessionStorage.setItem('sabahAcildi', '1');
+    return git('sinavSabahi', { gorevId: 'sabah' });
+  }
   const yapilan = plan.gorevler.filter((x) => g.gorevler[x.id]).length;
   const hepsi = plan.gorevler.length;
   let mesaj = `${koc.selam(v.profil.ad)} `;
@@ -140,6 +146,7 @@ function gorevBaslat(x) {
   else if (x.tip === 'tekrar') git('oturum', { mod: 'tekrar', adet: x.ayar.adet, gorevId: x.id, baslik: x.ad });
   else if (x.tip === 'sozlu') git('sozlu', { gorevId: x.id });
   else if (x.tip === 'resimProva') git('resimProva', { gorevId: x.id });
+  else if (x.tip === 'sabah') git('sinavSabahi', { gorevId: x.id });
 }
 
 // ---------------- Sınav provası modu (tam ekran, üst çubuk gizli) ----------------
@@ -365,15 +372,19 @@ function oturumBitir() {
   const g = gunKaydi();
   if (o.gorevId) g.gorevler[o.gorevId] = true;
   v.yildiz += 2;
+  let analiz = null;
   if (o.mod === 'deneme') {
     const turlere = {};
     o.sonuclar.forEach((s) => { turlere[s.tur] = turlere[s.tur] || [0, 0]; turlere[s.tur][0]++; if (s.dogru) turlere[s.tur][1]++; });
-    v.denemeler.push({ tarih: bugunAnahtari(), toplam, dogru, bos: o.sonuclar.filter((s) => s.bos).length, turlere, saniye: Math.round((Date.now() - o.baslangic) / 1000) });
+    const onceki = v.denemeler[v.denemeler.length - 1] || null;
+    analiz = denemeAnalizi(o.sonuclar, turlere, onceki);
+    v.denemeler.push({ tarih: bugunAnahtari(), toplam, dogru, bos: o.sonuclar.filter((s) => s.bos).length, turlere, saniye: Math.round((Date.now() - o.baslangic) / 1000), oneri: analiz.oneri });
   }
   kaydet();
   const oran = toplam ? dogru / toplam : 0;
   const yildiz = oran >= 0.85 ? 3 : oran >= 0.6 ? 2 : oran > 0.2 ? 1 : 0;
-  const yorum = koc.oturumYorumu(o.sonuclar);
+  const yorum = o.donus ? (oran >= 0.6 ? 'Harika, beynin ısındı! Şimdi devam edelim.' : 'Güzel, beynin ısındı! Şimdi devam edelim.')
+    : analiz ? `${koc.oturumYorumu(o.sonuclar)} ${analiz.konusma}` : koc.oturumYorumu(o.sonuclar);
   const kat = {};
   o.sonuclar.forEach((s) => { const k = TURLER[s.tur].kategori; kat[k] = kat[k] || [0, 0]; kat[k][0]++; if (s.dogru) kat[k][1]++; });
   const yanlislar = o.sonuclar.filter((s) => !s.dogru);
@@ -384,11 +395,15 @@ function oturumBitir() {
       <div class="puan">${dogru}/${toplam}</div><div class="soluk">doğru cevap</div>
     </div>
     <div class="kart"><h3>Alanlara göre</h3><div class="cubuk-liste">${Object.entries(kat).map(([k, [n, d]]) => cubuk(KATEGORILER[k].ad, d / n, KATEGORILER[k].renk, `${d}/${n}`)).join('')}</div></div>
-    ${yanlislar.length ? `<div class="kart"><h3>Yanlışlarına birlikte bakalım</h3><button class="btn acik" id="yanlisGoster">👀 ${yanlislar.length} soruyu göster</button><div id="yanlisListe"></div></div>` : ''}
-    <div class="satir"><button class="btn sari" id="anaya">🏠 Ana sayfa</button><button class="btn acik" id="tekrar">🔁 Tekrar çalış</button></div>`;
+    ${analiz ? analiz.html : ''}
+    ${yanlislar.length && !o.donus ? `<div class="kart"><h3>Yanlışlarına birlikte bakalım</h3><button class="btn acik" id="yanlisGoster">👀 ${yanlislar.length} soruyu göster</button><div id="yanlisListe"></div></div>` : ''}
+    ${o.donus ? '<button class="btn sari tam" id="donus">➡️ Devam</button>' : '<div class="satir"><button class="btn sari" id="anaya">🏠 Ana sayfa</button><button class="btn acik" id="tekrar">🔁 Tekrar çalış</button></div>'}`;
   efekt('bitti');
   if (oran >= 0.6) konfeti();
   konus(yorum);
+  if (o.donus) { document.getElementById('donus').onclick = () => git(o.donus.ekran, o.donus.param); return; }
+  const cb = document.getElementById('calisBtn');
+  if (cb) cb.onclick = () => git('oturum', { mod: 'alistirma', adet: 10, havuz: analiz.oneri, baslik: 'Denemeden sonra' });
   document.getElementById('anaya').onclick = () => git('ana');
   document.getElementById('tekrar').onclick = () => (o.mod === 'tekrar' ? git('hataDefteri') : git('oturum', { mod: o.mod, adet: o.adet, havuz: o.havuz, baslik: o.baslik }));
   const yb = document.getElementById('yanlisGoster');
@@ -405,6 +420,35 @@ function oturumBitir() {
   };
 }
 
+// Deneme sonrası analiz: önceki denemeyle karşılaştırma, süre kullanımı ve "en çok şuna çalış"
+function denemeAnalizi(sonuclar, turlere, onceki) {
+  const toplam = sonuclar.length, dogru = sonuclar.filter((s) => s.dogru).length;
+  const yuzde = toplam ? Math.round((dogru / toplam) * 100) : 0;
+  const bos = sonuclar.filter((s) => s.bos).length;
+  const cevaplanan = sonuclar.filter((s) => !s.bos);
+  const ortSure = cevaplanan.length ? Math.round(cevaplanan.reduce((a, s) => a + s.saniye, 0) / cevaplanan.length) : 0;
+  const hizliYanlis = sonuclar.filter((s) => !s.dogru && !s.bos && s.saniye < 8).length;
+  const oncekiYuzde = onceki && onceki.toplam ? Math.round((onceki.dogru / onceki.toplam) * 100) : null;
+  const turSirasi = Object.entries(turlere).map(([t, [n, d]]) => ({ t, n, d, o: d / n })).sort((a, b) => a.o - b.o || b.n - a.n);
+  const zor = turSirasi.filter((x) => x.d < x.n).slice(0, 3);
+  const oneri = zor.map((x) => x.t);
+  const satirlar = [];
+  if (oncekiYuzde !== null) {
+    const fark = yuzde - oncekiYuzde;
+    satirlar.push(fark > 0 ? `📈 Önceki denemeye göre <b>%${fark}</b> daha iyi! (%${oncekiYuzde} → %${yuzde})`
+      : fark === 0 ? `➡️ Önceki denemeyle aynı: %${yuzde}` : `📉 Önceki deneme %${oncekiYuzde}, bu deneme %${yuzde}. Olur böyle günler; önemli olan öğrenmek.`);
+  }
+  satirlar.push(`⏱️ Soru başına ortalama <b>${ortSure} saniye</b> düşündün.${bos ? ` <b>${bos}</b> soruda süre bitti.` : ' Hiçbir soruda süre bitmedi, harika!'}`);
+  if (hizliYanlis >= 2) satirlar.push(`🐢 ${hizliYanlis} soruyu çok hızlı (8 saniyeden kısa) cevaplayıp yanlış yaptın. Sınavda acele etme; her seçeneğe bir kez bak.`);
+  else if (bos >= 3) satirlar.push('🐇 Birkaç soruda süre bitti. Takıldığın soruda en mantıklı olanı seçip geçmeyi dene.');
+  const konusma = !oneri.length ? 'Bütün türlerde çok iyiydin!'
+    : `En çok ${oneri.slice(0, 2).map((t) => TURLER[t].ad).join(' ve ')} sorularında zorlandın. Şimdi bunlara birlikte çalışalım.`;
+  const html = `<div class="kart deneme-analiz"><h3>🔎 Deneme analizi</h3><ul class="analiz-liste">${satirlar.map((x) => `<li>${x}</li>`).join('')}</ul>
+    ${oneri.length ? `<h3 style="margin-top:12px">🎯 En çok şuna çalış</h3><ol class="oneri-liste">${zor.map((x) => `<li><b>${TURLER[x.t].simge} ${kacis(TURLER[x.t].ad)}</b> <span class="soluk">(${x.d}/${x.n})</span><br><span class="kucuk">💡 ${kacis(TURLER[x.t].ipucu)}</span></li>`).join('')}</ol>
+      <button class="btn sari tam" id="calisBtn">💪 Şimdi bunlara 10 soru çalış</button>` : '<p>🏆 Yanlış yaptığın tür yok. Muhteşem!</p>'}</div>`;
+  return { oneri, html, konusma, yuzde };
+}
+
 function cubuk(ad, oran, renk, sag) {
   return `<div class="cubuk"><span>${kacis(ad)}</span><div class="bar"><div style="width:${Math.round(oran * 100)}%;background:${renk}"></div></div><span>${sag}</span></div>`;
 }
@@ -414,14 +458,19 @@ ekranKaydet('denemeSec', () => {
   const v = yukle();
   const son = v.denemeler.slice(-5).reverse();
   $ekran.innerHTML = `
-    ${kocBalonu('Deneme sınavı, gerçek sınavın provasıdır. Süreli sorular gelir ve cevaplarını sınav bitince görürsün.')}
+    ${kocBalonu('Deneme sınavı, gerçek sınavın provasıdır. Süreli sorular gelir ve cevaplarını sınav bitince görürsün. Sonunda en çok neye çalışman gerektiğini birlikte bulacağız.')}
     <div class="menu">
       <button data-adet="15"><span>⏱️</span>Kısa deneme<br><small>15 soru</small></button>
       <button data-adet="30"><span>📝</span>Deneme<br><small>30 soru</small></button>
       <button data-adet="50"><span>🏁</span>Uzun deneme<br><small>50 soru</small></button>
     </div>
-    ${son.length ? `<div class="kart" style="margin-top:14px"><h3>Önceki denemelerin</h3><table class="tablo"><tr><th>Tarih</th><th>Doğru</th><th>Süre</th></tr>
-      ${son.map((d) => `<tr><td>${d.tarih}</td><td>${d.dogru}/${d.toplam}</td><td>${Math.round(d.saniye / 60)} dk</td></tr>`).join('')}</table></div>` : ''}`;
+    ${son.length ? `<div class="kart" style="margin-top:14px"><h3>Önceki denemelerin</h3>
+      <div class="cubuk-liste">${son.slice().reverse().map((d) => cubuk(guzelTarih(d.tarih).split(' ').slice(0, 2).join(' '), d.dogru / d.toplam, '#43a047', `%${Math.round((d.dogru / d.toplam) * 100)}`)).join('')}</div>
+      <table class="tablo" style="margin-top:8px"><tr><th>Tarih</th><th>Doğru</th><th>Boş</th><th>Süre</th></tr>
+      ${son.map((d) => `<tr><td>${d.tarih}</td><td>${d.dogru}/${d.toplam}</td><td>${d.bos || 0}</td><td>${Math.round(d.saniye / 60)} dk</td></tr>`).join('')}</table>
+      ${son[0].oneri && son[0].oneri.length ? `<p class="kucuk">🎯 Son denemeden sonra çalışılacaklar: <b>${son[0].oneri.map((t) => kacis(TURLER[t].ad)).join(', ')}</b></p><button class="btn acik tam" id="oneriCalis">💪 Bunlara 10 soru çalış</button>` : ''}</div>` : ''}`;
+  const oc = document.getElementById('oneriCalis');
+  if (oc) oc.onclick = () => git('oturum', { mod: 'alistirma', adet: 10, havuz: son[0].oneri, baslik: 'Denemeden sonra' });
   $ekran.querySelectorAll('[data-adet]').forEach((b) => b.onclick = () => git('oturum', { mod: 'deneme', adet: Number(b.dataset.adet), baslik: 'Deneme Sınavı', gorevId: gunPlani().gorevler.some((g) => g.id === 'deneme') ? 'deneme' : null }));
 });
 
@@ -543,6 +592,8 @@ ekranKaydet('veli', async (p = {}) => {
   const surum = (android() && android().surum && android().surum()) || window.BILSKOC_SURUM;
   const liste = veliCihazi ? cocuklar() : [];
   const rapor = gunlukRapor();
+  const hafta = haftalikOzet();
+  const GUN_KISA = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
   const kullanim = Math.round(bugunkuKullanim() / 60);
   $ekran.innerHTML = `
     ${veliCihazi || veliYetkisiVar() ? `<div class="cocuk-secici">${liste.length > 1 ? liste.map((c, i) => `<button class="${c.kimlik === seciliCocuk() ? 'secili' : ''}" data-cocuk="${kacis(c.kimlik)}">${['🦊', '🐼', '🦁', '🐸', '🐵', '🐧'][i % 6]} ${kacis(c.ad || 'Çocuk ' + (i + 1))}</button>`).join('') : ''}
@@ -550,6 +601,13 @@ ekranKaydet('veli', async (p = {}) => {
     <div class="kart rapor-kart"><div class="satir" style="justify-content:space-between"><h2 style="margin:0">📋 Bugünün raporu</h2><button class="btn kucuk-btn" id="raporPaylas">📤 Paylaş</button></div>
       <ul class="rapor">${rapor.satirlar.map(([sm, m]) => `<li><span>${sm}</span>${kacis(m)}</li>`).join('')}</ul>
       <details><summary class="kucuk">Önceki günlerin raporu</summary><div class="satir" style="margin-top:6px">${[1, 2, 3, 4, 5, 6].map((n) => { const t = tarihEkle(bugunAnahtari(), -n); return `<button class="btn acik kucuk-btn" data-rapor="${t}">${guzelTarih(t).split(' ').slice(0, 2).join(' ')}</button>`; }).join('')}</div><div id="eskiRapor"></div></details></div>
+    <div class="kart hafta-kart"><div class="satir" style="justify-content:space-between"><h2 style="margin:0">📊 Son 7 günün özeti</h2><button class="btn kucuk-btn" id="haftaPaylas">📤 Paylaş</button></div>
+      <table class="tablo hafta-tablo"><tr><th>Gün</th><th>dk</th><th>Soru</th><th>Doğru</th><th>Görev</th></tr>
+        ${hafta.gunler.map((g) => `<tr class="${g.calisti ? '' : 'bos-gun'}"><td>${GUN_KISA[new Date(g.t + 'T12:00:00').getDay()]} ${Number(g.t.slice(8))}</td><td>${g.dakika || '–'}</td><td>${g.soru || '–'}</td><td>${g.soru ? '%' + Math.round((g.dogru / g.soru) * 100) : '–'}</td><td>${g.gorev ? `${g.biten}/${g.gorev}` : '–'}</td></tr>`).join('')}</table>
+      <ul class="rapor">${hafta.satirlar.slice(1).map(([sm, m]) => `<li><span>${sm}</span>${kacis(m)}</li>`).join('')}</ul>
+      ${hafta.oneriler.length ? `<h3>Ne yapmalı?</h3><ul class="ipucu-liste kucuk">${hafta.oneriler.map((o) => `<li>${kacis(o)}</li>`).join('')}</ul>` : ''}
+      ${hafta.zorlanilan.length && !veliCihazi ? `<button class="btn acik tam" id="zorCalis" style="margin-top:8px">💪 Zorlandığı türlerden 10 soru başlat</button>` : ''}
+      <button class="btn acik tam" id="sabahOnizle" style="margin-top:8px">🌅 Sınav sabahı ekranını önizle</button></div>
     <div class="kart"><h2>👪 Veli paneli${v.profil.ad ? ` · ${kacis(v.profil.ad)}` : ''}</h2>
       <p class="soluk kucuk">Bilskoç ${kacis(surum)} · ${hesap() ? (veliCihazi ? 'Çocuğun ilerlemesi sunucudan gösteriliyor.' : 'İlerleme hesaba kaydediliyor.') : 'Veriler yalnızca bu cihazda tutulur.'} · ⭐ ${v.yildiz || 0}</p>
       <h3>Son 14 gün (dakika)</h3>
@@ -676,6 +734,9 @@ ekranKaydet('veli', async (p = {}) => {
   });
   bagla('guncelle', () => android().guncellemeDenetle());
   bagla('raporPaylas', () => raporuPaylas(rapor.metin));
+  bagla('haftaPaylas', () => raporuPaylas(hafta.metin));
+  bagla('zorCalis', () => git('oturum', { mod: 'alistirma', adet: 10, havuz: hafta.zorlanilan.map((x) => x.t), baslik: 'Zorlandığı türler' }));
+  bagla('sabahOnizle', () => git('sinavSabahi', { onizleme: true }));
   $ekran.querySelectorAll('[data-rapor]').forEach((b) => b.onclick = () => {
     const r = gunlukRapor(b.dataset.rapor);
     document.getElementById('eskiRapor').innerHTML = `<ul class="rapor">${r.satirlar.map(([sm, m]) => `<li><span>${sm}</span>${kacis(m)}</li>`).join('')}</ul><button class="btn acik kucuk-btn" id="eskiPaylas">📤 Paylaş</button>`;
