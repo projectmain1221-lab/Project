@@ -354,3 +354,37 @@ input[type="range"] { width: 100%; accent-color: var(--gol); }
   .kesit { min-width: 620px; }
   .kis-dugme { position: sticky; left: 12px; top: auto; margin-top: 8px; }
 }
+
+/* ---------- Ne yapılabilir? */
+.cozum-liste { display: grid; gap: 10px; margin-top: 24px; }
+.cozum { background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; }
+.cozum[open] { border-color: var(--gol); }
+.cozum summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 96px 1fr auto 24px; gap: 14px; align-items: center; padding: 16px 18px; }
+.cozum summary::-webkit-details-marker { display: none; }
+.cozum summary::after { content: ""; width: 10px; height: 10px; border-right: 2.5px solid var(--gol); border-bottom: 2.5px solid var(--gol); transform: rotate(45deg); justify-self: center; transition: transform .2s; }
+.cozum[open] summary::after { transform: rotate(-135deg); }
+.cozum summary:focus-visible { outline: 3px solid var(--kiyi); outline-offset: -3px; border-radius: 8px; }
+.cozum-tur { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 3px; justify-self: start; }
+.tur-yapi { background: #0e3a5b; color: #fff; }
+.tur-doga { background: #d8e7cf; color: #2f4a1f; }
+.tur-yonetim { background: #cfe0ec; color: #0e3a5b; }
+.tur-izleme { background: #f4d3df; color: #7a1d43; }
+.cozum-baslik { font: italic 500 22px/1.2 var(--serif); color: var(--gol); }
+.cozum-sayi { font-size: 15px; color: var(--kiyi); font-weight: 700; white-space: nowrap; }
+.cozum-ic { padding: 0 22px 14px 128px; max-width: 900px; }
+.kapasite { display: grid; gap: 8px; margin: 2px 0 16px; max-width: 560px; }
+.kap-satir { display: grid; grid-template-columns: 80px 1fr; gap: 4px 12px; align-items: center; font-size: 15px; }
+.kap-satir b { grid-column: 2; font-weight: 600; color: var(--soluk); font-size: 14px; }
+.kap-cubuk { display: block; height: 18px; border-radius: 3px; }
+.kap-bugun { width: 20%; background: #9fb0b8; }
+.kap-hedef { width: 100%; background: linear-gradient(90deg, #9fb0b8 0 20%, #2f6f9a 20%); }
+.adim-liste { margin: 0 0 8px; padding-left: 1.2em; }
+.adim-liste li { margin-bottom: 6px; }
+@media (max-width: 720px) {
+  .cozum summary { grid-template-columns: 1fr 24px; gap: 6px 10px; }
+  .cozum-tur { grid-column: 1; }
+  .cozum-baslik { grid-column: 1; }
+  .cozum-sayi { grid-column: 1; white-space: normal; }
+  .cozum summary::after { grid-column: 2; grid-row: 1 / 4; }
+  .cozum-ic { padding: 0 18px 12px; }
+}
