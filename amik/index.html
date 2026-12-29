@@ -134,6 +134,7 @@
       <span class="sinif"><i class="s5"></i>%30 ve üstü</span>
       <span class="sinif"><i class="sb"></i>Baraj gölü</span>
       <span class="sinif"><i class="c81"></i>Eski göl kıyısı (81 m)</span>
+      <span class="sinif"><i class="ck"></i>Kanallar (katman menüsünden açılır)</span>
     </div>
   </div>
 </section>
@@ -273,6 +274,14 @@
   <div class="kap">
     <h2>Taşkınlar nasıl azaltılabilir?</h2>
     <p class="giris-metni">Sorun yağışın kendisinden çok, suyun eski göl çanağında toplanıp yeterince hızlı boşaltılamaması. Literatürdeki öneriler ve bizim haritamız birlikte şu önlemleri işaret ediyor. Bir öneriye dokun, ayrıntısı açılsın.</p>
+    <figure class="kanal-sekil">
+      <img src="veri/kanallar_harita.jpg" alt="Amik Ovası taşkın sıklığı haritası üzerinde ana kanallar. En koyu mavi alanlar Karasu Çayı ile Afrin Çayı'nın birleştiği noktanın kuzeyinde, iki kanal ile havalimanı arasında." loading="lazy" width="1400" height="1112">
+      <figcaption>
+        <p><strong>Su, kanalların ovadan çıktığı noktanın hemen önünde birikiyor.</strong> En sık su basan kesim, Karasu Çayı ile Afrin Çayı'nın birleştiği noktanın kuzeyinde, iki kanal ile havalimanı arasında. Sık taşkın alanının %24'ü bu iki kanala 500 m uzaklık içinde; oysa bu kuşak ovanın yalnızca %9'u.</p>
+        <p class="kucuk">Kanal hatları © OpenStreetMap katkıcıları (ODbL). Veritabanında yalnızca Asi, Karasu ve Afrin adlı; Küçük Asi, Muratpaşa ve Comba kanallarının adı kayıtlı olmadığından diğer hatlar adsız gösterildi.</p>
+        <button type="button" class="kanal-dugme" id="kanal-goster" hidden>Kanalları etkileşimli haritada aç</button>
+      </figcaption>
+    </figure>
     <div class="cozum-liste">
       <details class="cozum" open>
         <summary><span class="cozum-tur tur-yapi">Kanal</span><span class="cozum-baslik">Küçük Asi kanalını genişletmek</span><span class="cozum-sayi">20 → 100 yıllık taşkın</span></summary>
@@ -395,6 +404,7 @@
       <li><span class="veri-simge vs-dem" aria-hidden="true"></span><div><h4>Copernicus DEM GLO-30</h4><p>Eski göl sınırı ve ova tabanı, 30 m.</p><p class="lisans">© DLR e.V.; Copernicus programı bu verinin kullanımından sorumlu değildir.</p></div></li>
       <li><span class="veri-simge vs-jrc" aria-hidden="true"></span><div><h4>JRC Global Surface Water</h4><p>Kalıcı su yüzeylerinin ayrılması.</p><p class="lisans">Pekel vd., 2016, <i>Nature, 540</i>, 418–422</p></div></li>
       <li><span class="veri-simge vs-yagis" aria-hidden="true"></span><div><h4>CHIRPS ve ERA5-Land</h4><p>Her görüntüden önceki 30 günlük yağış.</p><p class="lisans">Funk vd., 2015; Muñoz-Sabater vd., 2021</p></div></li>
+      <li><span class="veri-simge vs-kanal" aria-hidden="true"></span><div><h4>OpenStreetMap su yolları</h4><p>Kanal ve akarsu hatları.</p><p class="lisans">© OpenStreetMap katkıcıları, ODbL</p></div></li>
       <li><span class="veri-simge vs-harita" aria-hidden="true"></span><div><h4>Altlık haritalar</h4><p>Keşif haritasındaki sokak ve uydu katmanları.</p><p class="lisans">© OpenStreetMap katkıcıları; Sentinel-2 cloudless 2020, EOX IT Services GmbH</p></div></li>
     </ul>
     <div class="indir">
@@ -402,6 +412,7 @@
       <ul>
         <li><a href="veri/amik_betik_v4.js" download>Earth Engine analiz betiği</a> <span>(JavaScript)</span></li>
         <li><a href="veri/eski_gol.geojson" download>Eski göl sınırları</a> <span>(GeoJSON)</span></li>
+        <li><a href="veri/kanallar.geojson" download>Kanal ve akarsu hatları</a> <span>(GeoJSON, © OpenStreetMap katkıcıları, ODbL)</span></li>
         <li><a href="veri/sonuclar.json" download>Özet sonuçlar ve kış kış su alanları</a> <span>(JSON)</span></li>
       </ul>
       <p class="kucuk">Yazı tipleri: Alegreya ve Alegreya Sans, SIL Open Font License.</p>

@@ -228,6 +228,32 @@
     kontrol.addOverlay(kGol834, 'En yüksek göl seviyesi (83,4 m)');
   });
 
+  // OpenStreetMap kanal ve akarsu hatları
+  var kKanal = null;
+  json('kanallar.geojson').then(function (gj) {
+    kKanal = L.geoJSON(gj, {
+      style: function (f) {
+        return f.properties.tur === 'ana'
+          ? { color: '#00796b', weight: 3.5, opacity: 0.95 }
+          : { color: '#2b2b2b', weight: 1.5, opacity: 0.85, dashArray: '5 4' };
+      },
+      onEachFeature: function (f, k) {
+        k.bindTooltip(f.properties.tur === 'ana' ? f.properties.ad + ' (ana kanal / akarsu)' : 'Kanal veya drenaj hattı (OSM\'de adı yok)', { sticky: true });
+      },
+      attribution: '&copy; OpenStreetMap katkıcıları (ODbL)'
+    });
+    kontrol.addOverlay(kKanal, 'Kanallar ve akarsular');
+    var dugme = document.getElementById('kanal-goster');
+    if (dugme) {
+      dugme.hidden = false;
+      dugme.addEventListener('click', function () {
+        if (!kh.hasLayer(kKanal)) { kKanal.addTo(kh); }
+        document.getElementById('kesfet').scrollIntoView({ behavior: azHareket ? 'auto' : 'smooth' });
+        setTimeout(function () { kh.invalidateSize(); git(kh, [[36.28, 36.20], [36.45, 36.52]], azHareket ? 0 : 0.8); }, 600);
+      });
+    }
+  }).catch(function () {});
+
   // kış görüntülerini önceden yükle (kaydırırken titremesin)
   KISLAR.forEach(function (k) { var i = new Image(); i.src = VERI + 'kis_' + k + '.png'; });
 
