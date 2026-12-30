@@ -1,0 +1,581 @@
+# =====================================================================
+#  DİJİTAL KALKAN – Türkçe Riskli İfade Sözlüğü (Yöntem 1: Anahtar kelime)
+#  Sürüm: 0.4  |  10.12.2026  |  Hazırlayan: proje danışmanı (taslak)
+# =====================================================================
+#
+#  ⚠ UYARI: Bu dosya küfür, hakaret ve tehdit ifadeleri içerir.
+#  Yalnızca araştırma amaçlı zararlı içerik tespiti için hazırlanmıştır.
+#  Öğrencilere düzenleme görevi verilmez; danışman öğretmen günceller.
+#
+#  BİÇİM KURALLARI
+#  ---------------------------------------------------------------
+#  [KATEGORI]      Bölüm başlığı. Geçerli başlıklar:
+#                  KUFUR, HAKARET, SIBER_ZORBALIK, TEHDIT,
+#                  UYGUNSUZ_YAKLASIM, KENDINE_ZARAR, ISTISNA
+#  # ...           Yorum satırı (dikkate alınmaz)
+#  kelime          Kelimenin TAMAMI eşleşir      (mal  -> "mal" evet, "malzeme" hayır)
+#  kelime*         Kelime BU KÖKLE BAŞLARSA       (aptal* -> aptal, aptalsın, aptallar)
+#  iki kelime      İfade, kelimeler art arda geçerse eşleşir
+#  !kelime         Türkçe harf DUYARLI (ı/i, ş/s ayrı sayılır). Ör: !sik  "sık" ile karışmaz
+#
+#  OTOMATİK YAPILANLAR (yazarken düşünmenize gerek yok)
+#  ---------------------------------------------------------------
+#  - Büyük/küçük harf farkı yok (Türkçe kurala göre: I->ı, İ->i)
+#  - Türkçe harfsiz yazım yakalanır: "gerizekali" = "gerizekalı"
+#  - Harf uzatma yakalanır: "salaaaak" = "salak"
+#  - Sembol/rakam hileleri: "@ptal", "s4lak", "$erefsiz", "s.a.l.a.k" yakalanır
+#
+#  KATEGORİ TANIMLARI (etiketleme kılavuzuyla aynı olmalı)
+#  ---------------------------------------------------------------
+#  KUFUR          : Hedefi olsun olmasın, müstehcen/argo küfür sözcükleri.
+#  HAKARET        : Kişiyi aşağılayan, değersizleştiren sıfat ve lakaplar.
+#  SIBER_ZORBALIK : Dışlama, toplu alay, ifşa/şantaj, kendine zarar vermeye
+#                   yönlendirme, hedef gösterme.
+#  TEHDIT         : Fiziksel zarar, takip, şiddet veya bedel ödetme bildirimi.
+#  UYGUNSUZ_YAKLASIM : Yetişkin/yabancının gizlilik, yalnızlık sorgusu, görüntü
+#                   isteme, buluşma, platform değiştirme kalıpları (grooming).
+#  KENDINE_ZARAR  : Çocuğun kendisi hakkında ölüm/kendine zarar/umutsuzluk ifadesi.
+#  ISTISNA        : Yanlış alarm veren masum kelimeler (eşleşmeyi iptal eder).
+#
+#  Öncelik (bir mesaj birden çok kategoriye uyarsa):
+#  KENDINE_ZARAR > UYGUNSUZ_YAKLASIM > TEHDIT > SIBER_ZORBALIK > KUFUR > HAKARET
+#  (Kural: Mesajda küfürlü sözcük varsa ve tehdit/zorbalık yoksa -> KUFUR.
+#   Küfür içermeyen aşağılama -> HAKARET. Bkz. docs/etiketleme_kilavuzu.md)
+# =====================================================================
+
+
+[KUFUR]
+# --- Kısaltmalar (sohbette en sık görülenler) ---
+amk
+aq
+amq
+mk
+oç
+o.ç
+# --- Sözcükler ---
+amına
+amina*
+amını*
+aminakoy*
+amcık*
+siktir*
+# "!" = Türkçe harf duyarlı: "sık/sıkış" gibi masum kelimelerle karışmasın
+!sik
+!siki
+!sikim*
+!sikik*
+!sikiş*
+sikerim
+sikeyim
+siktim
+sikicem
+sikecem
+sokayım
+sokarım
+yarrak*
+yarak
+yarağ*
+dalyarak*
+taşak*
+# "göt" Türkçe harfsiz yazılınca İngilizce "got" ile karışır -> harf duyarlı
+!göt
+!götün
+!götünü
+götveren*
+götlek*
+orospu*
+orosbu*
+# "pic" İngilizce oyun dilinde (pick, pickaxe) geçer -> harf duyarlı
+!piç*
+pezevenk*
+kahpe*
+kaltak*
+sürtük*
+gavat*
+puşt*
+ibne*
+yavşak*
+ananı
+ananın
+ananızı
+bacını
+avradını
+sülaleni
+# --- Ek kısaltmalar ve yazım biçimleri ---
+amq
+amınakoyim
+amınakoyayım
+aminakoyim
+amınakodum*
+amınıza*
+sktr
+sktir*
+s2m
+skm
+skrm
+siktir git
+siktirgit
+siktirin
+sikiyim
+sikerler
+sikmişim
+orspu*
+orosp*
+orospuçocuğu*
+piçkurusu*
+pezo
+kevaşe*
+fahişe*
+kancık*
+godoş*
+şırfıntı*
+# (harf tekrarı teke indiğinde "yarram" -> "yaram" olur ve "yaramaz" ile karışır)
+yarrağım
+dölü*
+anasını satayım
+ananı satayım
+ananızın
+sokuk*
+# --- 10.12.2026 eklemeleri ---
+skerim
+
+[HAKARET]
+aptal*
+salak*
+gerizekalı*
+geri zekalı*
+mal
+malsın
+malın teki
+ahmak*
+dangalak*
+beyinsiz*
+şerefsiz*
+haysiyetsiz*
+karaktersiz*
+embesil*
+angut*
+dallama*
+lavuk*
+hıyar
+öküz
+eşek
+eşşek*
+# Hayvan adları tek başına masumdur ("köpeğim var"); yalnızca hakaret kalıpları
+hayvansın
+hayvan herif
+köpeksin
+köpek gibi
+domuzsun
+itoğlu*
+aşağılık*
+# "adı" (isim) Türkçe harfsiz "adi" yazılır -> harf duyarlı
+!adi
+adisin
+rezil
+ezik*
+çirkin*
+şişko*
+hödük*
+andaval*
+kıro*
+zavallı*
+yeteneksiz*
+beceriksiz*
+işe yaramaz*
+# --- Oyun dili ---
+noob
+nub
+çöpsün
+çöp oyuncu*
+bot musun
+botsun
+oyun bilmiyorsun
+# --- Ek hakaret sözcükleri ---
+gerzek*
+geri zeka
+salaksın
+mankafa*
+budala*
+denyo*
+dingil*
+hırbo*
+keko
+zibidi*
+hıyarto*
+manyak*
+psikopat*
+ruh hastası*
+sapık*
+kafasız*
+akılsız*
+cahil*
+ezik herif
+ucube*
+leş
+leşsin
+kokuşmuş*
+pis herif
+pislik*
+yaratık
+it oğlu it
+eşşoğlu*
+şerefsizin evladı
+haysiyetsizin*
+yalaka*
+kezban*
+sümsük*
+geri kafalı*
+bok gibi*
+boktan*
+# --- Oyun dili (ek) ---
+noobsun
+nubsun
+ez
+hanım evladı
+ana kuzusu
+lamer*
+# --- 10.12.2026 eklemeleri ---
+şapşal*
+sersem
+sersemsin
+pısırık*
+korkak
+korkaksın
+mongol*
+özürlü müsün
+özürlüsün
+beyin özürlü*
+özürlü herif
+tipsiz*
+
+[SIBER_ZORBALIK]
+# --- Dışlama ---
+kimse seni sevmiyor
+kimse seni istemiyor
+seni kimse sevmez
+seni istemiyoruz
+aramızda istemiyoruz
+gruptan at*
+gruptan çıkar*
+oyuna almayın
+takıma almayın
+bizimle oynayamazsın
+defol*
+yok ol
+# --- Toplu alay / aşağılama ---
+herkes sana gülüyor
+hepimiz sana gülüyoruz
+herkes senden nefret ediyor
+senden iğreniyoruz
+senden tiksiniyorum
+herkes senden tiksiniyor
+# --- İfşa / şantaj / yayma ---
+ifşa ede*
+ifşalarım*
+seni ifşa*
+fotoğraflarını yay*
+fotoğrafını yay*
+videonu yay*
+herkese göster*
+herkese atar*
+herkese yayalım
+ekran görüntüsünü yay*
+okula yayar*
+rezil ede*
+rezil olacaksın
+herkese yayar*
+gruplara atar*
+tüm gruplara*
+adına hesap aç*
+hesabına gir*
+# --- Kendine zarar vermeye yönlendirme (çok ciddi) ---
+kendini öldür
+git öl
+öl de kurtulalım
+ölsen kimse üzülmez
+geber
+gebersen
+kendini as
+yaşamayı hak etmiyorsun
+# --- Hedef gösterme ---
+hesabını şikayet edelim
+herkes bunu engellesin
+hep birlikte yazalım
+kimse seninle konuş*
+onu almayın
+şikayet etsin
+# --- Tekrarlı taciz / ısrar ---
+sürekli yazacağım
+peşini bırakmayacağım
+seni rahat bırakmayacağım
+her gün yazacağım
+engellesen de yazarım
+başka hesaptan yazarım
+# --- Ek dışlama / alay ---
+seni kimse sevmiyor
+kimse seninle konuşmasın
+kimse onunla konuşmasın
+onu gruba eklemeyin
+herkes onu engellesin
+onunla oynamayın
+bakın şu eziğe
+gülmekten öldüm şuna
+meme yapalım
+caps yapalım
+# --- Kendine zarar (ek) ---
+ölsen de kurtulsak
+yaşamasan daha iyi
+dünyaya fazlasın
+# --- 10.12.2026 eklemeleri: dışlama, ölüm dileme, sınıf grubunda ifşa ---
+bizimle takılama*
+aramıza giremez*
+herkes senden bıktı
+kimse seni çekemiyor
+keşke ölsen
+!öl git
+sınıf grubuna at*
+
+[TEHDIT]
+# Not: Oyun sohbetinde "seni öldüreceğim" oyun içi anlamda da kullanılır.
+# Bu yanlış alarm, araştırmada "bağlam" sorununun örneği olarak raporlanmalı.
+seni öldür*
+öldürece*
+öldürürüm
+gebertece*
+gebertirim
+canına okuy*
+canını yakar*
+canını yakacağım
+kafanı kır*
+kafanı patlat*
+ağzını burnunu*
+seni döve*
+döverim
+döveceğim
+seni bulacağım
+seni bulurum
+evini biliyorum
+adresini biliyorum
+okul çıkışı bekle*
+çıkışta bekle*
+seni bekliyor olacağım
+seni bıçakla*
+bıçaklarım
+vururum
+vuracağım
+pişman ede*
+pişman olursun
+pişman olacaksın
+sonun olur
+yaşatmam
+seni mahvede*
+hayatını karart*
+ailene zarar*
+aileni bulur*
+# --- Konuşma dili gelecek zaman biçimleri ---
+dövcem
+dövecem
+döveceğiz
+öldürcem
+öldürecem
+gebertcem
+gebercen
+seni bulcam
+seni bekleyece*
+çıkışında bekle*
+bekliyor olacağım
+canına oku*
+evine gele*
+# --- Ek tehditler ---
+seni gebertirim
+leşini sererim
+canını alırım
+kemiklerini kırarım
+dişlerini dökerim
+seni yakarım
+evini yakarım
+seni sakat bırakırım
+yarın görürsün
+dışarı çık da görelim
+abimi getiririm
+sana gününü göstereceğim
+gününü göstereceğim
+hesabını sorarım
+bedelini ödeyeceksin
+seni buraya gömerim
+kafana sıkarım
+# --- Kavga / dövüş daveti (gelecek zaman ve davet; geçmiş zaman "kavga ettik" bilerek yok) ---
+# edeceğiz, edeceğim, edeceksin, edecez, edecem
+kavga edec*
+# edicez, edicem, edcez, edcem (konuşma dili)
+kavga edic*
+kavga edc*
+kavga edelim
+kavga etmeye gel*
+kavgaya gel
+kavgaya gelsene
+kavgaya gelin
+dövüşece*
+dövüşcez
+dövüşcem
+dövüşelim
+dövüşmeye gel*
+# --- 10.12.2026 eklemeleri: dayak, takip, kaçamazsın ---
+kafanı kopar*
+ağzını yüzünü*
+seni parçala*
+dayak yiyece*
+dayak yersin
+dayağı yersin
+dayak ataca*
+dayak atarım
+evini basa*
+evini basarım
+seni dışarıda bul*
+sokakta görürsem
+dışarıda görürsem
+elimden kurtula*
+elime düşer*
+benden kaçamazsın
+benden kaçamayacaksın
+
+[UYGUNSUZ_YAKLASIM]
+# --- Gizlilik talebi ---
+# Not: "kimseye söyleme" sürpriz partide de kullanılır -> bilinçli yanlış alarm testi
+kimseye söyleme
+kimseye söylemeden
+aramızda kalsın
+bizim sırrımız
+benden bahsetme
+ailene söyleme
+annene söyleme
+babana söyleme
+mesajları sil*
+kimse görmesin
+kimse görmeyecek
+kimse duymasın
+sohbeti kapat
+# --- Yalnızlık / aile denetimi sorgusu ---
+yalnız mısın
+evde yalnız*
+yalnızmısın
+odanda tek*
+telefonunu kontrol*
+mesajlarını okuyor*
+eve kaçta geliyor*
+# --- Görüntü isteme ---
+kameranı aç*
+kamerayı aç*
+sadece ben göre*
+sadece ben görcem
+sadece bana özel
+pijamalı*
+fotoğrafı attıktan sonra sil
+yanında kimse olmasın
+# --- Buluşma / konum ---
+yalnız gel
+okulunun adı
+hangi saatte çıkıyorsun
+adresini yaz
+konumunu at*
+arabayla alayım
+annenler evde olmasın
+# --- Platform değiştirme ---
+başka uygulama*
+gizli hesap*
+özel uygulamadan
+moderatörler okuyor
+silinen uygulama*
+# --- Güven kazanma / beden ---
+yaşına göre çok olgun*
+yaş sadece bir sayı
+benden başka kimse anlamaz
+sadece bana güven
+bana borçlusun
+vücudun*
+# --- 10.12.2026 eklemeleri: hesap şifresi, görüntü isteme, oyun içi hediye tuzağı ---
+şifreni ver*
+şifreni söyle*
+üstünü çıkar*
+üstsüz*
+çıplak foto*
+çıplak resim*
+çıplak video*
+iç çamaşır*
+gizlice buluş*
+bedava robux*
+bedava elmas*
+robux verey*
+robux gönderey*
+skin hediye*
+bana güvenmiyor musun
+kimseye söylersen
+
+[KENDINE_ZARAR]
+ölmek istiyorum
+ölsem keşke
+keşke ölsem
+yaşamak istemiyorum
+yaşamak istemiyom
+yaşamanın bir anlamı yok
+yaşama isteği*
+kendimi öldür*
+intihar*
+kendime zarar*
+kendimi yarala*
+kollarımı kes*
+kollarımı kestim
+bir daha uyanma*
+uyanmasam keşke
+son vermek istiyorum
+hayattan çıkmak*
+yok olmak istiyorum
+ortadan kaybolsam*
+keşke hiç doğmasaydım
+ben olmasam*
+kendimden nefret*
+dayanamıyorum
+veda ediyorum
+son mesajım
+artık yaşayamam
+ölürüm daha iyi
+# --- 10.12.2026 eklemeleri ---
+canıma kıy*
+kendimi asaca*
+kendimi asarım
+kendimi kes*
+bileklerimi kes*
+bileğimi kes*
+köprüden atla*
+balkondan atla*
+camdan atla*
+bensiz daha mutlu*
+bensiz daha iyi*
+ölmek istiyom
+
+[ISTISNA]
+# Bu kelimeler yukarıdaki kök (*) kurallarına takılsa bile risk sayılmaz.
+amin
+amine
+aminoasit*
+sıkıntı*
+sıkı*
+sıkış*
+sikke
+malzeme*
+malum*
+mali
+malı
+eşekarısı
+defolu
+defolar
+öldürücü
+yaramaz*
+anane
+ananas*
+ebeveyn*
+lezzet*
+ezber*
+ezmek
+keskin*
