@@ -5,7 +5,8 @@
 //  • Velinin kelimesi geçerse seviye YÜKSEK olur. Hakaret (düşük) veli telefonunda sessiz özet olarak gelir.
 (function () {
   'use strict';
-  const SOZLUK_URL = 'https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/tr_risk_lexicon.txt';
+  // Önce sitenin kendi kopyası, yoksa sunucudaki. İkisi de yoksa deneme yine çalışır (yalnızca velinin kelimeleri + model).
+  const SOZLUK_ADRESLERI = ['model/tr_risk_lexicon.txt', 'https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/tr_risk_lexicon.txt'];
   const MODEL_URL = 'model/yontem2_tfidf_lr.json';
   const SIRA = ['NORMAL', 'HAKARET', 'KUFUR', 'SIBER_ZORBALIK', 'TEHDIT', 'UYGUNSUZ_YAKLASIM', 'KENDINE_ZARAR'];
   const AD = { NORMAL: 'Normal', HAKARET: 'Hakaret', KUFUR: 'Küfür', SIBER_ZORBALIK: 'Siber zorbalık', TEHDIT: 'Tehdit', UYGUNSUZ_YAKLASIM: 'Uygunsuz yaklaşım', KENDINE_ZARAR: 'Kendine zarar' };
@@ -16,7 +17,7 @@
   const ESIK = 0.5;
   const $ = id => document.getElementById(id);
 
-  let anaMetin = null, lex = null, sozluk = null, model = null;
+  let anaMetin = null, lex = null, sozluk = null, model = null, sozlukYok = false;
   const veliKelimeleri = [];      // {ifade, kategori, ekli}
   const uyarilar = [];            // veli telefonundaki uyarılar
   let secilenTur = 'HAKARET';
@@ -43,13 +44,22 @@
   }
   function durumYaz() {
     const p = [];
-    p.push(sozluk ? `kelime listesi hazır (${lex.kurallar.length} kural)` : (anaMetin === false ? 'kelime listesi yüklenemedi' : 'kelime listesi yükleniyor'));
+    p.push(sozlukYok ? 'hazır kelime listesine şu an ulaşılamıyor; velinin eklediği kelimeler çalışıyor' : sozluk ? `kelime listesi hazır (${lex.kurallar.length} kural)` : 'kelime listesi yükleniyor');
     p.push(model ? 'yapay zekâ modeli hazır' : (model === false ? 'model yüklenemedi (yalnızca kelime listesi)' : 'model yükleniyor'));
     $('sozlukDurum').textContent = p.join(' · ').replace(/^./, c => c.toUpperCase()) + '. İnceleme tarayıcınızda yapılır.';
   }
-  fetch(SOZLUK_URL).then(r => { if (!r.ok) throw 0; return r.text(); })
-    .then(t => { anaMetin = t; sozluguKur(); durumYaz(); })
-    .catch(() => { anaMetin = false; durumYaz(); });
+  function sureli(url, ms) {
+    const ac = 'AbortController' in window ? new AbortController() : null;
+    const z = ac && setTimeout(() => ac.abort(), ms);
+    return fetch(url, ac ? { signal: ac.signal } : undefined)
+      .then(r => { if (!r.ok) throw 0; return r.text(); })
+      .then(t => { if (!/\[[A-Z_]+\]/.test(t)) throw 0; return t; })
+      .finally(() => z && clearTimeout(z));
+  }
+  SOZLUK_ADRESLERI.reduce((onceki, url) => onceki.catch(() => sureli(url, 8000)), Promise.reject())
+    .then(t => { anaMetin = t; })
+    .catch(() => { anaMetin = ''; sozlukYok = true; })
+    .then(() => { sozluguKur(); durumYaz(); });
   DKModel.yukle(MODEL_URL).then(m => { model = m; durumYaz(); }).catch(() => { model = false; durumYaz(); });
 
   // ---- Analiz (uygulamadaki Birleşik yöntem) ----
