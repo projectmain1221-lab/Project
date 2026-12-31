@@ -552,11 +552,12 @@ footer b{color:var(--lacivert)}
       <div>
         <h2>Uygulamayı indirin</h2>
         <p>Dijital Kalkan ücretsizdir ve Android 6.0 ve üzeri telefonlarda çalışır. Kurulum dosyası telefonunuza uygun sürümü kendisi seçer.</p>
-        <a class="btn btn-ana" id="indirBtn" href="https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/DijitalKalkan-Kurulum.apk">⬇ Android için indir (APK)</a>
+        <a class="btn btn-ana" id="indirBtn" href="dagitim/DijitalKalkan-Kurulum.apk">⬇ Android için indir (APK)</a>
         <p class="surum-bilgi" id="surumBilgi">Güncel sürüm: <b id="surumAdi">3.0.3</b> · Kelime listesi sunucudan kendiliğinden güncellenir.</p>
+        <p class="surum-bilgi">Telefonda daha önce kurulmuş bir Dijital Kalkan varsa önce onu kaldırın, sonra bu sürümü kurup veli ile çocuğu yeniden eşleştirin.</p>
         <p class="dogrudan">Kurulum dosyası açılmazsa doğrudan indirin:
-          <a id="apkArm64" href="https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/DijitalKalkan-3.0.3-hafif-arm64-v8a.apk">Çoğu telefon (arm64)</a> ·
-          <a id="apkArm32" href="https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/DijitalKalkan-3.0.3-hafif-armeabi-v7a.apk">Eski telefon ve tablet (armeabi-v7a)</a></p>
+          <a id="apkArm64" href="dagitim/DijitalKalkan-3.0.3-hafif-arm64-v8a.apk">Çoğu telefon (arm64)</a> ·
+          <a id="apkArm32" href="dagitim/DijitalKalkan-3.0.3-hafif-armeabi-v7a.apk">Eski telefon ve tablet (armeabi-v7a)</a></p>
         <p style="font-size:14px;margin-top:14px;opacity:.8">Veli olarak telefon kullanmak istemezseniz <a href="panel/">veli panelini</a> bilgisayarınızdan açabilirsiniz.</p>
       </div>
       <div class="kart-ic">
@@ -600,16 +601,15 @@ document.querySelectorAll('.sekmeli').forEach(kap=>{
 </script>
 <script src="dene.js?v=4"></script>
 <script src="tfidf.js?v=4"></script>
-<script src="sim.js?v=7"></script>
+<script src="sim.js?v=8"></script>
 <script>
 (function () {
-  const B = 'https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/';
-  fetch(B + 'ayar.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(a => {
+  fetch('dagitim/ayar.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(a => {
     const v = a.apk || {}; if (!v.surum_adi) return;
     document.getElementById('surumAdi').textContent = v.surum_adi;
     for (const x of v.varyantlar || []) {
       const id = x.abi === 'arm64-v8a' ? 'apkArm64' : x.abi === 'armeabi-v7a' ? 'apkArm32' : null;
-      if (id && /^https:\/\/khoxkidnpowjdhqeddaw\.supabase\.co\//.test(x.url)) document.getElementById(id).href = x.url;
+      if (id && String(x.url).startsWith('https://projectmain1221-lab.github.io/Project/dijital-kalkan/dagitim/')) document.getElementById(id).href = x.url;
     }
   }).catch(() => {});
 })();

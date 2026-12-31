@@ -5,8 +5,8 @@
 //  • Velinin kelimesi geçerse seviye YÜKSEK olur. Hakaret (düşük) veli telefonunda sessiz özet olarak gelir.
 (function () {
   'use strict';
-  // Önce sitenin kendi kopyası, yoksa sunucudaki. İkisi de yoksa deneme yine çalışır (yalnızca velinin kelimeleri + model).
-  const SOZLUK_ADRESLERI = ['model/tr_risk_lexicon.txt', 'https://khoxkidnpowjdhqeddaw.supabase.co/storage/v1/object/public/dagitim/tr_risk_lexicon.txt'];
+  // Önce sitenin kendi kopyası, yoksa GitHub'daki. İkisi de yoksa deneme yine çalışır (yalnızca velinin kelimeleri + model).
+  const SOZLUK_ADRESLERI = ['model/tr_risk_lexicon.txt', 'https://raw.githubusercontent.com/projectmain1221-lab/Project/main/dijital-kalkan/model/tr_risk_lexicon.txt'];
   const MODEL_URL = 'model/yontem2_tfidf_lr.json';
   const SIRA = ['NORMAL', 'HAKARET', 'KUFUR', 'SIBER_ZORBALIK', 'TEHDIT', 'UYGUNSUZ_YAKLASIM', 'KENDINE_ZARAR'];
   const AD = { NORMAL: 'Normal', HAKARET: 'Hakaret', KUFUR: 'Küfür', SIBER_ZORBALIK: 'Siber zorbalık', TEHDIT: 'Tehdit', UYGUNSUZ_YAKLASIM: 'Uygunsuz yaklaşım', KENDINE_ZARAR: 'Kendine zarar' };

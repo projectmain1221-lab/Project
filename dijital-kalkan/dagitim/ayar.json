@@ -1,0 +1,35 @@
+{
+  "_aciklama": "Dijital Kalkan uzaktan ayar dosyası. Uygulama ve kurulum dosyası bunu proje sitesinden (dijital-kalkan/dagitim/ayar.json) okur.",
+  "supabase": {
+    "url": "https://nreqibswrqqhlsqweeue.supabase.co",
+    "publishable_key": "sb_publishable_499WDodoNQreJHL1vUS8rA_92FXxv85",
+    "web_anon_key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5yZXFpYnN3cnFxaGxzcXdlZXVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NjY4OTMsImV4cCI6MjExMDE0Mjg5M30.ANTm5-IR9e_442E0YldwPtwm_VSHhYVq5FJSwZzP5Uc"
+  },
+  "sozluk": {
+    "surum": "20261210-1144",
+    "sha256": "6095748cde40b454212c806ed3e0808ab147d758715f2026be146c3d0d0de191",
+    "url": "https://raw.githubusercontent.com/projectmain1221-lab/Project/main/dijital-kalkan/model/tr_risk_lexicon.txt"
+  },
+  "apk": {
+    "surum_kodu": 23,
+    "surum_adi": "3.0.3",
+    "sayfa": "https://projectmain1221-lab.github.io/Project/dijital-kalkan/dagitim/DijitalKalkan-Kurulum.apk",
+    "varyantlar": [
+      {
+        "surum": "hafif",
+        "abi": "arm64-v8a",
+        "min_sdk": 23,
+        "url": "https://projectmain1221-lab.github.io/Project/dijital-kalkan/dagitim/DijitalKalkan-3.0.3-hafif-arm64-v8a.apk",
+        "sha256": "005a6e6c427c5fbd98fc9d2679239fc8e1a77f8212e70103e15d99ce7128c67f"
+      },
+      {
+        "surum": "hafif",
+        "abi": "armeabi-v7a",
+        "min_sdk": 23,
+        "url": "https://projectmain1221-lab.github.io/Project/dijital-kalkan/dagitim/DijitalKalkan-3.0.3-hafif-armeabi-v7a.apk",
+        "sha256": "552e7677d6450edfe909b183e24d8dfa2f1c54dca2015ad985a5b623ae44441b"
+      }
+    ],
+    "kurulum_apk": "https://projectmain1221-lab.github.io/Project/dijital-kalkan/dagitim/DijitalKalkan-Kurulum.apk"
+  }
+}
